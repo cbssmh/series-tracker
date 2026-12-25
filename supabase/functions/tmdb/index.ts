@@ -59,7 +59,11 @@ async function show(id: number) {
       seasons.push({
         number,
         posterPath: season.poster_path ?? null,
-        episodes: season.episodes.map((e: any) => ({ number: e.episode_number, airDate: e.air_date || null, runtime: e.runtime || null })),
+        episodes: season.episodes.map((e: any) => ({
+          number: e.episode_number,
+          airDate: e.air_date || null,
+          runtime: e.runtime || null,
+        })),
       })
     }
   }
