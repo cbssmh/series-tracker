@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(21);
+select plan(27);
 
 -- a, b: the two members. c: signed in but not on the list.
 insert into auth.users (id) values
@@ -32,8 +32,16 @@ select lives_ok($$ insert into public.reactions (tmdb_id, season, episode, emoji
 select throws_ok($$ insert into public.season_reviews (tmdb_id, season, rating) values (1,1,4) $$, '42501', null, 'no review before finishing or dropping');
 select lives_ok($$ insert into public.show_status (tmdb_id, status) values (1,'dropped') $$, 'member sets status');
 select lives_ok($$ insert into public.season_reviews (tmdb_id, season, rating, body) values (1,1,4.5,'ending') $$, 'review allowed after dropping');
+select lives_ok($$ insert into public.season_reviews (tmdb_id, season, rating, body) values (1,1,3,'again')
+  on conflict (user_id, tmdb_id, season) do update set rating = excluded.rating, body = excluded.body $$, 'the app can change a review');
 
 -- a has watched nothing
+select pg_temp.login('a');
+select results_eq($$ select episode from public.partner_reacted() $$, array[1,2], 'a locked reaction is announced by episode only');
+select pg_temp.login('b');
+select is((select count(*) from public.partner_reacted())::int, 0, 'own reactions are not announced as the partner''s');
+select lives_ok($$ insert into public.reactions (tmdb_id, season, episode, emoji) values (1,1,1,'😂')
+  on conflict (user_id, tmdb_id, season, episode) do update set emoji = excluded.emoji $$, 'the app can change a reaction');
 select pg_temp.login('a');
 select is((select count(*) from public.watches)::int, 2, 'partner progress is visible');
 select is((select count(*) from public.reactions)::int, 0, 'reactions locked before watching');
@@ -59,11 +67,13 @@ select results_eq($$ select episode from public.reactions order by 1 $$, array[1
 
 -- outsider
 select pg_temp.login('c');
+select is((select count(*) from public.partner_reacted())::int, 0, 'outsider learns nothing about reactions');
 select is((select count(*) from public.watches)::int + (select count(*) from public.reactions)::int + (select count(*) from public.shows)::int, 0, 'outsider sees nothing');
 select throws_ok($$ insert into public.shows (tmdb_id, name) values (2,'x') $$, '42501', null, 'outsider cannot write');
 select throws_ok($$ insert into public.allowed_users values ('00000000-0000-0000-0000-00000000000c','c') $$, '42501', null, 'outsider cannot add themselves');
 
 set local role anon;
+select throws_ok($$ select * from public.partner_reacted() $$, '42501', null, 'anonymous cannot call it');
 select throws_ok($$ select * from public.watches $$, '42501', null, 'anonymous has no access');
 
 select * from finish();

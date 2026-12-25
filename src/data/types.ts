@@ -4,10 +4,23 @@ export type Show = { id: number; name: string; posterUrl?: string; seasons: Seas
 export type Position = { season: number; episode: number }
 export type Watch = Position & { showId: number; watchedAt: string | null }
 export type Found = { id: number; name: string; year: string | null; posterUrl?: string }
+export const EMOJIS = ['😍', '😂', '😱', '😢', '😡', '🥱'] as const
+export type Emoji = (typeof EMOJIS)[number]
+export type EpisodeKey = Position & { showId: number }
+export type Reaction = EpisodeKey & { emoji: Emoji; mine: boolean }
+export type Review = { showId: number; season: number; rating: number; body: string; mine: boolean }
+
 export type Library = {
   shows: Show[]
   mine: Watch[]
   partner: Watch[]
+  /** Only what this account may see: theirs appear once you have watched that far. */
+  reactions: Reaction[]
+  reviews: Review[]
+  /** Episodes the other person reacted to that are still locked. */
+  locked: EpisodeKey[]
+  /** Shows you stopped watching. They stay loaded so they can still be rated. */
+  dropped: number[]
   myName?: string
   partnerName?: string
   greeting?: string
@@ -20,6 +33,11 @@ export interface Store {
   load(): Promise<Library>
   check(showId: number, at: Position): Promise<void>
   uncheck(showId: number, at: Position): Promise<void>
+  /** Several past episodes at once; only the last one gets a time. */
+  checkMany(showId: number, ats: Position[]): Promise<void>
+  react(showId: number, at: Position, emoji: Emoji | null): Promise<void>
+  review(showId: number, season: number, rating: number, body: string): Promise<void>
+  setDropped(showId: number, dropped: boolean): Promise<void>
   search(query: string): Promise<Found[]>
   details(showId: number): Promise<Show>
   /** Re-reads outdated show data so new episodes appear. True if anything was saved. */

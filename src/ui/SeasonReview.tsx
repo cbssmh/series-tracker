@@ -1,0 +1,49 @@
+import { useState } from 'react'
+import type { Review } from '../data/types'
+
+const stars = (rating: number) => '★'.repeat(Math.floor(rating)) + (rating % 1 ? '½' : '')
+
+type Props = {
+  mine?: Review
+  theirs?: Review
+  partnerName: string
+  busy: boolean
+  onSave: (rating: number, body: string) => void
+}
+
+export function SeasonReview({ mine, theirs, partnerName, busy, onSave }: Props) {
+  const [rating, setRating] = useState(mine?.rating ?? 0)
+  const [body, setBody] = useState(mine?.body ?? '')
+  const changed = rating !== (mine?.rating ?? 0) || body !== (mine?.body ?? '')
+  return (
+    <section className="review">
+      <h3>Your season rating</h3>
+      <div className="stars">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <span key={n} className="star" data-fill={rating >= n ? 'full' : rating >= n - 0.5 ? 'half' : 'none'}>
+            ★
+            <button aria-label={`${n - 0.5} stars`} onClick={() => setRating(n - 0.5)} />
+            <button aria-label={`${n} stars`} onClick={() => setRating(n)} />
+          </span>
+        ))}
+      </div>
+      <textarea
+        aria-label="Your thoughts"
+        placeholder="A few words (optional)"
+        rows={3}
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+      />
+      <button className="watched" disabled={busy || !rating || !changed} onClick={() => onSave(rating, body.trim())}>
+        {mine && !changed ? 'Saved' : 'Save'}
+      </button>
+      {theirs && (
+        <div className="theirs">
+          <h3>{partnerName}</h3>
+          <p className="given">{stars(theirs.rating)}</p>
+          {theirs.body && <p>{theirs.body}</p>}
+        </div>
+      )}
+    </section>
+  )
+}

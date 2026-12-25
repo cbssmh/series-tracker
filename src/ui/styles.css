@@ -75,3 +75,32 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .welcome h2 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; }
 .welcome p { font-size: 17px; }
 .welcome button { margin-top: 28px; min-width: 160px; min-height: 52px; border-radius: 6px; background: #cdb8f5; color: #231942; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+.open { display: block; width: 100%; padding: 0; background: none; }
+.locked { font-size: 14px; color: #93a1ad; }
+.emojis { display: flex; justify-content: space-between; margin-top: 10px; }
+.emojis button { background: none; font-size: 28px; min-width: 44px; min-height: 48px; border-radius: 6px; }
+.emojis button[aria-pressed='true'] { background: #2a333c; outline: 1px solid #00c46a; }
+.episodes { list-style: none; padding: 0; margin: 8px 0; }
+.episodes li { border-bottom: 1px solid #2c343c; }
+.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; background: none; padding: 0 4px; text-align: left; }
+.row:disabled { color: #6b7782; cursor: default; }
+.check { width: 16px; color: #00c46a; }
+.marks { margin-left: auto; display: flex; gap: 10px; font-size: 20px; }
+.them { border-left: 1px solid #3a454f; padding-left: 10px; }
+.detail { padding: 0 0 8px; }
+.detail .watched { margin-top: 4px; }
+.review { margin-top: 24px; text-align: center; }
+.review h3 { font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: #93a1ad; }
+.stars { display: flex; justify-content: center; gap: 6px; }
+.star { position: relative; font-size: 40px; line-height: 48px; width: 44px; color: #3a454f; }
+.star[data-fill='full'] { color: #00c46a; }
+.star[data-fill='half'] { background: linear-gradient(90deg, #00c46a 50%, #3a454f 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.star button { position: absolute; top: 0; bottom: 0; width: 50%; background: none; padding: 0; left: 0; }
+.star button + button { left: 50%; }
+.review textarea { width: 100%; margin-top: 12px; font: inherit; font-size: 16px; padding: 12px 14px; border-radius: 6px; border: 1px solid #3a454f; background: #1d242b; color: inherit; }
+.given { color: #00c46a; font-size: 20px; }
+.drop { display: block; margin: 24px auto 0; min-height: 44px; background: none; color: #93a1ad; font-size: 14px; }
+.stopped { font-size: 14px; color: #93a1ad; text-align: center; }
+.stopped button { background: none; min-height: 44px; font: inherit; text-decoration: underline; padding: 0 8px; }
+.rate { display: block; width: 100%; min-height: 44px; margin-top: 10px; background: none; color: #00c46a; }
+.unlocked { font-size: 16px; }

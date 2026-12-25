@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { utcDate } from '../data/progress'
-import type { Library, Store } from '../data/types'
+import type { Emoji, Library, Position, Store } from '../data/types'
 import { Search } from './Search'
 import { ShowCard } from './ShowCard'
+import { ShowScreen } from './ShowScreen'
 import { Poster } from './Poster'
 import { Welcome } from './Welcome'
 
@@ -11,7 +12,11 @@ export function Home({ store }: { store: Store }) {
   const [error, setError] = useState('')
   const [searching, setSearching] = useState(false)
   const [openId, setOpenId] = useState<number>()
+  const [viewing, setViewing] = useState<{ id: number; season?: number }>()
+  const [asking, setAsking] = useState<Position & { showId: number }>()
   const go = (search: boolean, id?: number) => {
+    setViewing(undefined)
+    setAsking(undefined)
     setOpenId(id)
     setSearching(search)
   }
@@ -97,12 +102,35 @@ export function Home({ store }: { store: Store }) {
   }
 
   const today = utcDate(new Date())
+  const viewed = library.shows.find((s) => s.id === viewing?.id)
+  if (viewed) {
+    return withTabs(
+      <>
+        <ShowScreen
+          key={viewed.id}
+          show={viewed}
+          library={library}
+          today={today}
+          busy={busy}
+          store={store}
+          startSeason={viewing?.season}
+          save={save}
+          onBack={() => go(false)}
+        />
+        <div className="toast" role="status">
+          {error && <span>{error}</span>}
+        </div>
+      </>,
+    )
+  }
+
+  const watching = library.shows.filter((s) => !library.dropped.includes(s.id))
   return withTabs(
     <main>
       <header>
         <h1>Watching</h1>
       </header>
-      {!library.shows.length && (
+      {!watching.length && (
         <section className="start">
           <h2>What are u watching?</h2>
           <button className="watched" onClick={() => go(true)}>
@@ -126,18 +154,46 @@ export function Home({ store }: { store: Store }) {
         </section>
       )}
       <div className="carousel">
-        {library.shows.map((show) => (
+        {watching.map((show) => (
           <ShowCard
             key={show.id}
             show={show}
             library={library}
             today={today}
             busy={busy}
-            onCheck={(at) => save(() => store.check(show.id, at))}
-            onUndo={(at) => save(() => store.uncheck(show.id, at))}
+            onOpen={(season) => setViewing({ id: show.id, season })}
+            asking={asking?.showId === show.id ? asking : undefined}
+            onReact={(at: Position, emoji: Emoji) =>
+              save(async () => {
+                await store.react(show.id, at, emoji)
+                setAsking(undefined)
+              })
+            }
+            onCheck={(at) =>
+              save(async () => {
+                await store.check(show.id, at)
+                setAsking({ showId: show.id, ...at })
+              })
+            }
+            onUndo={(at) => {
+              setAsking(undefined)
+              save(() => store.uncheck(show.id, at))
+            }}
           />
         ))}
       </div>
+      {library.dropped.length > 0 && (
+        <p className="stopped">
+          Stopped:{' '}
+          {library.shows
+            .filter((s) => library.dropped.includes(s.id))
+            .map((s) => (
+              <button key={s.id} onClick={() => setViewing({ id: s.id })}>
+                {s.name}
+              </button>
+            ))}
+        </p>
+      )}
       <div className="toast" role="status">
         {error && <span>{error}</span>}
       </div>

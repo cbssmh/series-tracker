@@ -1,0 +1,140 @@
+import { useState } from 'react'
+import { airedEpisodes, currentSeason } from '../data/progress'
+import type { Library, Position, Show, Store } from '../data/types'
+import { EmojiRow } from './EmojiRow'
+import { SeasonReview } from './SeasonReview'
+
+type Props = {
+  show: Show
+  library: Library
+  today: string
+  busy: boolean
+  store: Store
+  startSeason?: number
+  save: (work: () => Promise<void>) => void
+  onBack: () => void
+}
+
+export function ShowScreen({ show, library, today, busy, store, startSeason, save, onBack }: Props) {
+  const [number, setNumber] = useState(() => startSeason ?? currentSeason(show, library.mine, today).number)
+  const [open, setOpen] = useState<number>()
+  const season = show.seasons.find((s) => s.number === number) ?? show.seasons[0]
+  const partnerName = library.partnerName ?? 'Partner'
+  const dropped = library.dropped.includes(show.id)
+  const same = (x: Position & { showId: number }, episode: number) =>
+    x.showId === show.id && x.season === season.number && x.episode === episode
+  const seen = (episode: number) => library.mine.some((w) => same(w, episode))
+  const finished = season.episodes.length > 0 && season.episodes.every((e) => seen(e.number))
+  const review = (mine: boolean) =>
+    library.reviews.find((r) => r.mine === mine && r.showId === show.id && r.season === season.number)
+
+  function upTo(episode: number) {
+    const all = airedEpisodes(show, today)
+    const end = all.findIndex((e) => e.season === season.number && e.episode === episode)
+    const missing = all
+      .slice(0, end + 1)
+      .filter((e) => !library.mine.some((w) => w.showId === show.id && w.season === e.season && w.episode === e.episode))
+    save(() => store.checkMany(show.id, missing))
+  }
+
+  return (
+    <main className="screen">
+      <header>
+        <h1>{show.name}</h1>
+        <button className="back" onClick={onBack}>
+          ‹ Home
+        </button>
+      </header>
+      <div className="chips" aria-label="Season">
+        {show.seasons.map((s) => (
+          <button
+            key={s.number}
+            aria-pressed={s.number === season.number}
+            onClick={() => {
+              setNumber(s.number)
+              setOpen(undefined)
+            }}
+          >
+            S{s.number}
+          </button>
+        ))}
+      </div>
+      <ul className="episodes">
+        {season.episodes.map((e) => {
+          const watched = seen(e.number)
+          const aired = e.airDate !== null && e.airDate <= today
+          const mine = watched ? library.reactions.find((r) => r.mine && same(r, e.number)) : undefined
+          const theirs = library.reactions.find((r) => !r.mine && same(r, e.number))
+          const hidden = library.locked.some((k) => same(k, e.number))
+          return (
+            <li key={e.number} className={watched ? 'seen' : undefined}>
+              <button
+                className="row"
+                disabled={!aired}
+                aria-expanded={open === e.number}
+                onClick={() => setOpen(open === e.number ? undefined : e.number)}
+              >
+                <span className="check">{watched ? '✓' : ''}</span>
+                <span className="number">E{e.number}</span>
+                {!aired && <small>{e.airDate ?? 'No date yet'}</small>}
+                <span className="marks">
+                  {mine && <span title="You">{mine.emoji}</span>}
+                  {theirs && (
+                    <span className="them" title={partnerName}>
+                      {theirs.emoji}
+                    </span>
+                  )}
+                  {hidden && <span title={`${partnerName} reacted`}>🔒</span>}
+                </span>
+              </button>
+              {open === e.number && watched && (
+                <div className="detail">
+                  <EmojiRow
+                    label={`Your reaction to E${e.number}`}
+                    chosen={mine?.emoji}
+                    onPick={(emoji) =>
+                      save(() =>
+                        store.react(
+                          show.id,
+                          { season: season.number, episode: e.number },
+                          emoji === mine?.emoji ? null : emoji,
+                        ),
+                      )
+                    }
+                  />
+                  <button
+                    className="undo"
+                    disabled={busy}
+                    onClick={() => save(() => store.uncheck(show.id, { season: season.number, episode: e.number }))}
+                  >
+                    Not watched
+                  </button>
+                </div>
+              )}
+              {open === e.number && !watched && aired && (
+                <div className="detail">
+                  <button className="watched" disabled={busy} onClick={() => upTo(e.number)}>
+                    I watched up to E{e.number}
+                  </button>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {(finished || dropped) && (
+        <SeasonReview
+          key={`${season.number}:${review(true)?.rating}:${review(true)?.body}`}
+          mine={review(true)}
+          theirs={review(false)}
+          partnerName={partnerName}
+          busy={busy}
+          onSave={(rating, body) => save(() => store.review(show.id, season.number, rating, body))}
+        />
+      )}
+      <button className="drop" disabled={busy} onClick={() => save(() => store.setDropped(show.id, !dropped))}>
+        {dropped ? 'Resume watching' : 'Stop watching this show'}
+      </button>
+    </main>
+  )
+}

@@ -41,19 +41,62 @@ const catalog: Show[] = [
 
 export function sampleStore(): Store {
   const library: Library = {
+    reactions: [
+      { showId: 1, season: 2, episode: 2, emoji: '😱', mine: false },
+      { showId: 1, season: 2, episode: 5, emoji: '😢', mine: false },
+    ],
+    reviews: [],
+    locked: [],
+    dropped: [],
     shows: [...shows],
     mine: [...upTo(1, 2, 4, 21), ...upTo(2, 2, 2, 2), ...upTo(3, 1, 9, 6)],
     partner: [...upTo(1, 2, 2, 25), ...upTo(2, 2, 3, 1), ...upTo(3, 1, 5, 9)],
   }
   return {
     async load() {
-      return { ...library, mine: [...library.mine] }
+      // The same lock the database applies: theirs stay hidden until you have watched that episode.
+      const unseen = (r: (typeof library.reactions)[number]) =>
+        !r.mine &&
+        !library.mine.some((w) => w.showId === r.showId && w.season === r.season && w.episode === r.episode)
+      return {
+        ...library,
+        mine: [...library.mine],
+        reactions: library.reactions.filter((r) => !unseen(r)),
+        locked: library.reactions.filter(unseen).map(({ showId, season, episode }) => ({ showId, season, episode })),
+      }
     },
     async check(showId, at) {
       const exists = library.mine.some(
         (w) => w.showId === showId && w.season === at.season && w.episode === at.episode,
       )
       if (!exists) library.mine.push({ showId, ...at, watchedAt: new Date().toISOString() })
+    },
+    async checkMany(showId, ats) {
+      for (const [i, at] of ats.entries()) {
+        const exists = library.mine.some(
+          (w) => w.showId === showId && w.season === at.season && w.episode === at.episode,
+        )
+        if (!exists) {
+          library.mine.push({ showId, ...at, watchedAt: i === ats.length - 1 ? new Date().toISOString() : null })
+        }
+      }
+    },
+    async react(showId, at, emoji) {
+      library.reactions = library.reactions.filter(
+        (r) => !(r.mine && r.showId === showId && r.season === at.season && r.episode === at.episode),
+      )
+      if (emoji) library.reactions = [...library.reactions, { showId, ...at, emoji, mine: true }]
+    },
+    async review(showId, season, rating, body) {
+      library.reviews = [
+        ...library.reviews.filter((r) => !(r.mine && r.showId === showId && r.season === season)),
+        { showId, season, rating, body, mine: true },
+      ]
+    },
+    async setDropped(showId, dropped) {
+      library.dropped = dropped
+        ? [...library.dropped, showId]
+        : library.dropped.filter((id) => id !== showId)
     },
     async search(query) {
       const q = query.trim().toLowerCase()
@@ -68,6 +111,7 @@ export function sampleStore(): Store {
       return false
     },
     async add(show, seen) {
+      library.dropped = library.dropped.filter((id) => id !== show.id)
       library.shows = [show, ...library.shows.filter((s) => s.id !== show.id)]
       for (const at of seen) {
         const exists = library.mine.some(

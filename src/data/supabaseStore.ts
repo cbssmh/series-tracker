@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Library, Position, Show, Store, Watch } from './types'
+import type { Emoji, Library, Position, Show, Store, Watch } from './types'
 
 const PAGE = 1000 // PostgREST returns at most this many rows per request
 
@@ -19,6 +19,9 @@ async function all<Row>(
 type ShowRow = { tmdb_id: number; name: string; poster_path: string | null }
 type SeasonRow = { tmdb_id: number; season: number; poster_path: string | null }
 type EpisodeRow = { tmdb_id: number; season: number; episode: number; air_date: string | null }
+type KeyRow = { tmdb_id: number; season: number; episode: number }
+type ReactionRow = KeyRow & { user_id: string; emoji: Emoji }
+type ReviewRow = { user_id: string; tmdb_id: number; season: number; rating: number | null; body: string | null }
 type WatchRow = { user_id: string; tmdb_id: number; season: number; episode: number; watched_at: string | null }
 
 const IMAGES = 'https://image.tmdb.org/t/p/w500'
@@ -87,8 +90,8 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       if (!me) throw new Error('not-allowed')
       const other = members.find((m) => m.user_id !== userId)
 
-      const watching = await all<{ tmdb_id: number }>((a, b) =>
-        db.from('show_status').select('tmdb_id').eq('user_id', userId).eq('status', 'watching')
+      const watching = await all<{ tmdb_id: number; status: string }>((a, b) =>
+        db.from('show_status').select('tmdb_id,status').eq('user_id', userId).in('status', ['watching', 'dropped'])
           .order('updated_at', { ascending: false }).order('tmdb_id').range(a, b),
       )
       const ids = watching.map((w) => w.tmdb_id)
@@ -113,7 +116,9 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
             .map((s) => ({ id, name: s.name, posterUrl: poster(s.poster_path) })),
         ),
       }
-      if (!ids.length) return { shows: [], mine: [], partner: [], ...names }
+      const dropped = watching.filter((w) => w.status === 'dropped').map((w) => w.tmdb_id)
+      const none = { shows: [], mine: [], partner: [], reactions: [], reviews: [], locked: [], dropped }
+      if (!ids.length) return { ...none, ...names }
 
       const [shows, seasons, episodes, watches] = await Promise.all([
         all<ShowRow>((a, b) => db.from('shows').select('*').in('tmdb_id', ids).order('tmdb_id').range(a, b)),
@@ -129,6 +134,22 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
             .order('user_id').order('tmdb_id').order('season').order('episode').range(a, b),
         ),
       ])
+
+      const [reactions, reviews, announced] = await Promise.all([
+        all<ReactionRow>((a, b) =>
+          db.from('reactions').select('*').in('tmdb_id', ids)
+            .order('user_id').order('tmdb_id').order('season').order('episode').range(a, b),
+        ),
+        all<ReviewRow>((a, b) =>
+          db.from('season_reviews').select('*').in('tmdb_id', ids)
+            .order('user_id').order('tmdb_id').order('season').range(a, b),
+        ),
+        // Missing until its SQL has been run; the app works without the lock marks.
+        all<KeyRow>((a, b) => db.rpc('partner_reacted').range(a, b)).catch(() => [] as KeyRow[]),
+      ])
+      const visible = new Set(
+        reactions.filter((r) => r.user_id !== userId).map((r) => `${r.tmdb_id}/${r.season}/${r.episode}`),
+      )
 
       const byId = new Map(shows.map((s) => [s.tmdb_id, s]))
       const toShow = (id: number): Show => {
@@ -153,6 +174,17 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       })
       return {
         ...names,
+        dropped,
+        reactions: reactions.map((r) => ({
+          showId: r.tmdb_id, season: r.season, episode: r.episode, emoji: r.emoji, mine: r.user_id === userId,
+        })),
+        reviews: reviews.map((r) => ({
+          showId: r.tmdb_id, season: r.season, rating: Number(r.rating ?? 0), body: r.body ?? '',
+          mine: r.user_id === userId,
+        })),
+        locked: announced
+          .filter((k) => !visible.has(`${k.tmdb_id}/${k.season}/${k.episode}`))
+          .map((k) => ({ showId: k.tmdb_id, season: k.season, episode: k.episode })),
         shows: ids.filter((id) => byId.has(id)).map(toShow).filter((s) => s.seasons.length),
         mine: watches.filter((w) => w.user_id === userId).map(toWatch),
         partner: watches.filter((w) => w.user_id !== userId).map(toWatch),
@@ -166,6 +198,30 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       )
       if (error) throw error
     },
+
+    async checkMany(showId, ats) {
+      await write('watches',
+        ats.map((at, i) => ({
+          user_id: userId, tmdb_id: showId, season: at.season, episode: at.episode,
+          watched_at: i === ats.length - 1 ? new Date().toISOString() : null,
+        })),
+        'user_id,tmdb_id,season,episode', true)
+    },
+
+    async react(showId, at, emoji) {
+      const key = { user_id: userId, tmdb_id: showId, season: at.season, episode: at.episode }
+      if (emoji) return write('reactions', [{ ...key, emoji }], 'user_id,tmdb_id,season,episode')
+      const { error } = await db.from('reactions').delete().match(key)
+      if (error) throw error
+    },
+
+    review: (showId, season, rating, body) =>
+      write('season_reviews', [{ user_id: userId, tmdb_id: showId, season, rating, body }], 'user_id,tmdb_id,season'),
+
+    setDropped: (showId, dropped) =>
+      write('show_status',
+        [{ user_id: userId, tmdb_id: showId, status: dropped ? 'dropped' : 'watching', updated_at: new Date().toISOString() }],
+        'user_id,tmdb_id'),
 
     async search(query) {
       const found = await tmdb<RemoteFound[]>({ action: 'search', query })
