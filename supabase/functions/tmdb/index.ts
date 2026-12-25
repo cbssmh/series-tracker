@@ -72,25 +72,28 @@ async function show(id: number) {
 }
 
 // Where a season can be watched, from JustWatch through TMDB. Free and ad-paid offers count as streaming.
+// TMDB often has nothing per season, so a country without it gets what is listed for the whole series.
 async function providers(id: number, season: number) {
-  const data = await tmdb(`/tv/${id}/season/${season}/watch/providers`)
-  const names = (offers: any, kinds: string[]) => [
-    ...new Set<string>(
-      kinds
-        .flatMap((kind) => offers[kind] ?? [])
-        .sort((a: any, b: any) => a.display_priority - b.display_priority)
-        .map((p: any) => p.provider_name),
-    ),
-  ]
-  return Object.fromEntries(
-    ['KR', 'DE'].map((country) => {
+  const listed = async (path: string) => {
+    const data = await tmdb(`${path}/watch/providers`)
+    const names = (offers: any, kinds: string[]) => [
+      ...new Set<string>(
+        kinds
+          .flatMap((kind) => offers[kind] ?? [])
+          .sort((a: any, b: any) => a.display_priority - b.display_priority)
+          .map((p: any) => p.provider_name),
+      ),
+    ]
+    return (country: string) => {
       const offers = data.results?.[country] ?? {}
-      return [
-        country,
-        { stream: names(offers, ['flatrate', 'free', 'ads']), rent: names(offers, ['rent', 'buy']) },
-      ]
-    }),
-  )
+      return { stream: names(offers, ['flatrate', 'free', 'ads']), rent: names(offers, ['rent', 'buy']) }
+    }
+  }
+  const countries = ['KR', 'DE']
+  const own = await listed(`/tv/${id}/season/${season}`)
+  const empty = (country: string) => own(country).stream.length + own(country).rent.length === 0
+  const series = countries.some(empty) ? await listed(`/tv/${id}`) : own
+  return Object.fromEntries(countries.map((c) => [c, empty(c) ? series(c) : own(c)]))
 }
 
 Deno.serve(async (req) => {

@@ -35,6 +35,7 @@ Product decisions were made through use and discussion.
 | Changing the last episode's date left the rest behind | Episodes logged together can move together |
 | A pasted function edit failed to deploy | Deploys from GitHub Actions |
 | First automated deploy could not reach the database (the runner has no IPv6) | Connect through the session pooler |
+| "Where to watch" was empty for well-known shows: TMDB often lists nothing per season | Fall back to what is listed for the whole series |
 
 ## Testing
 - Unit and screen tests (Vitest, Testing Library).
