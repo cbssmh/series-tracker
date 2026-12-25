@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { currentSeason, nextEpisode, seasonState, timeAgo } from './progress'
+import { airedEpisodes, currentSeason, nextEpisode, seasonState, timeAgo } from './progress'
 import type { Show, Watch } from './types'
 
 const show: Show = {
@@ -33,5 +33,19 @@ describe('progress', () => {
   it('says nothing for bulk-checked episodes', () => {
     expect(timeAgo(null, new Date())).toBe('')
     expect(timeAgo('2026-12-04T00:00:00Z', new Date('2026-12-25T00:00:00Z'))).toBe('3 weeks ago')
+  })
+})
+
+describe('airedEpisodes', () => {
+  it('lists aired episodes in order and skips unaired or undated ones', () => {
+    const s: Show = {
+      id: 9,
+      name: 'X',
+      seasons: [
+        { number: 1, episodes: [{ number: 1, airDate: '2020-01-01' }] },
+        { number: 2, episodes: [{ number: 1, airDate: '2020-02-01' }, { number: 2, airDate: null }, { number: 3, airDate: '2999-01-01' }] },
+      ],
+    }
+    expect(airedEpisodes(s, '2026-01-01')).toEqual([{ season: 1, episode: 1 }, { season: 2, episode: 1 }])
   })
 })

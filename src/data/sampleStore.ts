@@ -1,8 +1,8 @@
-import { localDate } from './progress'
+import { utcDate } from './progress'
 import type { Library, Show, Store, Watch } from './types'
 
 // Made-up shows, kept in memory until the Supabase store exists.
-const aired = localDate(new Date(Date.now() - 400 * 86_400_000))
+const aired = utcDate(new Date(Date.now() - 400 * 86_400_000))
 const later = '2999-01-01'
 const season = (number: number, count: number, unaired = 0) => ({
   number,
@@ -34,9 +34,14 @@ const upTo = (showId: number, s: number, e: number, days: number): Watch[] =>
         })),
     )
 
+const catalog: Show[] = [
+  { id: 4, name: 'Glass Orchard', seasons: [season(1, 8), season(2, 8, 2)] },
+  { id: 5, name: 'Second Tide', seasons: [season(1, 10), season(2, 10), season(3, 10)] },
+]
+
 export function sampleStore(): Store {
   const library: Library = {
-    shows,
+    shows: [...shows],
     mine: [...upTo(1, 2, 4, 21), ...upTo(2, 2, 2, 2), ...upTo(3, 1, 9, 6)],
     partner: [...upTo(1, 2, 2, 25), ...upTo(2, 2, 3, 1), ...upTo(3, 1, 5, 9)],
   }
@@ -49,6 +54,24 @@ export function sampleStore(): Store {
         (w) => w.showId === showId && w.season === at.season && w.episode === at.episode,
       )
       if (!exists) library.mine.push({ showId, ...at, watchedAt: new Date().toISOString() })
+    },
+    async search(query) {
+      const q = query.trim().toLowerCase()
+      return [...shows, ...catalog]
+        .filter((s) => s.name.toLowerCase().includes(q))
+        .map((s) => ({ id: s.id, name: s.name, year: null }))
+    },
+    async details(showId) {
+      return [...shows, ...catalog].find((s) => s.id === showId)!
+    },
+    async add(show, seen) {
+      library.shows = [show, ...library.shows.filter((s) => s.id !== show.id)]
+      for (const at of seen) {
+        const exists = library.mine.some(
+          (w) => w.showId === show.id && w.season === at.season && w.episode === at.episode,
+        )
+        if (!exists) library.mine.push({ showId: show.id, ...at, watchedAt: null })
+      }
     },
     async uncheck(showId, at) {
       library.mine = library.mine.filter(

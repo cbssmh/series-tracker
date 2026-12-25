@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { localDate } from '../data/progress'
+import { utcDate } from '../data/progress'
 import type { Library, Position, Store } from '../data/types'
+import { Search } from './Search'
 import { ShowCard } from './ShowCard'
 
 type Undo = { showId: number; at: Position }
@@ -9,6 +10,7 @@ export function Home({ store }: { store: Store }) {
   const [library, setLibrary] = useState<Library | null>(null)
   const [undo, setUndo] = useState<Undo | null>(null)
   const [error, setError] = useState('')
+  const [searching, setSearching] = useState(false)
   const timer = useRef<number>(undefined)
 
   const reload = () => store.load().then(setLibrary)
@@ -20,7 +22,18 @@ export function Home({ store }: { store: Store }) {
   }, [store])
 
   if (!library) return <p className="empty">{error || 'Loading…'}</p>
-  if (!library.shows.length) return <p className="empty">Nothing here yet.</p>
+  if (searching) {
+    return (
+      <Search
+        store={store}
+        onClose={() => setSearching(false)}
+        onAdded={async () => {
+          await reload()
+          setSearching(false)
+        }}
+      />
+    )
+  }
 
   async function save(work: Promise<void>) {
     try {
@@ -41,10 +54,16 @@ export function Home({ store }: { store: Store }) {
     timer.current = window.setTimeout(() => setUndo(null), 5000)
   }
 
-  const today = localDate(new Date())
+  const today = utcDate(new Date())
   return (
     <main>
-      <h1>Watching</h1>
+      <header>
+        <h1>Watching</h1>
+        <button className="add" onClick={() => setSearching(true)}>
+          + Add show
+        </button>
+      </header>
+      {!library.shows.length && <p className="empty">Nothing here yet.</p>}
       <div className="carousel">
         {library.shows.map((show) => (
           <ShowCard

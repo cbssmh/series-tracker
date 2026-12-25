@@ -21,9 +21,32 @@ type SeasonRow = { tmdb_id: number; season: number; poster_path: string | null }
 type EpisodeRow = { tmdb_id: number; season: number; episode: number; air_date: string | null }
 type WatchRow = { user_id: string; tmdb_id: number; season: number; episode: number; watched_at: string | null }
 
-const poster = (path: string | null) => (path ? `https://image.tmdb.org/t/p/w500${path}` : undefined)
+const IMAGES = 'https://image.tmdb.org/t/p/w500'
+const poster = (path: string | null) => (path ? `${IMAGES}${path}` : undefined)
+const posterPath = (url?: string) => (url ? url.slice(IMAGES.length) : null)
+
+type RemoteShow = {
+  id: number
+  name: string
+  posterPath: string | null
+  seasons: { number: number; posterPath: string | null; episodes: Show['seasons'][number]['episodes'] }[]
+}
+type RemoteFound = { id: number; name: string; year: string | null; posterPath: string | null }
 
 export function supabaseStore(db: SupabaseClient, userId: string): Store {
+  async function tmdb<T>(body: object): Promise<T> {
+    const { data, error } = await db.functions.invoke('tmdb', { body })
+    if (error) throw error
+    return data as T
+  }
+
+  async function write(table: string, rows: object[], onConflict: string, ignoreDuplicates = false) {
+    for (let i = 0; i < rows.length; i += PAGE) {
+      const { error } = await db.from(table).upsert(rows.slice(i, i + PAGE), { onConflict, ignoreDuplicates })
+      if (error) throw error
+    }
+  }
+
   return {
     async load(): Promise<Library> {
       const members = await all<{ user_id: string }>((a, b) =>
@@ -87,6 +110,49 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         { onConflict: 'user_id,tmdb_id,season,episode', ignoreDuplicates: true },
       )
       if (error) throw error
+    },
+
+    async search(query) {
+      const found = await tmdb<RemoteFound[]>({ action: 'search', query })
+      return found.map((f) => ({ id: f.id, name: f.name, year: f.year, posterUrl: poster(f.posterPath) }))
+    },
+
+    async details(showId) {
+      const show = await tmdb<RemoteShow>({ action: 'show', id: showId })
+      return {
+        id: show.id,
+        name: show.name,
+        posterUrl: poster(show.posterPath),
+        seasons: show.seasons.map((s) => ({
+          number: s.number,
+          posterUrl: poster(s.posterPath),
+          episodes: s.episodes,
+        })),
+      }
+    },
+
+    // Order matters: each table refers to the one saved before it.
+    async add(show, seen) {
+      const cached_at = new Date().toISOString()
+      await write('shows',
+        [{ tmdb_id: show.id, name: show.name, poster_path: posterPath(show.posterUrl), cached_at }],
+        'tmdb_id')
+      await write('seasons',
+        show.seasons.map((s) => ({
+          tmdb_id: show.id, season: s.number, poster_path: posterPath(s.posterUrl), cached_at,
+        })),
+        'tmdb_id,season')
+      await write('episodes',
+        show.seasons.flatMap((s) =>
+          s.episodes.map((e) => ({ tmdb_id: show.id, season: s.number, episode: e.number, air_date: e.airDate })),
+        ),
+        'tmdb_id,season,episode')
+      await write('watches',
+        seen.map((at) => ({ user_id: userId, tmdb_id: show.id, ...at, watched_at: null })),
+        'user_id,tmdb_id,season,episode', true)
+      await write('show_status',
+        [{ user_id: userId, tmdb_id: show.id, status: 'watching', updated_at: cached_at }],
+        'user_id,tmdb_id')
     },
 
     async uncheck(showId: number, at: Position) {

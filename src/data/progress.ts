@@ -19,6 +19,15 @@ export function nextEpisode(show: Show, watches: Watch[], today: string): Positi
   return null
 }
 
+/** Every episode that has aired, in order. */
+export function airedEpisodes(show: Show, today: string): Position[] {
+  return show.seasons.flatMap((s) =>
+    s.episodes
+      .filter((e) => e.airDate !== null && e.airDate <= today)
+      .map((e) => ({ season: s.number, episode: e.number })),
+  )
+}
+
 export function currentSeason(show: Show, watches: Watch[], today: string): Season {
   const number =
     nextEpisode(show, watches, today)?.season ?? lastWatched(watches, show.id)?.season
@@ -45,8 +54,7 @@ export function timeAgo(iso: string | null, now: Date): string {
   return `${Math.floor(days / 30)} months ago`
 }
 
-/** Local calendar date as YYYY-MM-DD. */
-export function localDate(d: Date): string {
-  const two = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`
+/** Calendar date in UTC as YYYY-MM-DD, the same clock the database uses to reject unaired episodes. */
+export function utcDate(d: Date): string {
+  return d.toISOString().slice(0, 10)
 }

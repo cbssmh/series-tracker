@@ -1,0 +1,86 @@
+// TMDB proxy. The TMDB key stays on the server; only allowed accounts may call this.
+// Single file without imports so it can be pasted into the Supabase dashboard editor.
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
+
+async function isMember(req: Request): Promise<boolean> {
+  const authorization = req.headers.get('authorization')
+  const apikey = req.headers.get('apikey')
+  if (!authorization || !apikey) return false
+  // The database checks the token; anything but an allowed account gets no `true`.
+  const res = await fetch(`${Deno.env.get('SUPABASE_URL')}/rest/v1/rpc/is_member`, {
+    method: 'POST',
+    headers: { authorization, apikey, 'Content-Type': 'application/json' },
+    body: '{}',
+  })
+  return res.ok && (await res.json()) === true
+}
+
+async function tmdb(path: string, params: Record<string, string> = {}) {
+  const key = Deno.env.get('TMDB_API_KEY') ?? ''
+  const url = new URL(`https://api.themoviedb.org/3${path}`)
+  for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value)
+  // TMDB hands out two kinds of credential: a short API key or a long read access token.
+  const token = key.startsWith('eyJ')
+  if (!token) url.searchParams.set('api_key', key)
+  const res = await fetch(url, token ? { headers: { authorization: `Bearer ${key}` } } : {})
+  if (!res.ok) throw new Error(`TMDB ${res.status}`)
+  return res.json()
+}
+
+async function search(query: string) {
+  const data = await tmdb('/search/tv', { query, include_adult: 'false' })
+  return data.results.slice(0, 12).map((s: any) => ({
+    id: s.id,
+    name: s.name,
+    year: s.first_air_date?.slice(0, 4) || null,
+    posterPath: s.poster_path ?? null,
+  }))
+}
+
+async function show(id: number) {
+  const base = await tmdb(`/tv/${id}`)
+  const numbers: number[] = base.seasons.map((s: any) => s.season_number).filter((n: number) => n >= 1)
+  const seasons = []
+  // TMDB allows up to 20 appended responses per request.
+  for (let i = 0; i < numbers.length; i += 20) {
+    const chunk = numbers.slice(i, i + 20)
+    const data = await tmdb(`/tv/${id}`, { append_to_response: chunk.map((n) => `season/${n}`).join(',') })
+    for (const number of chunk) {
+      const season = data[`season/${number}`]
+      if (!season?.episodes?.length) continue
+      seasons.push({
+        number,
+        posterPath: season.poster_path ?? null,
+        episodes: season.episodes.map((e: any) => ({ number: e.episode_number, airDate: e.air_date || null })),
+      })
+    }
+  }
+  return { id: base.id, name: base.name, posterPath: base.poster_path ?? null, seasons }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
+  if (req.method !== 'POST') return reply({ error: 'method' }, 405)
+  try {
+    if (!(await isMember(req))) return reply({ error: 'not allowed' }, 401)
+    const body = await req.json()
+    if (body.action === 'search' && typeof body.query === 'string' && body.query.trim()) {
+      return reply(await search(body.query.trim().slice(0, 100)))
+    }
+    if (body.action === 'show' && Number.isInteger(body.id) && body.id > 0) {
+      return reply(await show(body.id))
+    }
+    return reply({ error: 'bad request' }, 400)
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error)
+    return reply({ error: 'upstream' }, 502)
+  }
+})

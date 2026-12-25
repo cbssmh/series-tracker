@@ -39,3 +39,25 @@ h1 { text-transform: uppercase; letter-spacing: 0.1em; font-size: 12px; font-wei
 .seasons .poster { border-radius: 4px; box-shadow: none; }
 .watched { border-radius: 6px; font-size: 16px; text-transform: uppercase; letter-spacing: 0.06em; }
 .login input, .toast { border-radius: 6px; }
+.card img.poster, .picker img.poster { display: block; }
+header { display: flex; align-items: center; justify-content: space-between; margin: 0 24px 12px; border-bottom: 1px solid #2c343c; }
+header h1 { margin: 0; border: 0; padding: 0; }
+.add { background: none; color: #00c46a; min-height: 44px; font-size: 14px; }
+.screen { padding-left: 24px; padding-right: 24px; max-width: 480px; margin: 0 auto; }
+.screen header { margin-left: 0; margin-right: 0; }
+.find input { width: 100%; font: inherit; font-size: 16px; min-height: 48px; padding: 0 14px; border-radius: 6px; border: 1px solid #3a454f; background: #1d242b; color: inherit; }
+.results { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; }
+.results button { background: none; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; font-size: 13px; text-align: left; }
+.results .poster { width: 100%; box-shadow: none; }
+.results .drawn { padding: 8px; text-align: center; }
+.results small { color: #93a1ad; }
+.picker { text-align: center; }
+.picker .poster { width: calc(36dvh * 2 / 3); margin: 0 auto 12px; }
+.chips { display: flex; gap: 8px; overflow-x: auto; justify-content: safe center; padding: 8px 0; }
+.chips button { flex: 0 0 auto; min-width: 48px; min-height: 44px; border-radius: 6px; background: #2a333c; }
+.chips button[aria-pressed='true'] { background: #00c46a; color: #06210f; font-weight: 700; }
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stepper button { width: 56px; height: 56px; border-radius: 6px; background: #2a333c; font-size: 26px; }
+.stepper button:disabled { opacity: 0.35; }
+.stepper output { font-size: 20px; }
+.credit { margin-top: 32px; font-size: 11px; color: #93a1ad; text-align: center; }

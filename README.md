@@ -8,3 +8,9 @@ Track where you are in a show and share reactions without spoilers. Built for tw
 ## App
 `npm install`, then `npm run dev`. Without `.env.local` it runs on made-up sample data; see `.env.example`.
 `npm test` runs the progress logic tests; `npm run build` type-checks and builds.
+
+## Search
+`supabase/functions/tmdb` is an Edge Function that talks to TMDB. Deploy it as `tmdb` with JWT verification
+off (it checks the caller itself) and set the `TMDB_API_KEY` secret. Never put that key in the app or the repo.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.

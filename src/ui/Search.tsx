@@ -1,0 +1,125 @@
+import { useState, type FormEvent } from 'react'
+import { airedEpisodes, utcDate } from '../data/progress'
+import type { Found, Position, Show, Store } from '../data/types'
+import { Poster } from './Poster'
+
+type Props = { store: Store; onClose: () => void; onAdded: () => Promise<void> }
+
+export function Search({ store, onClose, onAdded }: Props) {
+  const [results, setResults] = useState<Found[] | null>(null)
+  const [show, setShow] = useState<Show | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  async function run(work: () => Promise<void>, failure: string) {
+    setBusy(true)
+    setError('')
+    try {
+      await work()
+    } catch {
+      setError(failure)
+    }
+    setBusy(false)
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const query = String(new FormData(event.currentTarget).get('query')).trim()
+    if (query) run(async () => setResults(await store.search(query)), 'Could not search. Try again.')
+  }
+
+  return (
+    <main className="screen">
+      <header>
+        <h1>{show ? 'Where are you?' : 'Add a show'}</h1>
+        <button className="add" onClick={show ? () => setShow(null) : onClose}>
+          {show ? 'Back' : 'Close'}
+        </button>
+      </header>
+      {error && <p role="alert">{error}</p>}
+      {show ? (
+        <Picker
+          show={show}
+          busy={busy}
+          onConfirm={(seen) =>
+            run(async () => {
+              await store.add(show, seen)
+              await onAdded()
+            }, 'Could not save. Try again.')
+          }
+        />
+      ) : (
+        <>
+          <form className="find" onSubmit={submit}>
+            <input name="query" type="search" placeholder="Show title" aria-label="Show title" enterKeyHint="search" autoFocus />
+          </form>
+          {busy && <p className="empty">Loading…</p>}
+          {results && !results.length && !busy && <p className="empty">No shows found.</p>}
+          <ul className="results">
+            {results?.map((found) => (
+              <li key={found.id}>
+                <button
+                  disabled={busy}
+                  onClick={() => run(async () => setShow(await store.details(found.id)), 'Could not open that show.')}
+                >
+                  <Poster
+                    show={{ id: found.id, name: found.name, posterUrl: found.posterUrl, seasons: [] }}
+                    season={{ number: 1, episodes: [] }}
+                  />
+                  <span>
+                    {found.name} {found.year && <small>{found.year}</small>}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+    </main>
+  )
+}
+
+function Picker({ show, busy, onConfirm }: { show: Show; busy: boolean; onConfirm: (seen: Position[]) => void }) {
+  const aired = airedEpisodes(show, utcDate(new Date()))
+  const [count, setCount] = useState(0) // how many aired episodes are behind you
+  const at = count ? aired[count - 1] : null
+  const seasonNumber = at?.season ?? aired[0]?.season
+  const season = show.seasons.find((s) => s.number === seasonNumber) ?? show.seasons[0]
+
+  if (!season) return <p className="empty">No episodes listed yet.</p>
+
+  return (
+    <div className="picker">
+      <Poster show={show} season={season} />
+      <h2>{show.name}</h2>
+      <div className="chips" aria-label="Season">
+        {show.seasons.map((s) => {
+          const first = aired.findIndex((e) => e.season === s.number)
+          return (
+            <button
+              key={s.number}
+              disabled={first < 0}
+              aria-pressed={s.number === season.number}
+              onClick={() => setCount(first + 1)}
+            >
+              S{s.number}
+            </button>
+          )
+        })}
+      </div>
+      <div className="stepper">
+        <button aria-label="One episode back" disabled={!count} onClick={() => setCount(count - 1)}>
+          −
+        </button>
+        <output>{at ? `S${at.season} E${at.episode}/${season.episodes.length}` : 'Not started'}</output>
+        <button aria-label="One episode forward" disabled={count >= aired.length} onClick={() => setCount(count + 1)}>
+          +
+        </button>
+      </div>
+      <button className="watched" disabled={busy} onClick={() => onConfirm(aired.slice(0, count))}>
+        {at ? `I watched up to S${at.season} E${at.episode}` : 'Start from the beginning'}
+      </button>
+    </div>
+  )
+}
