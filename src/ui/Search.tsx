@@ -3,9 +3,9 @@ import { airedEpisodes, utcDate } from '../data/progress'
 import type { Found, Position, Show, Store } from '../data/types'
 import { Poster } from './Poster'
 
-type Props = { store: Store; onClose: () => void; onAdded: () => Promise<void> }
+type Props = { store: Store; onAdded: () => Promise<void> }
 
-export function Search({ store, onClose, onAdded }: Props) {
+export function Search({ store, onAdded }: Props) {
   const [results, setResults] = useState<Found[] | null>(null)
   const [show, setShow] = useState<Show | null>(null)
   const [busy, setBusy] = useState(false)
@@ -32,9 +32,11 @@ export function Search({ store, onClose, onAdded }: Props) {
     <main className="screen">
       <header>
         <h1>{show ? 'Where are you?' : 'Add a show'}</h1>
-        <button className="add" onClick={show ? () => setShow(null) : onClose}>
-          {show ? 'Back' : 'Close'}
-        </button>
+        {show && (
+          <button className="back" onClick={() => setShow(null)}>
+            ‹ Results
+          </button>
+        )}
       </header>
       {error && <p role="alert">{error}</p>}
       {show ? (

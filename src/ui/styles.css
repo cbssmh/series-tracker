@@ -41,8 +41,8 @@ h1 { text-transform: uppercase; letter-spacing: 0.1em; font-size: 12px; font-wei
 .login input, .toast { border-radius: 6px; }
 .card img.poster, .picker img.poster { display: block; }
 header { display: flex; align-items: center; justify-content: space-between; margin: 0 24px 12px; border-bottom: 1px solid #2c343c; }
-header h1 { margin: 0; border: 0; padding: 0; }
-.add { background: none; color: #00c46a; min-height: 44px; font-size: 14px; }
+header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
+.back { background: none; color: #00c46a; min-height: 44px; font-size: 14px; }
 .screen { padding-left: 24px; padding-right: 24px; max-width: 480px; margin: 0 auto; }
 .screen header { margin-left: 0; margin-right: 0; }
 .find input { width: 100%; font: inherit; font-size: 16px; min-height: 48px; padding: 0 14px; border-radius: 6px; border: 1px solid #3a454f; background: #1d242b; color: inherit; }
@@ -61,3 +61,8 @@ header h1 { margin: 0; border: 0; padding: 0; }
 .stepper button:disabled { opacity: 0.35; }
 .stepper output { font-size: 20px; }
 .credit { margin-top: 32px; font-size: 11px; color: #93a1ad; text-align: center; }
+.undo { display: block; margin: 4px auto 0; background: none; color: #93a1ad; min-height: 44px; padding: 0 16px; font-size: 14px; }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #1d242b; border-top: 1px solid #2c343c; padding-bottom: env(safe-area-inset-bottom); }
+.tabs button { flex: 1; min-height: 56px; background: none; color: #93a1ad; font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; }
+.tabs button[aria-current='page'] { color: #00c46a; font-weight: 700; }
+.toast { bottom: calc(env(safe-area-inset-bottom) + 68px); }

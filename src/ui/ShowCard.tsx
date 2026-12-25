@@ -5,9 +5,16 @@ import { Poster } from './Poster'
 
 const DOTS = { finished: '●', current: '◉', ahead: '○' } as const
 
-type Props = { show: Show; library: Library; today: string; onCheck: (at: Position) => void }
+type Props = {
+  show: Show
+  library: Library
+  today: string
+  busy: boolean
+  onCheck: (at: Position) => void
+  onUndo: (at: Position) => void
+}
 
-export function ShowCard({ show, library, today, onCheck }: Props) {
+export function ShowCard({ show, library, today, busy, onCheck, onUndo }: Props) {
   const [showSeasons, setShowSeasons] = useState(false)
   const last = lastWatched(library.mine, show.id)
   const next = nextEpisode(show, library.mine, today)
@@ -45,9 +52,18 @@ export function ShowCard({ show, library, today, onCheck }: Props) {
       <p className="partner">
         {theirs ? `Partner is at S${theirs.season} E${theirs.episode}` : 'Partner has not started'}
       </p>
-      <button className="watched" disabled={!next} onClick={() => next && onCheck(next)}>
+      <button className="watched" disabled={!next || busy} onClick={() => next && onCheck(next)}>
         {!next ? 'All caught up' : `Watched ${newSeason ? `S${next.season} ` : ''}E${next.episode}`}
       </button>
+      {last && (
+        <button
+          className="undo"
+          disabled={busy}
+          onClick={() => onUndo({ season: last.season, episode: last.episode })}
+        >
+          Undo S{last.season} E{last.episode}
+        </button>
+      )}
     </article>
   )
 }
