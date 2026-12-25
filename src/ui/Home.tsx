@@ -31,6 +31,25 @@ const TABS: Record<Tab, Screen> = {
   profile: { at: 'profile', theirs: false, view: 'summary' },
 }
 
+/** Remembers how it came in, so a later redraw does not restart the movement. */
+function Enter({ how, children }: { how: string; children: ReactNode }) {
+  const [first] = useState(how)
+  return <div className={first}>{children}</div>
+}
+
+/** Grey shapes where the content will be. */
+function Skeleton({ poster }: { poster?: boolean }) {
+  return (
+    <div className="skeleton" role="status">
+      <span className="sr">Loading…</span>
+      {poster && <div className="bone art" />}
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="bone" />
+      ))}
+    </div>
+  )
+}
+
 export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => void }) {
   const [library, setLibrary] = useState<Library | null>(null)
   const [error, setError] = useState('')
@@ -56,6 +75,8 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   const tapped = useRef(0)
 
   const latest = useRef(0)
+  // How deep the stack was when last drawn, to tell going in from coming back.
+  const lastDepth = useRef(1)
   const reload = () => {
     const turn = ++latest.current
     // A slower, older answer must not overwrite a newer one.
@@ -76,6 +97,10 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
     }
     refreshing.current = false
   }
+  useEffect(() => {
+    lastDepth.current = nav.stack.length
+  }, [nav.stack.length])
+
   useEffect(() => {
     reload()
       .then(refresh)
@@ -119,7 +144,7 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   if (!library) {
     return (
       <main>
-        <p className="empty">{error || 'Loading…'}</p>
+        {error ? <p className="empty">{error}</p> : <Skeleton poster />}
         {error && (
           <button
             className="drop"
@@ -156,9 +181,14 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
       }}
     />
   )
+  // A screen opened on top slides in; a tab fades. Going back is left to the phone's own swipe.
+  const depth = nav.stack.length
+  const enter = depth > lastDepth.current ? 'push' : depth < lastDepth.current ? '' : 'fade'
   const withTabs = (content: ReactNode) => (
     <>
-      {content}
+      <Enter key={`${depth}/${screen.at}`} how={enter}>
+        {content}
+      </Enter>
       <div className="toast" role="status">
         {error && <span>{error}</span>}
       </div>
@@ -260,7 +290,7 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
               </button>
             </>
           ) : (
-            <p className="empty">Loading…</p>
+            <Skeleton />
           )}
         </main>,
       )

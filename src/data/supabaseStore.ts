@@ -19,7 +19,7 @@ async function all<Row>(
 
 type ShowRow = { tmdb_id: number; name: string; poster_path: string | null }
 type SeasonRow = { tmdb_id: number; season: number; poster_path: string | null }
-type EpisodeRow = { tmdb_id: number; season: number; episode: number; air_date: string | null; runtime?: number | null }
+type EpisodeRow = { tmdb_id: number; season: number; episode: number; air_date: string | null; runtime?: number | null; name?: string | null }
 type StatusRow = { tmdb_id: number; status: string; updated_at: string; round?: number }
 type KeyRow = { tmdb_id: number; season: number; episode: number }
 type ReactionRow = KeyRow & { user_id: string; emoji: Emoji }
@@ -108,12 +108,14 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       })),
       'tmdb_id,season')
     const lengths = show.seasons.some((s) => s.episodes.some((e) => e.runtime != null))
+    const titles = show.seasons.some((s) => s.episodes.some((e) => e.name != null))
     await write('episodes',
       show.seasons.flatMap((s) =>
         s.episodes.map((e) => ({
           tmdb_id: show.id, season: s.number, episode: e.number, air_date: e.airDate,
           // Every row needs the same columns, and an older search function sends no lengths at all.
           ...(lengths && { runtime: e.runtime ?? null }),
+          ...(titles && { name: e.name ?? null }),
         })),
       ),
       'tmdb_id,season,episode')
@@ -225,7 +227,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
               posterUrl: poster(s.poster_path),
               episodes: episodes
                 .filter((e) => e.tmdb_id === id && e.season === s.season)
-                .map((e) => ({ number: e.episode, airDate: e.air_date, runtime: e.runtime })),
+                .map((e) => ({ number: e.episode, airDate: e.air_date, runtime: e.runtime, name: e.name })),
             })),
         }
       }
@@ -400,13 +402,16 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         'user_id,tmdb_id')
     },
 
-    async setDate(showId, at, watchedAt) {
+    async setDate(showId, ats, watchedAt) {
       const round = await roundOf(showId)
       // Only the viewing on screen changes; earlier dates stay.
       for (const table of round === 1 ? ['watches'] : ['watches', 'rewatches']) {
-        const { error } = await db.from(table).update({ watched_at: watchedAt })
-          .match({ ...key(showId, at), ...(round > 1 && { round }) })
-        if (error) throw error
+        for (const season of new Set(ats.map((at) => at.season))) {
+          const { error } = await db.from(table).update({ watched_at: watchedAt })
+            .match({ user_id: userId, tmdb_id: showId, season, ...(round > 1 && { round }) })
+            .in('episode', ats.filter((at) => at.season === season).map((at) => at.episode))
+          if (error) throw error
+        }
       }
     },
 

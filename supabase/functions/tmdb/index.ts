@@ -63,6 +63,7 @@ async function show(id: number) {
           number: e.episode_number,
           airDate: e.air_date || null,
           runtime: e.runtime || null,
+          name: e.name || null,
         })),
       })
     }

@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { airedEpisodes, allAired, currentSeason, everMine } from '../data/progress'
 import { checked, dated, reacted, reviewed, roundSet, setStopped, unchecked, unwanted, wanted as wantedShow } from '../data/optimistic'
 import type { Library, Position, Show, Store } from '../data/types'
 import { EmojiRow } from './EmojiRow'
 import { Poster } from './Poster'
 import { Lock } from './Lock'
-import { DateChoice, longDate } from './DateChoice'
+import { DateSheet, longDate } from './DateSheet'
 import { SeasonReview } from './SeasonReview'
 import { stars } from './stars'
 
@@ -59,6 +59,32 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
   const [asking, setAsking] = useState<number>()
   // The watched episode whose date is being changed.
   const [changing, setChanging] = useState<number>()
+
+  // Titles of episodes not seen yet that were tapped to be read.
+  const [shown, setShown] = useState<string[]>([])
+  // Ticks already there when the screen opened do not pop again.
+  const before = useRef(new Set(library.mine.filter((w) => w.showId === show.id).map((w) => `${w.season}/${w.episode}`)))
+
+  const airDate = (at: Position) =>
+    show.seasons.find((s) => s.number === at.season)?.episodes.find((e) => e.number === at.episode)?.airDate ?? null
+
+  /** What shares this watch's moment, so one date change can move them all. */
+  function together(episode: number) {
+    const own = library.mine.find((x) => same(x, episode))
+    if (!own?.watchedAt) return []
+    return library.mine.filter((w) => w.showId === show.id && w.watchedAt === own.watchedAt)
+  }
+
+  function redate(episode: number, watchedAt: string, all: boolean) {
+    const list = all
+      ? together(episode).map((w) => ({ season: w.season, episode: w.episode }))
+      : [{ season: season.number, episode }]
+    setChanging(undefined)
+    save(
+      () => store.setDate(show.id, list, watchedAt),
+      (now) => list.reduce((next, at) => dated(next, show.id, at, watchedAt), now),
+    )
+  }
 
   const dateOf = (episode: number) => {
     const at = library.mine.find((x) => same(x, episode))?.watchedAt
@@ -187,19 +213,40 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
           const mine = watched ? library.reactions.find((r) => r.mine && same(r, e.number)) : undefined
           const theirs = library.reactions.find((r) => !r.mine && same(r, e.number))
           const hidden = library.locked.some((k) => same(k, e.number))
+          const key = `${season.number}/${e.number}`
+          // A title can give things away, so it stays blurred until seen or asked for.
+          const blurred = !ever.some((w) => same(w, e.number)) && !shown.includes(key)
           return (
             <li key={e.number} className={watched ? 'seen' : undefined}>
               <button
                 className="row"
-                disabled={!aired}
+                aria-disabled={!aired}
                 aria-expanded={open === e.number}
                 onClick={() => {
+                  if (!aired) return
                   setOpen(open === e.number ? undefined : e.number)
                   setAsking(undefined)
                 }}
               >
-                <span className="check">{watched ? '✓' : ''}</span>
+                <span className={watched && !before.current.has(key) ? 'check pop' : 'check'}>{watched ? '✓' : ''}</span>
                 <span className="number">E{e.number}</span>
+                {e.name && (
+                  <span
+                    className={blurred ? 'title spoil' : 'title'}
+                    role={blurred ? 'button' : undefined}
+                    aria-label={blurred ? `Show the title of E${e.number}` : undefined}
+                    onClick={
+                      blurred
+                        ? (event) => {
+                            event.stopPropagation()
+                            setShown([...shown, key])
+                          }
+                        : undefined
+                    }
+                  >
+                    {e.name}
+                  </span>
+                )}
                 {!aired && <small>{e.airDate ?? 'No date yet'}</small>}
                 {library.partner.some((w) => same(w, e.number)) && (
                   <span className="by" title={`${partnerName} watched`}>
@@ -221,20 +268,26 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
                   <p className="when-watched">
                     {dateOf(e.number) ? `Watched ${dateOf(e.number)}` : 'No date'}
                     <button
-                      aria-expanded={changing === e.number}
-                      onClick={() => setChanging(changing === e.number ? undefined : e.number)}
+                                            onClick={() => setChanging(e.number)}
                     >
                       Change
                     </button>
                   </p>
                   {changing === e.number && (
-                    <DateChoice
+                    <DateSheet
                       min={e.airDate}
-                      onPick={(watchedAt) => {
-                        const at = { season: season.number, episode: e.number }
-                        setChanging(undefined)
-                        save(() => store.setDate(show.id, at, watchedAt), (now) => dated(now, show.id, at, watchedAt))
-                      }}
+                      value={library.mine.find((x) => same(x, e.number))?.watchedAt}
+                      together={
+                        together(e.number).length > 1
+                          ? {
+                              all: `All ${together(e.number).length} logged together`,
+                              one: `Only E${e.number}`,
+                              min: together(e.number).map((w) => airDate(w) ?? '').sort().at(-1) || null,
+                            }
+                          : undefined
+                      }
+                      onClose={() => setChanging(undefined)}
+                      onPick={(watchedAt, all) => redate(e.number, watchedAt, all)}
                     />
                   )}
                   <EmojiRow
@@ -257,19 +310,19 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
                   </button>
                 </div>
               )}
-              {open === e.number && !watched && aired && asking !== e.number && (
+              {open === e.number && !watched && aired && (
                 <div className="detail">
                   <button className="watched" onClick={() => upTo(e.number)}>
                     I watched up to E{e.number}
                   </button>
                 </div>
               )}
-              {open === e.number && !watched && asking === e.number && (
-                // Opened near the bottom, the question would sit behind the tab bar.
-                <div className="detail ask" ref={(node) => node?.scrollIntoView?.({ block: 'nearest' })}>
-                  <p className="hint">When did u watch?</p>
-                  <DateChoice min={latestAir(e.number)} onPick={(watchedAt) => mark(e.number, watchedAt)} />
-                </div>
+              {asking === e.number && !watched && (
+                <DateSheet
+                  min={latestAir(e.number)}
+                  onClose={() => setAsking(undefined)}
+                  onPick={(watchedAt) => mark(e.number, watchedAt)}
+                />
               )}
             </li>
           )

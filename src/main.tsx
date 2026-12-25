@@ -8,3 +8,6 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+// iPhone only shows the pressed look when something listens for touches.
+document.addEventListener('touchstart', () => {}, { passive: true })

@@ -1,16 +1,21 @@
-import { checked, roundSet } from './optimistic'
+import { checked, dated, roundSet } from './optimistic'
 import { everMine, utcDate } from './progress'
 import type { Library, Show, Store, Watch } from './types'
 
 // Made-up shows, kept in memory until the Supabase store exists.
 const aired = utcDate(new Date(Date.now() - 400 * 86_400_000))
 const later = '2999-01-01'
+const TITLES = [
+  'Low Tide', 'The Letter', 'Night Shift', 'Old Friends', 'Undertow', 'The Long Way Round', 'Signal Fire',
+  'What She Left', 'Crossing', 'Homecoming', 'The Last Ferry',
+]
 const season = (number: number, count: number, unaired = 0) => ({
   number,
   episodes: Array.from({ length: count }, (_, i) => ({
     number: i + 1,
     airDate: i < count - unaired ? aired : later,
     runtime: 48,
+    name: TITLES[(number * 3 + i) % TITLES.length],
   })),
 })
 
@@ -109,10 +114,8 @@ export function sampleStore(): Store {
         { showId, season, rating, body, mine: true },
       ]
     },
-    async setDate(showId, at, watchedAt) {
-      library.mine = library.mine.map((w) =>
-        w.showId === showId && w.season === at.season && w.episode === at.episode ? { ...w, watchedAt } : w,
-      )
+    async setDate(showId, ats, watchedAt) {
+      for (const at of ats) Object.assign(library, dated(library, showId, at, watchedAt))
     },
     async want(show) {
       library.watchlist = [{ ...show, seasons: [] }, ...(library.watchlist ?? []).filter((s) => s.id !== show.id)]

@@ -1,6 +1,6 @@
 import type { Backup } from './export'
 
-export type Episode = { number: number; airDate: string | null; runtime?: number | null }
+export type Episode = { number: number; airDate: string | null; runtime?: number | null; name?: string | null }
 export type Season = { number: number; posterUrl?: string; episodes: Episode[] }
 export type Show = { id: number; name: string; posterUrl?: string; seasons: Season[] }
 export type Position = { season: number; episode: number }
@@ -63,7 +63,7 @@ export interface Store {
   export(): Promise<Backup>
   setFavorites(showIds: number[]): Promise<void>
   /** When an episode was watched; null if not known. */
-  setDate(showId: number, at: Position, watchedAt: string | null): Promise<void>
+  setDate(showId: number, ats: Position[], watchedAt: string | null): Promise<void>
   /** Moves to another viewing of a show: the next one to watch it again, or back to undo that. */
   setRound(showId: number, round: number): Promise<void>
   /** Saves a show for later; a finished one can be saved to watch again. */

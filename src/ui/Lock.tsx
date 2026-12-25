@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-/** A lock is only an icon until it is tapped. */
+/** Theirs, not watched that far yet: blurred like every other spoiler, and explained when tapped. */
 export function Lock({ name }: { name: string }) {
   const [open, setOpen] = useState(false)
   useEffect(() => {
@@ -11,13 +11,15 @@ export function Lock({ name }: { name: string }) {
   return (
     <span className="lock">
       <button
-        aria-label="Locked"
+        aria-label="Hidden spoiler"
         onClick={(event) => {
           event.stopPropagation()
           setOpen(!open)
         }}
       >
-        🔒
+        <span className="spoil" aria-hidden="true">
+          spoiler
+        </span>
       </button>
       {open && (
         <span className="lock-note" role="status">

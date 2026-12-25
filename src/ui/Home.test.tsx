@@ -12,6 +12,7 @@ beforeEach(() => {
 afterEach(cleanup)
 
 const tap = (name: string | RegExp) => fireEvent.click(screen.getAllByRole('button', { name })[0])
+const confirm = () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }))
 const see = (text: string | RegExp) => screen.findByText(text)
 const title = () => screen.getByRole('heading', { level: 1 }).textContent
 
@@ -82,7 +83,7 @@ describe('watching', () => {
     await find('glass', /Glass Orchard/)
     fireEvent.click((await screen.findByText('E3')).closest('button')!)
     tap('I watched up to E3')
-    tap('Today')
+    confirm()
     await screen.findByRole('button', { name: 'Episodes of Glass Orchard' })
     await waitFor(() => expect(add).toHaveBeenCalled())
     expect(add.mock.calls[0][1]).toHaveLength(3)
@@ -96,7 +97,7 @@ describe('watching', () => {
     await screen.findByRole('button', { name: 'Resume watching' })
     fireEvent.click(screen.getByText('E10').closest('button')!)
     tap('I watched up to E10')
-    tap('Today')
+    confirm()
     await see('All watched')
     tap('Later')
     await waitFor(() => expect(title()).toBe('Paper Kingdom'))
@@ -109,7 +110,7 @@ describe('watching again', () => {
   const finish = async () => {
     fireEvent.click((await screen.findByText('E10')).closest('button')!)
     tap('I watched up to E10')
-    tap('Today')
+    confirm()
     await see('All watched')
     tap('Later')
     await see('Finished ★')
@@ -143,5 +144,38 @@ describe('watching again', () => {
     tap(/^Diary/)
     expect(screen.getByText(/All time: \d+ episodes · \d+[dhm]/)).toBeTruthy()
     expect(screen.getAllByTitle('Watched again')).toHaveLength(1)
+  })
+})
+
+describe('spoilers and dates', () => {
+  it('keeps an unseen title blurred until it is tapped', async () => {
+    await open()
+    tap('Episodes of Harbor Lights')
+    tap('Show the title of E5')
+    expect(screen.queryByRole('button', { name: 'Show the title of E5' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Show the title of E4' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Show the title of E6' })).toBeTruthy()
+  })
+
+  it('moves everything logged together, or only one', async () => {
+    const store = sampleStore()
+    const setDate = vi.spyOn(store, 'setDate')
+    await open(store)
+    await find('glass', /Glass Orchard/)
+    fireEvent.click((await screen.findByText('E3')).closest('button')!)
+    tap('I watched up to E3')
+    confirm()
+    fireEvent.click(await screen.findByRole('button', { name: 'Episodes of Glass Orchard' }))
+    fireEvent.click((await screen.findByText('E3')).closest('button')!)
+    tap('Change')
+    tap('All 3 logged together')
+    confirm()
+    await waitFor(() => expect(setDate).toHaveBeenCalled())
+    expect(setDate.mock.calls[0][1]).toHaveLength(3)
+    tap('Change')
+    tap('Only E3')
+    confirm()
+    await waitFor(() => expect(setDate).toHaveBeenCalledTimes(2))
+    expect(setDate.mock.calls[1][1]).toHaveLength(1)
   })
 })
