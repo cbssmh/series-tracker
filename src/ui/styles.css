@@ -46,7 +46,7 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .screen { padding-left: 24px; padding-right: 24px; max-width: 480px; margin: 0 auto; }
 .screen header { margin-left: 0; margin-right: 0; }
 .find input { width: 100%; font: inherit; font-size: 16px; min-height: 48px; padding: 0 14px; border-radius: 6px; border: 1px solid #3a454f; background: #1d242b; color: inherit; }
-.results { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; }
+.results { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
 .results button { background: none; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; font-size: 13px; text-align: left; }
 .results .poster { width: 100%; box-shadow: none; }
 .results .drawn { padding: 8px; text-align: center; }
@@ -104,3 +104,14 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .stopped button { background: none; min-height: 44px; font: inherit; text-decoration: underline; padding: 0 8px; }
 .rate { display: block; width: 100%; min-height: 44px; margin-top: 10px; background: none; color: #00c46a; }
 .unlocked { font-size: 16px; }
+.none { color: #93a1ad; font-size: 14px; }
+.shelf { list-style: none; padding: 0; margin: 12px 0 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.shelf button { display: block; width: 100%; background: none; padding: 0; }
+.shelf .poster { width: 100%; min-width: 0; overflow: hidden; font-size: 12px; box-shadow: none; }
+.shelf button > span { display: block; margin-top: 4px; color: #00c46a; font-size: 14px; }
+.day h3 { margin: 20px 0 4px; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: #93a1ad; }
+.day ul { list-style: none; padding: 0; margin: 0; }
+.day li { border-bottom: 1px solid #2c343c; }
+.day button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; background: none; padding: 0 4px; text-align: left; }
+.day small { margin-left: auto; color: #93a1ad; }
+.day .mark { width: 24px; font-size: 20px; }

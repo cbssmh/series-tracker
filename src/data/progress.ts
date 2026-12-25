@@ -58,3 +58,52 @@ export function timeAgo(iso: string | null, now: Date): string {
 export function utcDate(d: Date): string {
   return d.toISOString().slice(0, 10)
 }
+
+export type Finished = { show: Show; season: Season; lastAt: string | null }
+
+/** Every season with all of its episodes watched, most recently finished first. */
+export function finishedSeasons(shows: Show[], watches: Watch[]): Finished[] {
+  return shows
+    .flatMap((show) =>
+      show.seasons.flatMap((season) => {
+        const seen = watches.filter((w) => w.showId === show.id && w.season === season.number)
+        const done = new Set(seen.map((w) => w.episode))
+        if (!season.episodes.length || !season.episodes.every((e) => done.has(e.number))) return []
+        const lastAt = seen.map((w) => w.watchedAt ?? '').sort().at(-1) || null
+        return [{ show, season, lastAt }]
+      }),
+    )
+    .sort((a, b) => (b.lastAt ?? '').localeCompare(a.lastAt ?? ''))
+}
+
+export type Entry = Watch & { watchedAt: string }
+
+/** Watches that have a real time, newest first, grouped by the day on this phone's clock. */
+export function diary(watches: Watch[]): { day: Date; entries: Entry[] }[] {
+  const dated = watches
+    .filter((w): w is Entry => w.watchedAt !== null)
+    .sort((a, b) => Date.parse(b.watchedAt) - Date.parse(a.watchedAt) || order(b, a))
+  const days: { day: Date; entries: Entry[] }[] = []
+  for (const entry of dated) {
+    const day = new Date(entry.watchedAt)
+    day.setHours(0, 0, 0, 0)
+    const last = days.at(-1)
+    if (last?.day.getTime() === day.getTime()) last.entries.push(entry)
+    else days.push({ day, entries: [entry] })
+  }
+  return days
+}
+
+export function dayLabel(day: Date, now: Date): string {
+  const today = new Date(now)
+  today.setHours(0, 0, 0, 0)
+  // Rounded, so a 23- or 25-hour day around a clock change still counts as one.
+  const ago = Math.round((today.getTime() - day.getTime()) / 86_400_000)
+  if (ago === 0) return 'Today'
+  if (ago === 1) return 'Yesterday'
+  return day.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    ...(day.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }),
+  })
+}

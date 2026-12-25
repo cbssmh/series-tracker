@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { utcDate } from '../data/progress'
 import type { Emoji, Library, Position, Store } from '../data/types'
 import { Search } from './Search'
+import { My } from './My'
 import { ShowCard } from './ShowCard'
 import { ShowScreen } from './ShowScreen'
 import { Poster } from './Poster'
@@ -12,9 +13,11 @@ export function Home({ store }: { store: Store }) {
   const [error, setError] = useState('')
   const [searching, setSearching] = useState(false)
   const [openId, setOpenId] = useState<number>()
+  const [my, setMy] = useState(false)
   const [viewing, setViewing] = useState<{ id: number; season?: number }>()
   const [asking, setAsking] = useState<Position & { showId: number }>()
   const go = (search: boolean, id?: number) => {
+    setMy(false)
     setViewing(undefined)
     setAsking(undefined)
     setOpenId(id)
@@ -59,8 +62,17 @@ export function Home({ store }: { store: Store }) {
   if (!library) return <p className="empty">{error || 'Loading…'}</p>
   const tabs = (
     <nav className="tabs">
-      <button aria-current={!searching && 'page'} onClick={() => go(false)}>
+      <button aria-current={!searching && !my && 'page'} onClick={() => go(false)}>
         Home
+      </button>
+      <button
+        aria-current={my && 'page'}
+        onClick={() => {
+          go(false)
+          setMy(true)
+        }}
+      >
+        My
       </button>
       <button aria-current={searching && 'page'} onClick={() => go(true)}>
         + Add show
@@ -115,13 +127,20 @@ export function Home({ store }: { store: Store }) {
           store={store}
           startSeason={viewing?.season}
           save={save}
-          onBack={() => go(false)}
+          onBack={() => {
+            setViewing(undefined)
+            setAsking(undefined)
+          }}
         />
         <div className="toast" role="status">
           {error && <span>{error}</span>}
         </div>
       </>,
     )
+  }
+
+  if (my) {
+    return withTabs(<My library={library} onOpen={(id, season) => setViewing({ id, season })} />)
   }
 
   const watching = library.shows.filter((s) => !library.dropped.includes(s.id))

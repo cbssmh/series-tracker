@@ -58,10 +58,11 @@ export function ShowCard({ show, library, today, busy, onCheck, onUndo, onOpen, 
         {last ? `S${last.season} E${last.episode}` : 'Not started'}
         {last?.watchedAt && ` · ${timeAgo(last.watchedAt, new Date())}`}
       </p>
-      <p className="partner">
-        {library.partnerName ?? 'Partner'}{' '}
-        {theirs ? `is at S${theirs.season} E${theirs.episode}` : 'has not started'}
-      </p>
+      {theirs && (
+        <p className="partner">
+          {library.partnerName ?? 'Partner'} is at S{theirs.season} E{theirs.episode}
+        </p>
+      )}
       {theirReaction && (
         <p className="unlocked">
           {library.partnerName ?? 'Partner'} on E{theirReaction.episode}: {theirReaction.emoji}

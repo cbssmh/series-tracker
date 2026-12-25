@@ -42,7 +42,7 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
       <header>
         <h1>{show.name}</h1>
         <button className="back" onClick={onBack}>
-          ‹ Home
+          ‹ Back
         </button>
       </header>
       <div className="chips" aria-label="Season">
