@@ -22,6 +22,8 @@ export interface Store {
   uncheck(showId: number, at: Position): Promise<void>
   search(query: string): Promise<Found[]>
   details(showId: number): Promise<Show>
+  /** Re-reads outdated show data so new episodes appear. True if anything was saved. */
+  refresh(): Promise<boolean>
   /** Puts a show on the watching list; `seen` are past episodes, saved without a time. */
   add(show: Show, seen: Position[]): Promise<void>
 }

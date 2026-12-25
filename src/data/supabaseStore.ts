@@ -25,6 +25,8 @@ const IMAGES = 'https://image.tmdb.org/t/p/w500'
 const poster = (path: string | null) => (path ? `${IMAGES}${path}` : undefined)
 const posterPath = (url?: string) => (url ? url.slice(IMAGES.length) : null)
 
+const STALE_AFTER = 24 * 60 * 60 * 1000
+
 type RemoteShow = {
   id: number
   name: string
@@ -45,6 +47,34 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       const { error } = await db.from(table).upsert(rows.slice(i, i + PAGE), { onConflict, ignoreDuplicates })
       if (error) throw error
     }
+  }
+
+  async function details(showId: number): Promise<Show> {
+    const show = await tmdb<RemoteShow>({ action: 'show', id: showId })
+    return {
+      id: show.id,
+      name: show.name,
+      posterUrl: poster(show.posterPath),
+      seasons: show.seasons.map((s) => ({ number: s.number, posterUrl: poster(s.posterPath), episodes: s.episodes })),
+    }
+  }
+
+  const saveShow = (show: Show, cached_at: string) =>
+    write('shows',
+      [{ tmdb_id: show.id, name: show.name, poster_path: posterPath(show.posterUrl), cached_at }],
+      'tmdb_id')
+
+  async function saveEpisodes(show: Show, cached_at: string) {
+    await write('seasons',
+      show.seasons.map((s) => ({
+        tmdb_id: show.id, season: s.number, poster_path: posterPath(s.posterUrl), cached_at,
+      })),
+      'tmdb_id,season')
+    await write('episodes',
+      show.seasons.flatMap((s) =>
+        s.episodes.map((e) => ({ tmdb_id: show.id, season: s.number, episode: e.number, air_date: e.airDate })),
+      ),
+      'tmdb_id,season,episode')
   }
 
   return {
@@ -142,36 +172,41 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       return found.map((f) => ({ id: f.id, name: f.name, year: f.year, posterUrl: poster(f.posterPath) }))
     },
 
-    async details(showId) {
-      const show = await tmdb<RemoteShow>({ action: 'show', id: showId })
-      return {
-        id: show.id,
-        name: show.name,
-        posterUrl: poster(show.posterPath),
-        seasons: show.seasons.map((s) => ({
-          number: s.number,
-          posterUrl: poster(s.posterPath),
-          episodes: s.episodes,
-        })),
+    details,
+
+    async refresh() {
+      // Shows either person is watching whose cached data is more than a day old.
+      const watching = await all<{ tmdb_id: number }>((a, b) =>
+        db.from('show_status').select('tmdb_id').eq('status', 'watching')
+          .order('user_id').order('tmdb_id').range(a, b),
+      )
+      const ids = [...new Set(watching.map((w) => w.tmdb_id))]
+      if (!ids.length) return false
+      const cutoff = new Date(Date.now() - STALE_AFTER).toISOString()
+      const stale = await all<{ tmdb_id: number }>((a, b) =>
+        db.from('shows').select('tmdb_id').in('tmdb_id', ids).lt('cached_at', cutoff).order('tmdb_id').range(a, b),
+      )
+      let saved = false
+      for (const { tmdb_id } of stale) {
+        try {
+          const show = await details(tmdb_id)
+          const cached_at = new Date().toISOString()
+          // The show row goes last: its time marks the whole refresh as done.
+          await saveEpisodes(show, cached_at)
+          await saveShow(show, cached_at)
+          saved = true
+        } catch {
+          // Keep the old data and try again next time.
+        }
       }
+      return saved
     },
 
     // Order matters: each table refers to the one saved before it.
     async add(show, seen) {
       const cached_at = new Date().toISOString()
-      await write('shows',
-        [{ tmdb_id: show.id, name: show.name, poster_path: posterPath(show.posterUrl), cached_at }],
-        'tmdb_id')
-      await write('seasons',
-        show.seasons.map((s) => ({
-          tmdb_id: show.id, season: s.number, poster_path: posterPath(s.posterUrl), cached_at,
-        })),
-        'tmdb_id,season')
-      await write('episodes',
-        show.seasons.flatMap((s) =>
-          s.episodes.map((e) => ({ tmdb_id: show.id, season: s.number, episode: e.number, air_date: e.airDate })),
-        ),
-        'tmdb_id,season,episode')
+      await saveShow(show, cached_at)
+      await saveEpisodes(show, cached_at)
       await write('watches',
         seen.map((at) => ({ user_id: userId, tmdb_id: show.id, ...at, watched_at: null })),
         'user_id,tmdb_id,season,episode', true)

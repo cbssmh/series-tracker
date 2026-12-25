@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { utcDate } from '../data/progress'
 import type { Library, Store } from '../data/types'
 import { Search } from './Search'
@@ -17,11 +17,38 @@ export function Home({ store }: { store: Store }) {
   }
   const [busy, setBusy] = useState(false)
 
-  const reload = () => store.load().then(setLibrary)
+  const latest = useRef(0)
+  const reload = () => {
+    const turn = ++latest.current
+    // A slower, older answer must not overwrite a newer one.
+    return store.load().then((next) => {
+      if (turn === latest.current) setLibrary(next)
+    })
+  }
+  const refreshing = useRef(false)
+  // Runs behind the screen; a failure just leaves what is already shown.
+  async function refresh() {
+    if (refreshing.current) return
+    refreshing.current = true
+    try {
+      if (await store.refresh()) await reload()
+    } catch {
+      /* try again next time */
+    }
+    refreshing.current = false
+  }
   useEffect(() => {
-    reload().catch((e) =>
-      setError(e?.message === 'not-allowed' ? 'This account is not on the allowed list.' : 'Could not load your shows.'),
-    )
+    reload()
+      .then(refresh)
+      .catch((e) =>
+        setError(e?.message === 'not-allowed' ? 'This account is not on the allowed list.' : 'Could not load your shows.'),
+      )
+    // A home-screen app stays open for days, so catch up whenever it comes back.
+    const resume = () => {
+      if (document.visibilityState === 'visible') reload().then(refresh).catch(() => {})
+    }
+    document.addEventListener('visibilitychange', resume)
+    return () => document.removeEventListener('visibilitychange', resume)
   }, [store])
 
   if (!library) return <p className="empty">{error || 'Loading…'}</p>

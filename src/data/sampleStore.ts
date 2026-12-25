@@ -64,6 +64,9 @@ export function sampleStore(): Store {
     async details(showId) {
       return [...shows, ...catalog].find((s) => s.id === showId)!
     },
+    async refresh() {
+      return false
+    },
     async add(show, seen) {
       library.shows = [show, ...library.shows.filter((s) => s.id !== show.id)]
       for (const at of seen) {
