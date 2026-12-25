@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { airedEpisodes, currentSeason } from '../data/progress'
+import { airedEpisodes, currentSeason, nextEpisode } from '../data/progress'
 import { checked, reacted, unchecked } from '../data/optimistic'
 import type { Library, Position, Show, Store } from '../data/types'
 import { EmojiRow } from './EmojiRow'
@@ -28,8 +28,9 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
     x.showId === show.id && x.season === season.number && x.episode === episode
   const seen = (episode: number) => library.mine.some((w) => same(w, episode))
   const finished = season.episodes.length > 0 && season.episodes.every((e) => seen(e.number))
-  const review = (mine: boolean) =>
-    library.reviews.find((r) => r.mine === mine && r.showId === show.id && r.season === season.number)
+  const review = (mine: boolean, of = season.number) =>
+    library.reviews.find((r) => r.mine === mine && r.showId === show.id && r.season === of)
+  const caughtUp = nextEpisode(show, library.mine, today) === null
 
   function upTo(episode: number) {
     const all = airedEpisodes(show, today)
@@ -135,6 +136,17 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
           partnerName={partnerName}
           busy={busy}
           onSave={(rating, body) => save(() => store.review(show.id, season.number, rating, body))}
+        />
+      )}
+      {(caughtUp || dropped) && (
+        <SeasonReview
+          key={`all:${review(true, 0)?.rating}:${review(true, 0)?.body}`}
+          title="Rate the series"
+          mine={review(true, 0)}
+          theirs={review(false, 0)}
+          partnerName={partnerName}
+          busy={busy}
+          onSave={(rating, body) => save(() => store.review(show.id, 0, rating, body))}
         />
       )}
       <button className="drop" disabled={busy} onClick={() => save(() => store.setDropped(show.id, !dropped))}>

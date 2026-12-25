@@ -19,6 +19,8 @@ export type Library = {
   /** Only what this account may see: theirs appear once you have watched that far. */
   reactions: Reaction[]
   reviews: Review[]
+  /** Up to four shows, in the order picked. A review with season 0 rates the whole series. */
+  favorites?: number[]
   /** Episodes the other person reacted to that are still locked. */
   locked: EpisodeKey[]
   /** Shows you stopped watching. They stay loaded so they can still be rated. */
@@ -46,6 +48,7 @@ export interface Store {
   remove(showId: number): Promise<void>
   /** Everything this account can see, read fresh from the database. */
   export(): Promise<Backup>
+  setFavorites(showIds: number[]): Promise<void>
   search(query: string): Promise<Found[]>
   details(showId: number): Promise<Show>
   /** Re-reads outdated show data so new episodes appear. True if anything was saved. */

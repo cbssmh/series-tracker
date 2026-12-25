@@ -20,7 +20,6 @@ export function ShowCard({ show, library, today, busy, onCheck, onUndo, onOpen, 
   const last = lastWatched(library.mine, show.id)
   const next = nextEpisode(show, library.mine, today)
   const season = currentSeason(show, library.mine, today)
-  const theirs = lastWatched(library.partner, show.id)
   const seen = season.episodes.filter((e) =>
     library.mine.some((w) => w.showId === show.id && w.season === season.number && w.episode === e.number),
   ).length
@@ -44,19 +43,9 @@ export function ShowCard({ show, library, today, busy, onCheck, onUndo, onOpen, 
         {last ? `S${last.season} E${last.episode}` : 'Not started'}
         {last?.watchedAt && ` · ${timeAgo(last.watchedAt, new Date())}`}
       </p>
-      {theirs && (
-        <p className="partner">
-          {library.partnerName ?? 'Partner'} is at S{theirs.season} E{theirs.episode}
-        </p>
-      )}
       {theirReaction && (
         <p className="unlocked">
           {library.partnerName ?? 'Partner'} on E{theirReaction.episode}: {theirReaction.emoji}
-        </p>
-      )}
-      {next && library.locked.some((k) => k.showId === show.id && k.season === next.season && k.episode === next.episode) && (
-        <p className="locked">
-          🔒 {library.partnerName ?? 'Partner'} reacted to E{next.episode}
         </p>
       )}
       <button className="watched" disabled={!next || busy} onClick={() => next && onCheck(next)}>

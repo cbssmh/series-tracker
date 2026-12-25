@@ -93,7 +93,11 @@ export function sampleStore(): Store {
         { showId, season, rating, body, mine: true },
       ]
     },
+    async setFavorites(showIds) {
+      library.favorites = showIds
+    },
     async remove(showId) {
+      library.favorites = library.favorites?.filter((id) => id !== showId)
       library.shows = library.shows.filter((s) => s.id !== showId)
       library.mine = library.mine.filter((w) => w.showId !== showId)
       library.reactions = library.reactions.filter((r) => !(r.mine && r.showId === showId))

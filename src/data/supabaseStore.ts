@@ -193,6 +193,11 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       }
     },
 
+    // Preview only: needs its table first. Not to be deployed like this.
+    async setFavorites() {
+      throw new Error('not set up yet')
+    },
+
     async check(showId: number, at: Position) {
       const { error } = await db.from('watches').upsert(
         { user_id: userId, tmdb_id: showId, ...at, watched_at: new Date().toISOString() },

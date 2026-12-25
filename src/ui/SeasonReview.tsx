@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import type { Review } from '../data/types'
 
-const stars = (rating: number) => '★'.repeat(Math.floor(rating)) + (rating % 1 ? '½' : '')
+import { stars } from './stars'
 
 type Props = {
+  title?: string
   mine?: Review
   theirs?: Review
   partnerName: string
@@ -11,13 +12,13 @@ type Props = {
   onSave: (rating: number, body: string) => void
 }
 
-export function SeasonReview({ mine, theirs, partnerName, busy, onSave }: Props) {
+export function SeasonReview({ title = 'Your season rating', mine, theirs, partnerName, busy, onSave }: Props) {
   const [rating, setRating] = useState(mine?.rating ?? 0)
   const [body, setBody] = useState(mine?.body ?? '')
   const changed = rating !== (mine?.rating ?? 0) || body !== (mine?.body ?? '')
   return (
     <section className="review">
-      <h3>Your season rating</h3>
+      <h3>{title}</h3>
       <div className="stars">
         {[1, 2, 3, 4, 5].map((n) => (
           <span key={n} className="star" data-fill={rating >= n ? 'full' : rating >= n - 0.5 ? 'half' : 'none'}>

@@ -129,3 +129,29 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .remove { text-align: center; font-size: 14px; color: #93a1ad; }
 .remove button { background: none; min-height: 44px; padding: 0 16px; color: #e8edf2; }
 .remove button:first-of-type { color: #ff6b6b; }
+.tabs button { display: flex; align-items: center; justify-content: center; }
+.tabs svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabs .add { color: #00c46a; }
+.tabs .add svg { width: 34px; height: 34px; }
+.tabs button[aria-current='page'] svg { stroke-width: 2.6; }
+.four { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 24px; }
+.four button { background: none; padding: 0; width: 100%; }
+.four .poster { width: 100%; box-shadow: none; display: flex; }
+.four .drawn { padding: 4px; text-align: center; }
+.four .drawn strong { font-size: 11px; }
+.four .drawn span { display: none; }
+.four .slot { aspect-ratio: 2 / 3; border: 1px dashed #3a454f; border-radius: 6px; color: #6b7782; font-size: 24px; }
+.choose button[aria-pressed='true'] .poster { outline: 3px solid #00c46a; }
+.feed, .journal { list-style: none; padding: 0; margin: 0; }
+.feed li, .journal li { border-bottom: 1px solid #2c343c; }
+.feed button { display: flex; gap: 12px; justify-content: space-between; width: 100%; background: none; padding: 14px 0; text-align: left; font-size: 15px; line-height: 1.4; }
+.feed small { flex: 0 0 auto; color: #6b7782; }
+.journal h3 { margin: 16px 0 4px; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: #93a1ad; }
+.journal button { display: flex; align-items: center; gap: 12px; width: 100%; background: none; padding: 10px 0; text-align: left; }
+.journal .date { flex: 0 0 44px; height: 48px; display: grid; place-items: center; border: 1px solid #2c343c; border-radius: 6px; font-size: 20px; color: #93a1ad; }
+.journal .poster { flex: 0 0 38px; width: 38px; margin: 0; box-shadow: none; }
+.journal .drawn { padding: 0; }
+.journal .drawn * { display: none; }
+.journal .what { display: flex; flex-direction: column; gap: 4px; }
+.journal small { color: #93a1ad; font-size: 14px; }
+.shelf small { display: block; color: #93a1ad; font-size: 11px; }

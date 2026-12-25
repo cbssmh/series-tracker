@@ -4,6 +4,8 @@ import { checked, reacted, unchecked } from '../data/optimistic'
 import type { Emoji, Library, Position, Show, Store } from '../data/types'
 import { Search } from './Search'
 import { My } from './My'
+import { Activity } from './Activity'
+import { Tabs, type Tab } from './Tabs'
 import { Settings } from './Settings'
 import { ShowCard } from './ShowCard'
 import { ShowScreen } from './ShowScreen'
@@ -16,6 +18,7 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   const [searching, setSearching] = useState(false)
   const [openId, setOpenId] = useState<number>()
   const [my, setMy] = useState(false)
+  const [activity, setActivity] = useState(false)
   const [settings, setSettings] = useState(false)
   const [viewing, setViewing] = useState<{ id: number; season?: number }>()
   const [asking, setAsking] = useState<Position & { showId: number }>()
@@ -23,6 +26,7 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   const order = useRef<number[] | null>(null)
   const go = (search: boolean, id?: number) => {
     setMy(false)
+    setActivity(false)
     setSettings(false)
     setViewing(undefined)
     setAsking(undefined)
@@ -84,24 +88,16 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
       </>
     )
   }
+  const current: Tab | undefined = searching ? 'add' : activity ? 'activity' : my ? 'profile' : settings ? undefined : 'home'
   const tabs = (
-    <nav className="tabs">
-      <button aria-current={!searching && !my && !settings && 'page'} onClick={() => go(false)}>
-        Home
-      </button>
-      <button aria-current={searching && 'page'} onClick={() => go(true)}>
-        + Add
-      </button>
-      <button
-        aria-current={my && 'page'}
-        onClick={() => {
-          go(false)
-          setMy(true)
-        }}
-      >
-        My
-      </button>
-    </nav>
+    <Tabs
+      current={current}
+      onPick={(tab) => {
+        go(tab === 'add')
+        setActivity(tab === 'activity')
+        setMy(tab === 'profile')
+      }}
+    />
   )
   const withTabs = (screen: ReactNode) => (
     <>
@@ -111,7 +107,7 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
     </>
   )
 
-  if (searching || settings || my || library.shows.some((s) => s.id === viewing?.id)) order.current = null
+  if (searching || settings || my || activity || library.shows.some((s) => s.id === viewing?.id)) order.current = null
 
   if (searching) {
     return withTabs(
@@ -194,7 +190,22 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   }
 
   if (my) {
-    return withTabs(<My library={library} onOpen={(id, season) => setViewing({ id, season })} />)
+    return withTabs(
+      <My
+        library={library}
+        onOpen={(id, season) => setViewing({ id, season })}
+        onFavorites={(ids) => save(() => store.setFavorites(ids), (now) => ({ ...now, favorites: ids }))}
+      />,
+    )
+  }
+
+  if (activity) {
+    return withTabs(
+      <Activity
+        library={library}
+        onOpen={(id, season) => (library.shows.some((s) => s.id === id) ? setViewing({ id, season }) : go(true, id))}
+      />,
+    )
   }
 
   const hasNext = (s: Show) => nextEpisode(s, library.mine, today) !== null
