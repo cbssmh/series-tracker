@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Backup, Row } from './export'
+import type { Providers } from './providers'
 import type { Emoji, Library, Position, Show, Store, Watch } from './types'
 
 const PAGE = 1000 // PostgREST returns at most this many rows per request
@@ -84,6 +85,14 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
     // Ones first watched during this very viewing are already counted.
     const again = ats.filter((at) => seen(at) && seen(at)!.round !== round)
     await write('rewatches', rows(again, { round }), 'user_id,tmdb_id,season,episode,round', true)
+  }
+
+  const offers = new Map<string, Providers>()
+  async function providers(showId: number, season: number): Promise<Providers> {
+    const key = `${showId}/${season}`
+    const data = offers.get(key) ?? (await tmdb<Providers>({ action: 'providers', id: showId, season }))
+    offers.set(key, data)
+    return data
   }
 
   async function details(showId: number): Promise<Show> {
@@ -361,6 +370,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
     },
 
     details,
+    providers,
 
     async refresh() {
       // Shows either person is watching whose cached data is more than a day old.

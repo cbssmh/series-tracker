@@ -8,6 +8,7 @@ import { Lock } from './Lock'
 import { DateSheet, longDate } from './DateSheet'
 import { SeasonReview } from './SeasonReview'
 import { stars } from './stars'
+import { WhereToWatch } from './WhereToWatch'
 
 type Props = {
   show: Show
@@ -190,6 +191,7 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
           </button>
         )}
       </div>
+      <WhereToWatch store={store} showId={show.id} season={season.number} />
       {!listed && <p className="hint">Already started? Tap the last episode u watched</p>}
       <div className="chips" aria-label="Season">
         {show.seasons.map((s) => (
@@ -382,6 +384,7 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
       )}
         </>
       )}
+      <p className="credit">Streaming data: JustWatch</p>
     </main>
   )
 }

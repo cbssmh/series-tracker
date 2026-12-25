@@ -177,6 +177,10 @@ export function sampleStore(): Store {
     async details(showId) {
       return [...shows, ...extra, ...catalog].find((s) => s.id === showId)!
     },
+    async providers() {
+      const at = { stream: ['Netflix', 'Netflix Standard with Ads', 'TVING'], rent: ['Apple TV'] }
+      return { KR: at, DE: { ...at, stream: ['Disney Plus'] } }
+    },
     async refresh() {
       return false
     },

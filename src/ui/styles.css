@@ -105,6 +105,12 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .ask { margin: 14px 0 0; font-size: 14px; color: #93a1ad; }
 .ask + .emojis { margin-top: 4px; }
 .hint { margin: 0; font-size: 14px; color: #93a1ad; }
+/* Keeps its height while loading, so what is below does not jump. */
+.where { min-height: 40px; text-align: center; font-size: 13px; line-height: 20px; color: #93a1ad; }
+.where p { margin: 0; }
+.where b { font-weight: 600; margin-right: 6px; }
+/* TMDB requires naming where the streaming data comes from. */
+.credit { margin: 8px 0 0; text-align: center; font-size: 11px; color: #5c6975; }
 .numbers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 4px 0; }
 .numbers button { min-height: 48px; border-radius: 6px; background: #2a333c; font-size: 16px; }
 .numbers button[aria-pressed='true'] { background: #00c46a; color: #06210f; font-weight: 700; }

@@ -1,4 +1,5 @@
 import type { Backup } from './export'
+import type { Providers } from './providers'
 
 export type Episode = { number: number; airDate: string | null; runtime?: number | null; name?: string | null }
 export type Season = { number: number; posterUrl?: string; episodes: Episode[] }
@@ -71,6 +72,8 @@ export interface Store {
   unwant(showId: number): Promise<void>
   search(query: string): Promise<Found[]>
   details(showId: number): Promise<Show>
+  /** Where a season can be watched now. Not part of anyone's records. */
+  providers(showId: number, season: number): Promise<Providers>
   /** Re-reads outdated show data so new episodes appear. True if anything was saved. */
   refresh(): Promise<boolean>
   /** Puts a show on the watching list; `seen` are past episodes. */
