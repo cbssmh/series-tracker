@@ -1,0 +1,6 @@
+{
+  // Static files only: Cloudflare serves the built app, all data lives in Supabase.
+  "name": "series-tracker",
+  "compatibility_date": "2026-12-25",
+  "assets": { "directory": "./dist" }
+}

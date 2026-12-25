@@ -14,3 +14,7 @@ Track where you are in a show and share reactions without spoilers. Built for tw
 off (it checks the caller itself) and set the `TMDB_API_KEY` secret. Never put that key in the app or the repo.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+## Deploy
+Cloudflare Workers Builds, from `main`: build `npm run build`, deploy `npx wrangler deploy` (see `wrangler.jsonc`).
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as **build** variables, or the site runs on sample data.
