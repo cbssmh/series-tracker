@@ -9,7 +9,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .carousel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 14px; padding: 0 24px; scroll-padding: 0 24px; }
 .carousel::-webkit-scrollbar { display: none; }
 .card { flex: 0 0 min(100%, 360px); scroll-snap-align: center; text-align: center; }
-.poster { width: min(100%, calc(52dvh * 2 / 3)); aspect-ratio: 2 / 3; border-radius: 12px; object-fit: cover; margin: 0 auto; }
+.poster { width: min(100%, calc(38dvh * 2 / 3)); aspect-ratio: 2 / 3; border-radius: 12px; object-fit: cover; margin: 0 auto; }
 .drawn { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 16px; }
 .drawn strong { font-size: 24px; line-height: 1.15; }
 .dots { background: none; display: flex; gap: 8px; justify-content: center; width: 100%; padding: 12px; min-height: 44px; color: #00c46a; }
