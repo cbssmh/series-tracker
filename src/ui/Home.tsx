@@ -13,7 +13,9 @@ export function Home({ store }: { store: Store }) {
 
   const reload = () => store.load().then(setLibrary)
   useEffect(() => {
-    reload().catch(() => setError('Could not load your shows.'))
+    reload().catch((e) =>
+      setError(e?.message === 'not-allowed' ? 'This account is not on the allowed list.' : 'Could not load your shows.'),
+    )
     return () => window.clearTimeout(timer.current)
   }, [store])
 

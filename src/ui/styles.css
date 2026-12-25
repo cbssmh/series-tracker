@@ -28,3 +28,14 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .toast:empty { display: none; }
 .toast button { background: none; color: #00c46a; font-weight: 700; min-height: 44px; }
 .empty { padding: 40px; text-align: center; }
+.login { max-width: 360px; margin: 0 auto; padding: 18dvh 24px 0; display: flex; flex-direction: column; gap: 12px; text-align: center; }
+.login input { font: inherit; font-size: 16px; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid #3a454f; background: #1d242b; color: inherit; }
+.signout { display: block; margin: 0 auto; background: none; color: #93a1ad; min-height: 44px; }
+main:has(+ .signout) { padding-bottom: 8px; }
+.signout { margin-bottom: calc(env(safe-area-inset-bottom) + 72px); }
+/* Poster-first look: hairline frames and quiet, spaced section titles */
+h1 { text-transform: uppercase; letter-spacing: 0.1em; font-size: 12px; font-weight: 500; padding-bottom: 8px; border-bottom: 1px solid #2c343c; }
+.poster { border: 1px solid rgb(255 255 255 / 0.14); border-radius: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); }
+.seasons .poster { border-radius: 4px; box-shadow: none; }
+.watched { border-radius: 6px; font-size: 16px; text-transform: uppercase; letter-spacing: 0.06em; }
+.login input, .toast { border-radius: 6px; }
