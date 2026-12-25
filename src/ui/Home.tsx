@@ -3,11 +3,18 @@ import { utcDate } from '../data/progress'
 import type { Library, Store } from '../data/types'
 import { Search } from './Search'
 import { ShowCard } from './ShowCard'
+import { Poster } from './Poster'
+import { Welcome } from './Welcome'
 
 export function Home({ store }: { store: Store }) {
   const [library, setLibrary] = useState<Library | null>(null)
   const [error, setError] = useState('')
   const [searching, setSearching] = useState(false)
+  const [openId, setOpenId] = useState<number>()
+  const go = (search: boolean, id?: number) => {
+    setOpenId(id)
+    setSearching(search)
+  }
   const [busy, setBusy] = useState(false)
 
   const reload = () => store.load().then(setLibrary)
@@ -20,10 +27,10 @@ export function Home({ store }: { store: Store }) {
   if (!library) return <p className="empty">{error || 'Loading…'}</p>
   const tabs = (
     <nav className="tabs">
-      <button aria-current={!searching && 'page'} onClick={() => setSearching(false)}>
+      <button aria-current={!searching && 'page'} onClick={() => go(false)}>
         Home
       </button>
-      <button aria-current={searching && 'page'} onClick={() => setSearching(true)}>
+      <button aria-current={searching && 'page'} onClick={() => go(true)}>
         + Add show
       </button>
     </nav>
@@ -32,16 +39,19 @@ export function Home({ store }: { store: Store }) {
     <>
       {screen}
       {tabs}
+      {library.greeting && <Welcome note={library.greeting} />}
     </>
   )
 
   if (searching) {
     return withTabs(
       <Search
+        key={openId ?? 'search'}
         store={store}
+        openId={openId}
         onAdded={async () => {
           await reload()
-          setSearching(false)
+          go(false)
         }}
       />,
     )
@@ -65,7 +75,29 @@ export function Home({ store }: { store: Store }) {
       <header>
         <h1>Watching</h1>
       </header>
-      {!library.shows.length && <p className="empty">Nothing here yet.</p>}
+      {!library.shows.length && (
+        <section className="start">
+          <h2>What are u watching?</h2>
+          <button className="watched" onClick={() => go(true)}>
+            + Add show
+          </button>
+          {!!library.partnerShows?.length && (
+            <>
+              <h3>{library.partnerName} is watching</h3>
+              <ul className="results">
+                {library.partnerShows.map((s) => (
+                  <li key={s.id}>
+                    <button onClick={() => go(true, s.id)}>
+                      <Poster show={{ ...s, seasons: [] }} season={{ number: 1, episodes: [] }} />
+                      <span>{s.name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
       <div className="carousel">
         {library.shows.map((show) => (
           <ShowCard
@@ -82,6 +114,9 @@ export function Home({ store }: { store: Store }) {
       <div className="toast" role="status">
         {error && <span>{error}</span>}
       </div>
+      {library.greeting && library.myName && (
+        <p className="dedication">dedicated to {library.myName.toLowerCase()}</p>
+      )}
     </main>,
   )
 }

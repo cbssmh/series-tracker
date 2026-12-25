@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { airedEpisodes, utcDate } from '../data/progress'
 import type { Found, Position, Show, Store } from '../data/types'
 import { Poster } from './Poster'
 
-type Props = { store: Store; onAdded: () => Promise<void> }
+type Props = { store: Store; openId?: number; onAdded: () => Promise<void> }
 
-export function Search({ store, onAdded }: Props) {
+export function Search({ store, openId, onAdded }: Props) {
   const [results, setResults] = useState<Found[] | null>(null)
   const [show, setShow] = useState<Show | null>(null)
   const [busy, setBusy] = useState(false)
@@ -21,6 +21,11 @@ export function Search({ store, onAdded }: Props) {
     }
     setBusy(false)
   }
+
+  const open = (id: number) => run(async () => setShow(await store.details(id)), 'Could not open that show.')
+  useEffect(() => {
+    if (openId !== undefined) open(openId)
+  }, [openId])
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -62,7 +67,7 @@ export function Search({ store, onAdded }: Props) {
               <li key={found.id}>
                 <button
                   disabled={busy}
-                  onClick={() => run(async () => setShow(await store.details(found.id)), 'Could not open that show.')}
+                  onClick={() => open(found.id)}
                 >
                   <Poster
                     show={{ id: found.id, name: found.name, posterUrl: found.posterUrl, seasons: [] }}

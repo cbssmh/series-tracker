@@ -4,7 +4,16 @@ export type Show = { id: number; name: string; posterUrl?: string; seasons: Seas
 export type Position = { season: number; episode: number }
 export type Watch = Position & { showId: number; watchedAt: string | null }
 export type Found = { id: number; name: string; year: string | null; posterUrl?: string }
-export type Library = { shows: Show[]; mine: Watch[]; partner: Watch[] }
+export type Library = {
+  shows: Show[]
+  mine: Watch[]
+  partner: Watch[]
+  myName?: string
+  partnerName?: string
+  greeting?: string
+  /** What the other person is watching and you are not. Titles and posters only. */
+  partnerShows?: Omit<Found, 'year'>[]
+}
 
 /** The only door to user data. A Supabase version will replace the sample one. */
 export interface Store {

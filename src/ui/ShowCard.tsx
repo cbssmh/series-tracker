@@ -50,7 +50,8 @@ export function ShowCard({ show, library, today, busy, onCheck, onUndo }: Props)
         {last?.watchedAt && ` · ${timeAgo(last.watchedAt, new Date())}`}
       </p>
       <p className="partner">
-        {theirs ? `Partner is at S${theirs.season} E${theirs.episode}` : 'Partner has not started'}
+        {library.partnerName ?? 'Partner'}{' '}
+        {theirs ? `is at S${theirs.season} E${theirs.episode}` : 'has not started'}
       </p>
       <button className="watched" disabled={!next || busy} onClick={() => next && onCheck(next)}>
         {!next ? 'All caught up' : `Watched ${newSeason ? `S${next.season} ` : ''}E${next.episode}`}

@@ -49,17 +49,41 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
 
   return {
     async load(): Promise<Library> {
-      const members = await all<{ user_id: string }>((a, b) =>
-        db.from('allowed_users').select('user_id').order('user_id').range(a, b),
+      // `*` so the app keeps working before the greeting column exists.
+      const members = await all<{ user_id: string; display_name: string; greeting?: string | null }>((a, b) =>
+        db.from('allowed_users').select('*').order('user_id').range(a, b),
       )
-      if (!members.some((m) => m.user_id === userId)) throw new Error('not-allowed')
+      const me = members.find((m) => m.user_id === userId)
+      if (!me) throw new Error('not-allowed')
+      const other = members.find((m) => m.user_id !== userId)
 
       const watching = await all<{ tmdb_id: number }>((a, b) =>
         db.from('show_status').select('tmdb_id').eq('user_id', userId).eq('status', 'watching')
           .order('updated_at', { ascending: false }).order('tmdb_id').range(a, b),
       )
       const ids = watching.map((w) => w.tmdb_id)
-      if (!ids.length) return { shows: [], mine: [], partner: [] }
+
+      const theirs = other
+        ? await all<{ tmdb_id: number }>((a, b) =>
+            db.from('show_status').select('tmdb_id').eq('user_id', other.user_id).eq('status', 'watching')
+              .order('updated_at', { ascending: false }).order('tmdb_id').range(a, b),
+          )
+        : []
+      const theirIds = theirs.map((w) => w.tmdb_id).filter((id) => !ids.includes(id))
+      const theirRows = theirIds.length
+        ? await all<ShowRow>((a, b) => db.from('shows').select('*').in('tmdb_id', theirIds).order('tmdb_id').range(a, b))
+        : []
+      const names = {
+        myName: me.display_name,
+        partnerName: other?.display_name,
+        greeting: me.greeting ?? undefined,
+        partnerShows: theirIds.flatMap((id) =>
+          theirRows
+            .filter((s) => s.tmdb_id === id)
+            .map((s) => ({ id, name: s.name, posterUrl: poster(s.poster_path) })),
+        ),
+      }
+      if (!ids.length) return { shows: [], mine: [], partner: [], ...names }
 
       const [shows, seasons, episodes, watches] = await Promise.all([
         all<ShowRow>((a, b) => db.from('shows').select('*').in('tmdb_id', ids).order('tmdb_id').range(a, b)),
@@ -98,6 +122,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         showId: w.tmdb_id, season: w.season, episode: w.episode, watchedAt: w.watched_at,
       })
       return {
+        ...names,
         shows: ids.filter((id) => byId.has(id)).map(toShow).filter((s) => s.seasons.length),
         mine: watches.filter((w) => w.user_id === userId).map(toWatch),
         partner: watches.filter((w) => w.user_id !== userId).map(toWatch),
