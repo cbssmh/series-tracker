@@ -1,0 +1,70 @@
+begin;
+create extension if not exists pgtap;
+select plan(21);
+
+-- a, b: the two members. c: signed in but not on the list.
+insert into auth.users (id) values
+  ('00000000-0000-0000-0000-00000000000a'),
+  ('00000000-0000-0000-0000-00000000000b'),
+  ('00000000-0000-0000-0000-00000000000c');
+insert into public.allowed_users values
+  ('00000000-0000-0000-0000-00000000000a', 'a'),
+  ('00000000-0000-0000-0000-00000000000b', 'b');
+insert into public.shows (tmdb_id, name) values (1, 'Show');
+insert into public.seasons (tmdb_id, season) values (1, 1);
+insert into public.episodes values
+  (1, 1, 1, '2020-01-01'), (1, 1, 2, '2020-01-08'), (1, 1, 3, '2999-01-01');
+
+create function pg_temp.login(u text) returns void language sql as $$
+  select set_config('request.jwt.claims',
+    json_build_object('sub', '00000000-0000-0000-0000-00000000000' || u, 'role', 'authenticated')::text, true),
+    set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000' || u, true);
+$$;
+
+set local role authenticated;
+
+-- b watches episodes 1-2 and reacts
+select pg_temp.login('b');
+select lives_ok($$ insert into public.watches (tmdb_id, season, episode) values (1,1,1), (1,1,2) $$, 'member can check aired episodes');
+select throws_ok($$ insert into public.watches (tmdb_id, season, episode) values (1,1,3) $$, '42501', null, 'unaired episode cannot be checked');
+select throws_ok($$ insert into public.watches (tmdb_id, season, episode) values (1,1,1) $$, '23505', null, 'same episode is stored once');
+select lives_ok($$ insert into public.reactions (tmdb_id, season, episode, emoji) values (1,1,1,'😍'), (1,1,2,'😱') $$, 'member reacts to watched episodes');
+select throws_ok($$ insert into public.season_reviews (tmdb_id, season, rating) values (1,1,4) $$, '42501', null, 'no review before finishing or dropping');
+select lives_ok($$ insert into public.show_status (tmdb_id, status) values (1,'dropped') $$, 'member sets status');
+select lives_ok($$ insert into public.season_reviews (tmdb_id, season, rating, body) values (1,1,4.5,'ending') $$, 'review allowed after dropping');
+
+-- a has watched nothing
+select pg_temp.login('a');
+select is((select count(*) from public.watches)::int, 2, 'partner progress is visible');
+select is((select count(*) from public.reactions)::int, 0, 'reactions locked before watching');
+select is((select count(*) from public.season_reviews)::int, 0, 'review locked before finishing');
+select throws_ok($$ insert into public.reactions (tmdb_id, season, episode, emoji) values (1,1,1,'😂') $$, '42501', null, 'cannot react to unwatched episode');
+select throws_ok($$ insert into public.watches (user_id, tmdb_id, season, episode) values ('00000000-0000-0000-0000-00000000000b',1,1,1) $$, '42501', null, 'cannot write as partner');
+
+insert into public.watches (tmdb_id, season, episode) values (1,1,1);
+select results_eq($$ select episode from public.reactions order by 1 $$, array[1], 'only the watched episode unlocks');
+insert into public.watches (tmdb_id, season, episode) values (1,1,2);
+select is((select count(*) from public.season_reviews)::int, 0, 'review stays locked while the season has an unaired episode');
+
+delete from public.watches where user_id = '00000000-0000-0000-0000-00000000000b';
+reset role;
+select is((select count(*) from public.watches where user_id = '00000000-0000-0000-0000-00000000000b')::int, 2, 'cannot delete partner records');
+update public.episodes set air_date = '2020-01-15' where episode = 3;
+set local role authenticated;
+select pg_temp.login('a');
+insert into public.watches (tmdb_id, season, episode) values (1,1,3);
+select is((select count(*) from public.season_reviews)::int, 1, 'review unlocks after finishing the season');
+delete from public.watches where episode = 2;
+select results_eq($$ select episode from public.reactions order by 1 $$, array[1], 'undo locks the reaction again');
+
+-- outsider
+select pg_temp.login('c');
+select is((select count(*) from public.watches)::int + (select count(*) from public.reactions)::int + (select count(*) from public.shows)::int, 0, 'outsider sees nothing');
+select throws_ok($$ insert into public.shows (tmdb_id, name) values (2,'x') $$, '42501', null, 'outsider cannot write');
+select throws_ok($$ insert into public.allowed_users values ('00000000-0000-0000-0000-00000000000c','c') $$, '42501', null, 'outsider cannot add themselves');
+
+set local role anon;
+select throws_ok($$ select * from public.watches $$, '42501', null, 'anonymous has no access');
+
+select * from finish();
+rollback;
