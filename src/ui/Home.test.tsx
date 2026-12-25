@@ -104,3 +104,44 @@ describe('watching', () => {
     expect(screen.getByRole('button', { name: 'Watch later' })).toBeTruthy()
   })
 })
+
+describe('watching again', () => {
+  const finish = async () => {
+    fireEvent.click((await screen.findByText('E10')).closest('button')!)
+    tap('I watched up to E10')
+    tap('Today')
+    await see('All watched')
+    tap('Later')
+    await see('Finished ★')
+  }
+
+  it('starts a finished show over, keeps the first viewing, and can be undone', async () => {
+    const store = await open()
+    tap('Episodes of Paper Kingdom')
+    await finish()
+    tap('Start watching')
+    await screen.findByRole('button', { name: 'Not watching again? Undo' })
+    expect(screen.queryByRole('button', { name: 'Added by mistake? Remove' })).toBeNull()
+    await waitFor(async () => expect((await store.load()).past).toHaveLength(10))
+    tap('Not watching again? Undo')
+    await see('Finished ★')
+  })
+
+  it('logs the next episode on top of the old record', async () => {
+    const store = await open()
+    tap('Episodes of Paper Kingdom')
+    await finish()
+    tap('Start watching')
+    tap('‹ Back')
+    fireEvent.click(await screen.findByRole('button', { name: 'Watched E1' }))
+    await waitFor(async () => {
+      const library = await store.load()
+      expect(library.mine.filter((w) => w.showId === 3)).toEqual([expect.objectContaining({ episode: 1, round: 2 })])
+      expect(library.past).toHaveLength(10)
+    })
+    tab(/^Profile/)
+    tap(/^Diary/)
+    expect(screen.getByText(/All time: \d+ episodes · \d+[dhm]/)).toBeTruthy()
+    expect(screen.getAllByTitle('Watched again')).toHaveLength(1)
+  })
+})

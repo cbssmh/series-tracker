@@ -1,4 +1,5 @@
-import { utcDate } from './progress'
+import { checked, roundSet } from './optimistic'
+import { everMine, utcDate } from './progress'
 import type { Library, Show, Store, Watch } from './types'
 
 // Made-up shows, kept in memory until the Supabase store exists.
@@ -9,6 +10,7 @@ const season = (number: number, count: number, unaired = 0) => ({
   episodes: Array.from({ length: count }, (_, i) => ({
     number: i + 1,
     airDate: i < count - unaired ? aired : later,
+    runtime: 48,
   })),
 })
 
@@ -79,7 +81,7 @@ export function sampleStore(): Store {
       // The same lock the database applies: theirs stay hidden until you have watched that episode.
       const unseen = (r: (typeof library.reactions)[number]) =>
         !r.mine &&
-        !library.mine.some((w) => w.showId === r.showId && w.season === r.season && w.episode === r.episode)
+        !everMine(library).some((w) => w.showId === r.showId && w.season === r.season && w.episode === r.episode)
       return {
         ...library,
         myName,
@@ -90,20 +92,10 @@ export function sampleStore(): Store {
       }
     },
     async check(showId, at) {
-      const exists = library.mine.some(
-        (w) => w.showId === showId && w.season === at.season && w.episode === at.episode,
-      )
-      if (!exists) library.mine.push({ showId, ...at, watchedAt: new Date().toISOString() })
+      Object.assign(library, checked(library, showId, [at], new Date().toISOString()))
     },
     async checkMany(showId, ats, watchedAt) {
-      for (const at of ats) {
-        const exists = library.mine.some(
-          (w) => w.showId === showId && w.season === at.season && w.episode === at.episode,
-        )
-        if (!exists) {
-          library.mine.push({ showId, ...at, watchedAt })
-        }
-      }
+      Object.assign(library, checked(library, showId, ats, watchedAt))
     },
     async react(showId, at, emoji) {
       library.reactions = library.reactions.filter(
@@ -128,6 +120,9 @@ export function sampleStore(): Store {
     async unwant(showId) {
       library.watchlist = library.watchlist?.filter((s) => s.id !== showId)
     },
+    async setRound(showId, round) {
+      Object.assign(library, roundSet(library, showId, round))
+    },
     async setFavorites(showIds) {
       library.favorites = showIds
     },
@@ -135,6 +130,8 @@ export function sampleStore(): Store {
       library.favorites = library.favorites?.filter((id) => id !== showId)
       library.shows = library.shows.filter((s) => s.id !== showId)
       library.mine = library.mine.filter((w) => w.showId !== showId)
+      library.past = library.past?.filter((w) => w.showId !== showId)
+      library.rounds = { ...library.rounds, [showId]: 1 }
       library.reactions = library.reactions.filter((r) => !(r.mine && r.showId === showId))
       library.reviews = library.reviews.filter((r) => !(r.mine && r.showId === showId))
       library.dropped = library.dropped.filter((id) => id !== showId)
@@ -184,12 +181,7 @@ export function sampleStore(): Store {
       library.watchlist = library.watchlist?.filter((s) => s.id !== show.id)
       library.dropped = library.dropped.filter((id) => id !== show.id)
       library.shows = [show, ...library.shows.filter((s) => s.id !== show.id)]
-      for (const at of seen) {
-        const exists = library.mine.some(
-          (w) => w.showId === show.id && w.season === at.season && w.episode === at.episode,
-        )
-        if (!exists) library.mine.push({ showId: show.id, ...at, watchedAt })
-      }
+      Object.assign(library, checked(library, show.id, seen, watchedAt))
     },
     async uncheck(showId, at) {
       library.mine = library.mine.filter(

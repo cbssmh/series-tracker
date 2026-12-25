@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { airedEpisodes, allAired, currentSeason } from '../data/progress'
-import { checked, dated, reacted, reviewed, setStopped, unchecked, unwanted, wanted as wantedShow } from '../data/optimistic'
+import { airedEpisodes, allAired, currentSeason, everMine } from '../data/progress'
+import { checked, dated, reacted, reviewed, roundSet, setStopped, unchecked, unwanted, wanted as wantedShow } from '../data/optimistic'
 import type { Library, Position, Show, Store } from '../data/types'
 import { EmojiRow } from './EmojiRow'
 import { Poster } from './Poster'
@@ -36,7 +36,10 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
   const same = (x: Position & { showId: number }, episode: number) =>
     x.showId === show.id && x.season === season.number && x.episode === episode
   const seen = (episode: number) => library.mine.some((w) => same(w, episode))
-  const finished = season.episodes.length > 0 && season.episodes.every((e) => seen(e.number))
+  // Ratings stay in reach while watching again: any viewing counts for them.
+  const ever = everMine(library)
+  const finished = season.episodes.length > 0 && season.episodes.every((e) => ever.some((w) => same(w, e.number)))
+  const round = library.rounds?.[show.id] ?? 1
   const review = (mine: boolean, of = season.number) =>
     library.reviews.find((r) => r.mine === mine && r.showId === show.id && r.season === of)
   // The database wants every aired episode watched, skipped ones included.
@@ -44,7 +47,11 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
   const allSeen =
     aired.length > 0 &&
     aired.every((a) => library.mine.some((w) => w.showId === show.id && w.season === a.season && w.episode === a.episode))
-  const series = allSeen || dropped
+  const series =
+    dropped ||
+    (aired.length > 0 &&
+      aired.every((a) => ever.some((w) => w.showId === show.id && w.season === a.season && w.episode === a.episode)))
+  const justRestarted = round > 1 && !library.mine.some((w) => w.showId === show.id)
   // Next to the series rating, the season one stays folded until asked for.
   const [rateSeason, setRateSeason] = useState(false)
 
@@ -91,6 +98,13 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
     save(() => store.setDropped(show.id, stopped), (now) => setStopped(now, show.id, stopped))
   }
 
+  function toRound(next: number) {
+    setOpen(undefined)
+    setAsking(undefined)
+    setNumber(show.seasons[0]?.number ?? 1)
+    save(() => store.setRound(show.id, next), (now) => roundSet(now, show.id, next))
+  }
+
   function rate(of: number, rating: number, body: string) {
     save(() => store.review(show.id, of, rating, body), (now) => reviewed(now, show.id, of, rating, body))
   }
@@ -123,7 +137,14 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
             Resume watching
           </button>
         )}
-        {completed && <p className="finished">Finished ★</p>}
+        {completed && (
+          <>
+            <p className="finished">Finished ★</p>
+            <button className="watched" onClick={() => toRound(round + 1)}>
+              Start watching
+            </button>
+          </>
+        )}
         {(!listed || completed) && (
           <button
             className="outline"
@@ -134,6 +155,12 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
             }
           >
             {wanted ? 'Remove from watchlist' : 'Watch later'}
+          </button>
+        )}
+        {justRestarted && (
+          // Up here, where the tap that started it was.
+          <button className="outline" onClick={() => toRound(round - 1)}>
+            Not watching again? Undo
           </button>
         )}
       </div>
@@ -285,7 +312,7 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
           Stop watching this show
         </button>
       )}
-      {listed && (
+      {listed && !justRestarted && (
         <>
       {removing ? (
         <div className="remove">

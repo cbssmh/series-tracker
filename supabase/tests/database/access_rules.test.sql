@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(40);
+select plan(46);
 
 -- a, b: the two members. c: signed in but not on the list.
 insert into auth.users (id) values
@@ -104,6 +104,18 @@ select lives_ok($$ insert into public.show_status (tmdb_id, status) values (1,'w
 select pg_temp.login('a');
 update public.watches set watched_at = null where user_id <> (select auth.uid());
 select is((select count(*) from public.watches where watched_at = '2026-01-02T12:00:00Z')::int, 1, 'the other person cannot change that date');
+
+-- watching again
+select pg_temp.login('b');
+select lives_ok($$ update public.show_status set round = 2, status = 'watching' where tmdb_id = 1 $$, 'member starts a show over');
+select lives_ok($$ insert into public.rewatches (tmdb_id, season, episode, round, watched_at) values (1,1,1,2, now()) $$, 'member logs a second viewing');
+select throws_ok($$ insert into public.rewatches (tmdb_id, season, episode, round) values (1,1,1,1) $$, '23514', null, 'the first viewing is not a rewatch');
+select pg_temp.login('a');
+select is((select count(*) from public.rewatches)::int, 1, 'the other person sees it in activity');
+delete from public.rewatches;
+select is((select count(*) from public.rewatches)::int, 1, 'but cannot delete it');
+select pg_temp.login('c');
+select is((select count(*) from public.rewatches)::int, 0, 'outsider sees no rewatches');
 
 select * from finish();
 rollback;

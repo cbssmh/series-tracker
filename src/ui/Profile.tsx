@@ -1,5 +1,15 @@
 import { useState, type ReactNode } from 'react'
-import { currentSeason, finishedSeasons, lastWatched, nextEpisode, utcDate } from '../data/progress'
+import {
+  currentSeason,
+  duration,
+  everMine,
+  everPartner,
+  finishedSeasons,
+  lastWatched,
+  minutes,
+  nextEpisode,
+  utcDate,
+} from '../data/progress'
 import { episodeLabel, rows, type Row } from '../data/rows'
 import type { Library, Show } from '../data/types'
 import { Poster } from './Poster'
@@ -37,7 +47,9 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
   const open = (id: number, season?: number) => onOpen(id, season)
 
   const rated = library.reviews.filter((r) => r.mine !== theirs)
-  const seasonsDone = finishedSeasons(shows, watches)
+  // What was finished and the diary cover every viewing; progress only the current one.
+  const ever = theirs ? everPartner(library) : everMine(library)
+  const seasonsDone = finishedSeasons(shows, ever)
   // One poster per show; a rating for the whole series stands for its seasons.
   const ids = [
     ...new Set([...seasonsDone.map((f) => f.show.id), ...rated.filter((r) => r.season === 0).map((r) => r.showId)]),
@@ -51,7 +63,7 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
     const rating = whole?.rating || rated.find((r) => r.showId === id && r.season === latest)?.rating
     // Their rating is only sent once I have watched as far; until then there is just a lock.
     const unseen =
-      theirs && !season.episodes.every((e) => library.mine.some((w) => w.showId === id && w.season === season.number && w.episode === e.number))
+      theirs && !season.episodes.every((e) => everMine(library).some((w) => w.showId === id && w.season === season.number && w.episode === e.number))
     return {
       show,
       season,
@@ -61,7 +73,7 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
     }
   })
 
-  const lines = rows(watches).filter((r) => byId(r.showId))
+  const lines = rows(ever).filter((r) => byId(r.showId))
   const months: { name: string; lines: Row[] }[] = []
   for (const row of lines) {
     const name = month(row.day)
@@ -82,13 +94,14 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
       k.showId === row.showId && row.entries.some((e) => e.season === k.season && e.episode === k.episode)
     const emojis = library.reactions.filter((r) => r.mine !== theirs && here(r)).map((r) => r.emoji)
     return (
-      <li key={`${row.day.getTime()}/${row.showId}/${row.season}`}>
+      <li key={`${row.day.getTime()}/${row.showId}/${row.entries[0].round ?? 1}`}>
         <button onClick={() => open(row.showId, row.season)}>
           <span className="date">{row.day.getDate()}</span>
           {poster(show)}
           <span className="what">
             <strong>{show.name}</strong>
             <small>
+              {row.again && <span title="Watched again">↻ </span>}
               {row.label} {emojis.join('')}
             </small>
           </span>
@@ -116,12 +129,14 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
   const summary = ({ name, lines }: { name: string; lines: Row[] }, onClick: () => void, expanded?: boolean): ReactNode => {
     const seen = [...new Set(lines.map((r) => r.showId))].map((id) => byId(id)!)
     const count = lines.reduce((n, r) => n + r.entries.length, 0)
+    const time = duration(minutes(lines.flatMap((r) => r.entries), shows))
     return (
       <button className="month" aria-expanded={expanded} onClick={onClick}>
         <span>
           <strong>{name}</strong>
           <small>
             {count} {count === 1 ? 'episode' : 'episodes'}
+            {time && ` · ${time}`}
           </small>
         </span>
         <span className="strip">
@@ -209,6 +224,11 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
       <main className="screen">
         {top(`${whose}Diary`, () => onView('summary'))}
         {!lines.length && <p className="none">Episodes checked off show up here.</p>}
+        {duration(minutes(ever, shows)) && (
+          <p className="none">
+            All time: {ever.length} {ever.length === 1 ? 'episode' : 'episodes'} · {duration(minutes(ever, shows))}
+          </p>
+        )}
         {lines.length > 0 && <p className="none">Episodes without a date are not listed. Open one to set it.</p>}
         <ul className="months">
           {months.map((m) => (

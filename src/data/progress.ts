@@ -1,4 +1,27 @@
-import type { Position, Season, Show, Watch } from './types'
+import type { Library, Position, Season, Show, Watch } from './types'
+
+/** Every viewing: what has ever been watched, however many times. */
+export const everMine = (library: Library): Watch[] => [...library.mine, ...(library.past ?? [])]
+export const everPartner = (library: Library): Watch[] => [...library.partner, ...(library.partnerPast ?? [])]
+
+/** Total length of these watches, counting the episodes whose length is known. */
+export function minutes(watches: Watch[], shows: Show[]): number {
+  const length = new Map(
+    shows.flatMap((show) =>
+      show.seasons.flatMap((s) => s.episodes.map((e) => [`${show.id}/${s.number}/${e.number}`, e.runtime ?? 0] as const)),
+    ),
+  )
+  return watches.reduce((sum, w) => sum + (length.get(`${w.showId}/${w.season}/${w.episode}`) ?? 0), 0)
+}
+
+/** "45m", "18h" or "3d 4h"; empty when no length is known. */
+export function duration(total: number): string {
+  if (!total) return ''
+  if (total < 60) return `${total}m`
+  const hours = Math.round(total / 60)
+  if (hours < 24) return `${hours}h`
+  return hours % 24 ? `${Math.floor(hours / 24)}d ${hours % 24}h` : `${hours / 24}d`
+}
 
 const order = (a: Position, b: Position) => a.season - b.season || a.episode - b.episode
 

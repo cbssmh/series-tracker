@@ -18,6 +18,7 @@ export type Backup = {
   /** Absent from older exports. */
   series_reviews?: Row[]
   favorites?: Row[]
+  rewatches?: Row[]
 }
 
 function cell(value: Row[string] | undefined): string {
@@ -27,7 +28,7 @@ function cell(value: Row[string] | undefined): string {
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
-const HEADER = ['show', 'status', 'season', 'episode', 'watched_at', 'reaction', 'rating', 'review']
+const HEADER = ['show', 'status', 'season', 'episode', 'watched_at', 'reaction', 'rating', 'review', 'viewing']
 
 /** My own records for reading: one line per episode, then one per rated season. */
 export function toCsv(backup: Backup): string {
@@ -40,6 +41,7 @@ export function toCsv(backup: Backup): string {
 
   const lines = [
     ...mine(backup.watches),
+    ...mine(backup.rewatches ?? []),
     // A reaction outlives an undone watch; it is still mine.
     ...mine(backup.reactions).filter((r) => !watched.has(key(r))),
     ...mine(backup.season_reviews),
@@ -61,6 +63,7 @@ export function toCsv(backup: Backup): string {
         r.episode ? reaction.get(key(r)) : '',
         r.rating,
         r.body,
+        r.watched_at === undefined ? '' : (r.round ?? 1),
       ],
     }))
     .sort(

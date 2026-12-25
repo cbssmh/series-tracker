@@ -1,4 +1,4 @@
-import { timeAgo } from '../data/progress'
+import { everPartner, timeAgo } from '../data/progress'
 import { rows, theirRatings } from '../data/rows'
 import type { Library } from '../data/types'
 import { Poster } from './Poster'
@@ -10,7 +10,7 @@ type Props = { library: Library; onProfile: () => void; onShow: (showId: number,
 /** What the other person watched. Their reactions show only for episodes you have seen. */
 export function Activity({ library, onProfile, onShow }: Props) {
   const name = library.partnerName ?? 'Partner'
-  const lines = rows(library.partner)
+  const lines = rows(everPartner(library))
   const shows = [...library.shows, ...(library.partnerShows ?? [])]
   return (
     <main className="screen">
@@ -27,7 +27,7 @@ export function Activity({ library, onProfile, onShow }: Props) {
           if (!show) return null
           const given = theirRatings(row, lines, shows, library.reviews)[0]?.rating
           return (
-            <li key={`${row.day.getTime()}/${row.showId}/${row.season}`}>
+            <li key={`${row.day.getTime()}/${row.showId}/${row.entries[0].round ?? 1}`}>
               {/* The whole line opens the show; only the name leads to their profile. */}
               <button className="to-show" aria-label={`${show.name} ${row.label}`} onClick={() => onShow(row.showId, row.season)} />
                 <Poster show={show} season={show.seasons.find((s) => s.number === row.season) ?? show.seasons[0]} />
@@ -36,7 +36,7 @@ export function Activity({ library, onProfile, onShow }: Props) {
                     <button className="who" onClick={onProfile}>
                       {name}
                     </button>{' '}
-                    watched <strong>{show.name}</strong>
+                    {row.again ? 'rewatched' : 'watched'} <strong>{show.name}</strong>
                   </span>
                   <small>
                     {row.label} {given ? <span className="stars-given">{stars(given)}</span> : null} {emojis.join('')}

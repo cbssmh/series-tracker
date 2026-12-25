@@ -1,10 +1,11 @@
 import type { Backup } from './export'
 
-export type Episode = { number: number; airDate: string | null }
+export type Episode = { number: number; airDate: string | null; runtime?: number | null }
 export type Season = { number: number; posterUrl?: string; episodes: Episode[] }
 export type Show = { id: number; name: string; posterUrl?: string; seasons: Season[] }
 export type Position = { season: number; episode: number }
-export type Watch = Position & { showId: number; watchedAt: string | null }
+/** `round` is the viewing it belongs to: 1 the first time, 2 and up when watched again. */
+export type Watch = Position & { showId: number; watchedAt: string | null; round?: number }
 export type Found = { id: number; name: string; year: string | null; posterUrl?: string }
 export const EMOJIS = ['😍', '😂', '😱', '😢', '😡', '🥱'] as const
 export type Emoji = (typeof EMOJIS)[number]
@@ -14,8 +15,14 @@ export type Review = { showId: number; season: number; rating: number; body: str
 
 export type Library = {
   shows: Show[]
+  /** The viewing each show is on now; progress is counted from these. */
   mine: Watch[]
   partner: Watch[]
+  /** Earlier viewings of shows being watched again. */
+  past?: Watch[]
+  partnerPast?: Watch[]
+  /** Which viewing I am on, for shows watched more than once. */
+  rounds?: Record<number, number>
   /** Only what this account may see: theirs appear once you have watched that far. */
   reactions: Reaction[]
   reviews: Review[]
@@ -57,6 +64,8 @@ export interface Store {
   setFavorites(showIds: number[]): Promise<void>
   /** When an episode was watched; null if not known. */
   setDate(showId: number, at: Position, watchedAt: string | null): Promise<void>
+  /** Moves to another viewing of a show: the next one to watch it again, or back to undo that. */
+  setRound(showId: number, round: number): Promise<void>
   /** Saves a show for later; a finished one can be saved to watch again. */
   want(show: Show): Promise<void>
   unwant(showId: number): Promise<void>
