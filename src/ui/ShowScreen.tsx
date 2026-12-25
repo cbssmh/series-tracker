@@ -92,6 +92,11 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
                 <span className="check">{watched ? '✓' : ''}</span>
                 <span className="number">E{e.number}</span>
                 {!aired && <small>{e.airDate ?? 'No date yet'}</small>}
+                {library.partner.some((w) => same(w, e.number)) && (
+                  <span className="by" title={`${partnerName} watched`}>
+                    {[...partnerName][0]}
+                  </span>
+                )}
                 <span className="marks">
                   {mine && <span title="You">{mine.emoji}</span>}
                   {theirs && (

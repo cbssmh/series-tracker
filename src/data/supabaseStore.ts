@@ -97,73 +97,68 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       )
       const ids = watching.map((w) => w.tmdb_id)
 
+      // Stopped shows count too: what was watched of them stays in the other person's activity.
       const theirs = other
-        ? await all<{ tmdb_id: number }>((a, b) =>
-            db.from('show_status').select('tmdb_id').eq('user_id', other.user_id).eq('status', 'watching')
+        ? await all<{ tmdb_id: number; status: string }>((a, b) =>
+            db.from('show_status').select('tmdb_id,status').eq('user_id', other.user_id).in('status', ['watching', 'dropped'])
               .order('updated_at', { ascending: false }).order('tmdb_id').range(a, b),
           )
         : []
       const theirIds = theirs.map((w) => w.tmdb_id).filter((id) => !ids.includes(id))
-      const theirRows = theirIds.length
-        ? await all<ShowRow>((a, b) => db.from('shows').select('*').in('tmdb_id', theirIds).order('tmdb_id').range(a, b))
-        : []
+      const every = [...ids, ...theirIds]
       const names = {
         myName: me.display_name,
         partnerName: other?.display_name,
         greeting: me.greeting ?? undefined,
         since: Object.fromEntries(watching.map((w) => [w.tmdb_id, w.updated_at])),
-        partnerShows: theirIds.flatMap((id) =>
-          theirRows
-            .filter((s) => s.tmdb_id === id)
-            .map((s) => ({ id, name: s.name, posterUrl: poster(s.poster_path) })),
-        ),
+        partnerDropped: theirs.filter((w) => w.status === 'dropped').map((w) => w.tmdb_id),
       }
       const dropped = watching.filter((w) => w.status === 'dropped').map((w) => w.tmdb_id)
       const toWatch = (w: WatchRow): Watch => ({
         showId: w.tmdb_id, season: w.season, episode: w.episode, watchedAt: w.watched_at,
       })
-      // For the activity list: their watches of shows that are not on my list.
-      const elsewhere = other && theirIds.length
-        ? (await all<WatchRow>((a, b) =>
-            db.from('watches').select('*').eq('user_id', other.user_id).in('tmdb_id', theirIds)
-              .order('tmdb_id').order('season').order('episode').range(a, b),
-          )).map(toWatch)
-        : []
       // These two tables are missing until their SQL has been run.
-      const favorites = await all<{ show_ids: number[] }>((a, b) =>
-        db.from('favorites').select('show_ids').eq('user_id', userId).range(a, b),
-      ).then((rows) => rows[0]?.show_ids ?? [], () => [] as number[])
-      const none = { shows: [], mine: [], partner: elsewhere, reactions: [], reviews: [], locked: [], dropped, favorites }
-      if (!ids.length) return { ...none, ...names }
+      const favoritesOf = (id: string) =>
+        all<{ show_ids: number[] }>((a, b) => db.from('favorites').select('show_ids').eq('user_id', id).range(a, b))
+          .then((rows) => rows[0]?.show_ids ?? [], () => [] as number[])
+      const [favorites, partnerFavorites] = await Promise.all([
+        favoritesOf(userId),
+        other ? favoritesOf(other.user_id) : ([] as number[]),
+      ])
+      const none = {
+        shows: [], partnerShows: [], mine: [], partner: [], reactions: [], reviews: [], locked: [],
+        dropped, favorites, partnerFavorites,
+      }
+      if (!every.length) return { ...none, ...names }
 
       const [shows, seasons, episodes, watches] = await Promise.all([
-        all<ShowRow>((a, b) => db.from('shows').select('*').in('tmdb_id', ids).order('tmdb_id').range(a, b)),
+        all<ShowRow>((a, b) => db.from('shows').select('*').in('tmdb_id', every).order('tmdb_id').range(a, b)),
         all<SeasonRow>((a, b) =>
-          db.from('seasons').select('*').in('tmdb_id', ids).order('tmdb_id').order('season').range(a, b),
+          db.from('seasons').select('*').in('tmdb_id', every).order('tmdb_id').order('season').range(a, b),
         ),
         all<EpisodeRow>((a, b) =>
-          db.from('episodes').select('*').in('tmdb_id', ids)
+          db.from('episodes').select('*').in('tmdb_id', every)
             .order('tmdb_id').order('season').order('episode').range(a, b),
         ),
         all<WatchRow>((a, b) =>
-          db.from('watches').select('*').in('tmdb_id', ids)
+          db.from('watches').select('*').in('tmdb_id', every)
             .order('user_id').order('tmdb_id').order('season').order('episode').range(a, b),
         ),
       ])
 
       const [reactions, reviews, announced, series] = await Promise.all([
         all<ReactionRow>((a, b) =>
-          db.from('reactions').select('*').in('tmdb_id', ids)
+          db.from('reactions').select('*').in('tmdb_id', every)
             .order('user_id').order('tmdb_id').order('season').order('episode').range(a, b),
         ),
         all<ReviewRow>((a, b) =>
-          db.from('season_reviews').select('*').in('tmdb_id', ids)
+          db.from('season_reviews').select('*').in('tmdb_id', every)
             .order('user_id').order('tmdb_id').order('season').range(a, b),
         ),
         // Missing until its SQL has been run; the app works without the lock marks.
         all<KeyRow>((a, b) => db.rpc('partner_reacted').range(a, b)).catch(() => [] as KeyRow[]),
         all<Omit<ReviewRow, 'season'>>((a, b) =>
-          db.from('series_reviews').select('*').in('tmdb_id', ids).order('user_id').order('tmdb_id').range(a, b),
+          db.from('series_reviews').select('*').in('tmdb_id', every).order('user_id').order('tmdb_id').range(a, b),
         ).catch(() => []),
       ])
       const visible = new Set(
@@ -195,6 +190,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
           showId: r.tmdb_id, season: r.season, episode: r.episode, emoji: r.emoji, mine: r.user_id === userId,
         })),
         favorites,
+        partnerFavorites,
         // Season 0 stands for the whole series (specials are never loaded).
         reviews: [...reviews, ...series.map((r) => ({ ...r, season: 0 }))].map((r) => ({
           showId: r.tmdb_id, season: r.season, rating: Number(r.rating ?? 0), body: r.body ?? '',
@@ -204,8 +200,9 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
           .filter((k) => !visible.has(`${k.tmdb_id}/${k.season}/${k.episode}`))
           .map((k) => ({ showId: k.tmdb_id, season: k.season, episode: k.episode })),
         shows: ids.filter((id) => byId.has(id)).map(toShow).filter((s) => s.seasons.length),
+        partnerShows: theirIds.filter((id) => byId.has(id)).map(toShow).filter((s) => s.seasons.length),
         mine: watches.filter((w) => w.user_id === userId).map(toWatch),
-        partner: [...watches.filter((w) => w.user_id !== userId).map(toWatch), ...elsewhere],
+        partner: watches.filter((w) => w.user_id !== userId).map(toWatch),
       }
     },
 

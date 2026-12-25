@@ -3,7 +3,7 @@ import { utcDate, homeOrder, nextEpisode, upcomingDate } from '../data/progress'
 import { checked, reacted, unchecked } from '../data/optimistic'
 import type { Emoji, Library, Position, Show, Store } from '../data/types'
 import { Search } from './Search'
-import { My } from './My'
+import { Profile, type View } from './Profile'
 import { Activity } from './Activity'
 import { Tabs, type Tab } from './Tabs'
 import { Settings } from './Settings'
@@ -19,6 +19,17 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   const [openId, setOpenId] = useState<number>()
   const [my, setMy] = useState(false)
   const [activity, setActivity] = useState(false)
+  // The other person's profile, opened from Activity.
+  const [theirs, setTheirs] = useState(false)
+  const [view, setView] = useState<View>('summary')
+  // The newest of their watches already looked at on this phone.
+  const [seenAt, setSeenAt] = useState(() => {
+    try {
+      return localStorage.getItem('activity-seen') ?? ''
+    } catch {
+      return ''
+    }
+  })
   const [settings, setSettings] = useState(false)
   const [viewing, setViewing] = useState<{ id: number; season?: number }>()
   const [asking, setAsking] = useState<Position & { showId: number }>()
@@ -27,6 +38,8 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   const go = (search: boolean, id?: number) => {
     setMy(false)
     setActivity(false)
+    setTheirs(false)
+    setView('summary')
     setSettings(false)
     setViewing(undefined)
     setAsking(undefined)
@@ -76,6 +89,17 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
     return () => document.removeEventListener('visibilitychange', resume)
   }, [store])
 
+  const newest = library?.partner.reduce((max, w) => (w.watchedAt && w.watchedAt > max ? w.watchedAt : max), '') ?? ''
+  useEffect(() => {
+    if (!activity || newest <= seenAt) return
+    setSeenAt(newest)
+    try {
+      localStorage.setItem('activity-seen', newest)
+    } catch {
+      /* the dot then comes back next time */
+    }
+  }, [activity, newest, seenAt])
+
   if (!library) {
     return (
       <>
@@ -92,6 +116,7 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   const tabs = (
     <Tabs
       current={current}
+      news={!activity && newest > seenAt}
       onPick={(tab) => {
         go(tab === 'add')
         setActivity(tab === 'activity')
@@ -189,10 +214,16 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
     return withTabs(<Settings store={store} onBack={() => setSettings(false)} onSignOut={onSignOut} />)
   }
 
+  const show = (next: View) => {
+    setView(next)
+    window.scrollTo(0, 0)
+  }
   if (my) {
     return withTabs(
-      <My
+      <Profile
         library={library}
+        view={view}
+        onView={show}
         onOpen={(id, season) => setViewing({ id, season })}
         onSettings={() => setSettings(true)}
         onFavorites={(ids) => save(() => store.setFavorites(ids), (now) => ({ ...now, favorites: ids }))}
@@ -202,13 +233,28 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
 
   if (activity) {
     return withTabs(
-      <Activity
-        library={library}
-        onOpen={(id, season) => (library.shows.some((s) => s.id === id) ? setViewing({ id, season }) : go(true, id))}
-      />,
+      theirs ? (
+        <Profile
+          theirs
+          library={library}
+          view={view}
+          onView={show}
+          onAdd={(id) => go(true, id)}
+          onBack={() => setTheirs(false)}
+        />
+      ) : (
+        <Activity
+          library={library}
+          onProfile={() => {
+            setTheirs(true)
+            show('summary')
+          }}
+        />
+      ),
     )
   }
 
+  const theirList = library.partnerShows?.filter((s) => !library.partnerDropped?.includes(s.id)) ?? []
   const hasNext = (s: Show) => nextEpisode(s, library.mine, today) !== null
   order.current ??= homeOrder(library.shows.filter(hasNext), library.mine, library.since ?? {}, today)
   const place = (id: number) => order.current!.indexOf(id) // a show not in the list yet goes first
@@ -234,14 +280,14 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
           <button className="watched" onClick={() => go(true)}>
             + Add show
           </button>
-          {!!library.partnerShows?.length && (
+          {!!theirList.length && (
             <>
               <h3>{library.partnerName} is watching</h3>
               <ul className="results">
-                {library.partnerShows.map((s) => (
+                {theirList.map((s) => (
                   <li key={s.id}>
                     <button onClick={() => go(true, s.id)}>
-                      <Poster show={{ ...s, seasons: [] }} season={{ number: 1, episodes: [] }} />
+                      <Poster show={s} season={s.seasons[0]} />
                       <span>{s.name}</span>
                     </button>
                   </li>

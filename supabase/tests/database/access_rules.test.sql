@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(36);
+select plan(37);
 
 -- a, b: the two members. c: signed in but not on the list.
 insert into auth.users (id) values
@@ -89,7 +89,9 @@ select lives_ok($$ insert into public.favorites (show_ids) values ('{1}') on con
 select throws_ok($$ update public.favorites set show_ids = '{1,2,3,4,5}' $$, '23514', null, 'at most four');
 select pg_temp.login('a');
 select is((select count(*) from public.series_reviews)::int, 0, 'series rating locked before finishing');
-select is((select count(*) from public.favorites)::int, 0, 'favorites stay private');
+select is((select count(*) from public.favorites)::int, 1, 'the other person can read favorites');
+update public.favorites set show_ids = '{}';
+select is((select cardinality(show_ids) from public.favorites), 1, 'but cannot change them');
 insert into public.watches (tmdb_id, season, episode) values (1,1,2);
 select is((select count(*) from public.series_reviews)::int, 1, 'series rating unlocks after finishing');
 select pg_temp.login('c');

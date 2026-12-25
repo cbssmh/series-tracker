@@ -30,8 +30,11 @@ export type Library = {
   myName?: string
   partnerName?: string
   greeting?: string
-  /** What the other person is watching and you are not. Titles and posters only. */
-  partnerShows?: Omit<Found, 'year'>[]
+  /** Shows on the other person's list that are not on yours. */
+  partnerShows?: Show[]
+  /** Of the other person's shows, the ones they stopped watching. */
+  partnerDropped?: number[]
+  partnerFavorites?: number[]
 }
 
 /** The only door to user data. A Supabase version will replace the sample one. */

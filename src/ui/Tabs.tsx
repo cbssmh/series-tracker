@@ -7,15 +7,16 @@ const icons: Record<Tab, [string, string]> = {
   profile: ['Profile', 'M12 3.5a4 4 0 1 0 0 8 4 4 0 1 0 0-8M4.5 20c0-4 3-6 7.5-6s7.5 2 7.5 6z'],
 }
 
-export function Tabs({ current, onPick }: { current?: Tab; onPick: (tab: Tab) => void }) {
+export function Tabs({ current, news, onPick }: { current?: Tab; news?: boolean; onPick: (tab: Tab) => void }) {
   return (
     <nav className="tabs">
       {(Object.keys(icons) as Tab[]).map((tab) => (
-        <button key={tab} className={tab} aria-label={icons[tab][0]} aria-current={current === tab && 'page'} onClick={() => onPick(tab)}>
+        <button key={tab} className={tab} aria-label={tab === 'activity' && news ? 'Activity, new' : icons[tab][0]} aria-current={current === tab && 'page'} onClick={() => onPick(tab)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             {tab === 'add' && <circle cx="12" cy="12" r="10.5" />}
             <path d={icons[tab][1]} />
           </svg>
+          {tab === 'activity' && news && <span className="dot" />}
         </button>
       ))}
     </nav>
