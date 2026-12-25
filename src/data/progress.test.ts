@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { airedEpisodes, currentSeason, nextEpisode, seasonState, timeAgo, dayLabel, diary, finishedSeasons } from './progress'
+import { airedEpisodes, currentSeason, nextEpisode, timeAgo, dayLabel, diary, finishedSeasons } from './progress'
 import type { Show, Watch } from './types'
 
 const show: Show = {
@@ -24,11 +24,6 @@ describe('progress', () => {
   })
   it('never offers an unaired episode', () => {
     expect(nextEpisode(show, seen([1, 1], [1, 2], [2, 1]), today)).toBeNull()
-  })
-  it('marks season states', () => {
-    const watches = seen([1, 1], [1, 2])
-    expect(seasonState(show, show.seasons[0], watches, today)).toBe('finished')
-    expect(seasonState(show, show.seasons[1], watches, today)).toBe('current')
   })
   it('says nothing for bulk-checked episodes', () => {
     expect(timeAgo(null, new Date())).toBe('')

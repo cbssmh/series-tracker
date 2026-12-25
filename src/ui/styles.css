@@ -9,17 +9,9 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .carousel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 14px; padding: 0 24px; scroll-padding: 0 24px; }
 .carousel::-webkit-scrollbar { display: none; }
 .card { flex: 0 0 min(100%, 360px); scroll-snap-align: center; text-align: center; }
-.poster { width: min(100%, calc(38dvh * 2 / 3)); aspect-ratio: 2 / 3; border-radius: 12px; object-fit: cover; margin: 0 auto; }
+.poster { width: min(100%, calc(36dvh * 2 / 3)); aspect-ratio: 2 / 3; border-radius: 12px; object-fit: cover; margin: 0 auto; }
 .drawn { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 16px; }
 .drawn strong { font-size: 24px; line-height: 1.15; }
-.dots { background: none; display: flex; gap: 8px; justify-content: center; width: 100%; padding: 12px; min-height: 44px; color: #00c46a; }
-.seasons { display: flex; gap: 8px; overflow-x: auto; justify-content: safe center; padding-bottom: 8px; }
-.seasons > div { flex: 0 0 72px; }
-.seasons .ahead { opacity: 0.4; }
-.seasons .current .poster { outline: 2px solid #00c46a; outline-offset: -2px; }
-.seasons .drawn { width: 72px; padding: 6px; }
-.seasons .drawn strong { display: none; }
-.seasons .drawn span { font-size: 11px; }
 .where { font-size: 16px; }
 .partner { font-size: 14px; color: #93a1ad; }
 .watched { margin-top: 14px; width: 100%; min-height: 54px; border-radius: 14px; background: #00c46a; color: #06210f; font-size: 18px; font-weight: 700; }
@@ -36,7 +28,6 @@ main:has(+ .signout) { padding-bottom: 8px; }
 /* Poster-first look: hairline frames and quiet, spaced section titles */
 h1 { text-transform: uppercase; letter-spacing: 0.1em; font-size: 12px; font-weight: 500; padding-bottom: 8px; border-bottom: 1px solid #2c343c; }
 .poster { border: 1px solid rgb(255 255 255 / 0.14); border-radius: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); }
-.seasons .poster { border-radius: 4px; box-shadow: none; }
 .watched { border-radius: 6px; font-size: 16px; text-transform: uppercase; letter-spacing: 0.06em; }
 .login input, .toast { border-radius: 6px; }
 .card img.poster, .picker img.poster { display: block; }
@@ -52,14 +43,10 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .results .drawn { padding: 8px; text-align: center; }
 .results small { color: #93a1ad; }
 .picker { text-align: center; }
-.picker .poster { width: calc(36dvh * 2 / 3); margin: 0 auto 12px; }
+.picker .poster { width: calc(24dvh * 2 / 3); margin: 0 auto 12px; }
 .chips { display: flex; gap: 8px; overflow-x: auto; justify-content: safe center; padding: 8px 0; }
 .chips button { flex: 0 0 auto; min-width: 48px; min-height: 44px; border-radius: 6px; background: #2a333c; }
 .chips button[aria-pressed='true'] { background: #00c46a; color: #06210f; font-weight: 700; }
-.stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.stepper button { width: 56px; height: 56px; border-radius: 6px; background: #2a333c; font-size: 26px; }
-.stepper button:disabled { opacity: 0.35; }
-.stepper output { font-size: 20px; }
 .credit { margin-top: 32px; font-size: 11px; color: #93a1ad; text-align: center; }
 .undo { display: block; margin: 4px auto 0; background: none; color: #93a1ad; min-height: 44px; padding: 0 16px; font-size: 14px; }
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #1d242b; border-top: 1px solid #2c343c; padding-bottom: env(safe-area-inset-bottom); }
@@ -115,3 +102,16 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .day button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; background: none; padding: 0 4px; text-align: left; }
 .day small { margin-left: auto; color: #93a1ad; }
 .day .mark { width: 24px; font-size: 20px; }
+.progress { display: block; width: min(100%, 220px); min-height: 44px; margin: 6px auto 0; padding: 4px 0; background: none; color: #00c46a; font-size: 14px; }
+.progress progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 6px; margin-top: 6px; border: 0; border-radius: 3px; overflow: hidden; background: #2a333c; }
+.progress progress::-webkit-progress-bar { background: #2a333c; }
+.progress progress::-webkit-progress-value { background: #00c46a; }
+.progress progress::-moz-progress-bar { background: #00c46a; }
+.ask { margin: 14px 0 0; font-size: 14px; color: #93a1ad; }
+.ask + .emojis { margin-top: 4px; }
+.hint { margin: 0; font-size: 14px; color: #93a1ad; }
+.numbers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 4px 0; }
+.numbers button { min-height: 48px; border-radius: 6px; background: #2a333c; font-size: 16px; }
+.numbers button[aria-pressed='true'] { background: #00c46a; color: #06210f; font-weight: 700; }
+.numbers button:disabled { opacity: 0.35; }
+.picker > .watched { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 68px); }

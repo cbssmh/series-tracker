@@ -34,16 +34,6 @@ export function currentSeason(show: Show, watches: Watch[], today: string): Seas
   return show.seasons.find((s) => s.number === number) ?? show.seasons[0]
 }
 
-export type SeasonState = 'finished' | 'current' | 'ahead'
-
-export function seasonState(show: Show, season: Season, watches: Watch[], today: string): SeasonState {
-  const seen = new Set(
-    watches.filter((w) => w.showId === show.id && w.season === season.number).map((w) => w.episode),
-  )
-  if (season.episodes.every((e) => seen.has(e.number))) return 'finished'
-  return season.number === currentSeason(show, watches, today).number ? 'current' : 'ahead'
-}
-
 export function timeAgo(iso: string | null, now: Date): string {
   if (!iso) return ''
   const days = Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000)

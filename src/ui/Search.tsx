@@ -90,9 +90,9 @@ export function Search({ store, openId, onAdded }: Props) {
 function Picker({ show, busy, onConfirm }: { show: Show; busy: boolean; onConfirm: (seen: Position[]) => void }) {
   const aired = airedEpisodes(show, utcDate(new Date()))
   const [count, setCount] = useState(0) // how many aired episodes are behind you
+  const [viewing, setViewing] = useState(aired[0]?.season)
   const at = count ? aired[count - 1] : null
-  const seasonNumber = at?.season ?? aired[0]?.season
-  const season = show.seasons.find((s) => s.number === seasonNumber) ?? show.seasons[0]
+  const season = show.seasons.find((s) => s.number === viewing) ?? show.seasons[0]
 
   if (!season) return <p className="empty">No episodes listed yet.</p>
 
@@ -100,29 +100,35 @@ function Picker({ show, busy, onConfirm }: { show: Show; busy: boolean; onConfir
     <div className="picker">
       <Poster show={show} season={season} />
       <h2>{show.name}</h2>
+      <p className="hint">Tap the last episode u watched</p>
       <div className="chips" aria-label="Season">
-        {show.seasons.map((s) => {
-          const first = aired.findIndex((e) => e.season === s.number)
+        {show.seasons.map((s) => (
+          <button
+            key={s.number}
+            disabled={!aired.some((e) => e.season === s.number)}
+            aria-pressed={s.number === season.number}
+            onClick={() => setViewing(s.number)}
+          >
+            S{s.number}
+          </button>
+        ))}
+      </div>
+      <div className="numbers" aria-label="Episode">
+        {season.episodes.map((e) => {
+          const index = aired.findIndex((a) => a.season === season.number && a.episode === e.number)
           return (
             <button
-              key={s.number}
-              disabled={first < 0}
-              aria-pressed={s.number === season.number}
-              onClick={() => setCount(first + 1)}
+              key={e.number}
+              aria-label={`Episode ${e.number}`}
+              aria-pressed={index >= 0 && index < count}
+              disabled={index < 0}
+              // Tapping the chosen one again steps back, down to nothing watched.
+              onClick={() => setCount(index + 1 === count ? index : index + 1)}
             >
-              S{s.number}
+              {e.number}
             </button>
           )
         })}
-      </div>
-      <div className="stepper">
-        <button aria-label="One episode back" disabled={!count} onClick={() => setCount(count - 1)}>
-          −
-        </button>
-        <output>{at ? `S${at.season} E${at.episode}/${season.episodes.length}` : 'Not started'}</output>
-        <button aria-label="One episode forward" disabled={count >= aired.length} onClick={() => setCount(count + 1)}>
-          +
-        </button>
       </div>
       <button className="watched" disabled={busy} onClick={() => onConfirm(aired.slice(0, count))}>
         {at ? `I watched up to S${at.season} E${at.episode}` : 'Start from the beginning'}
