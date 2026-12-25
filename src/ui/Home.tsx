@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { utcDate } from '../data/progress'
+import { utcDate, homeOrder } from '../data/progress'
 import type { Emoji, Library, Position, Store } from '../data/types'
 import { Search } from './Search'
 import { My } from './My'
@@ -18,6 +18,8 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   const [settings, setSettings] = useState(false)
   const [viewing, setViewing] = useState<{ id: number; season?: number }>()
   const [asking, setAsking] = useState<Position & { showId: number }>()
+  // Fixed while Home is showing, so a card never moves away under the thumb that just tapped it.
+  const order = useRef<number[] | null>(null)
   const go = (search: boolean, id?: number) => {
     setMy(false)
     setSettings(false)
@@ -101,6 +103,8 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
     </>
   )
 
+  if (searching || settings || my || library.shows.some((s) => s.id === viewing?.id)) order.current = null
+
   if (searching) {
     return withTabs(
       <Search
@@ -141,6 +145,13 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
           store={store}
           startSeason={viewing?.season}
           save={save}
+          onRemove={() =>
+            save(async () => {
+              await store.remove(viewed.id)
+              setViewing(undefined)
+              setAsking(undefined)
+            })
+          }
           onBack={() => {
             setViewing(undefined)
             setAsking(undefined)
@@ -161,7 +172,11 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
     return withTabs(<My library={library} onOpen={(id, season) => setViewing({ id, season })} />)
   }
 
-  const watching = library.shows.filter((s) => !library.dropped.includes(s.id))
+  order.current ??= homeOrder(library.shows, library.mine, library.since ?? {}, today)
+  const place = (id: number) => order.current!.indexOf(id) // a show not in the list yet goes first
+  const watching = library.shows
+    .filter((s) => !library.dropped.includes(s.id))
+    .sort((a, b) => place(a.id) - place(b.id))
   return withTabs(
     <main>
       <header>

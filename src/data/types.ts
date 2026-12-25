@@ -23,6 +23,8 @@ export type Library = {
   locked: EpisodeKey[]
   /** Shows you stopped watching. They stay loaded so they can still be rated. */
   dropped: number[]
+  /** When each show was added or last resumed, by show id. */
+  since?: Record<number, string>
   myName?: string
   partnerName?: string
   greeting?: string
@@ -40,6 +42,8 @@ export interface Store {
   react(showId: number, at: Position, emoji: Emoji | null): Promise<void>
   review(showId: number, season: number, rating: number, body: string): Promise<void>
   setDropped(showId: number, dropped: boolean): Promise<void>
+  /** Deletes everything I logged for a show. The other person's records stay. */
+  remove(showId: number): Promise<void>
   /** Everything this account can see, read fresh from the database. */
   export(): Promise<Backup>
   search(query: string): Promise<Found[]>

@@ -13,9 +13,11 @@ type Props = {
   startSeason?: number
   save: (work: () => Promise<void>) => void
   onBack: () => void
+  onRemove: () => void
 }
 
-export function ShowScreen({ show, library, today, busy, store, startSeason, save, onBack }: Props) {
+export function ShowScreen({ show, library, today, busy, store, startSeason, save, onBack, onRemove }: Props) {
+  const [removing, setRemoving] = useState(false)
   const [number, setNumber] = useState(() => startSeason ?? currentSeason(show, library.mine, today).number)
   const [open, setOpen] = useState<number>()
   const season = show.seasons.find((s) => s.number === number) ?? show.seasons[0]
@@ -135,6 +137,19 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
       <button className="drop" disabled={busy} onClick={() => save(() => store.setDropped(show.id, !dropped))}>
         {dropped ? 'Resume watching' : 'Stop watching this show'}
       </button>
+      {removing ? (
+        <div className="remove">
+          <p>Delete everything u logged for {show.name}? This can’t be undone.</p>
+          <button disabled={busy} onClick={onRemove}>
+            Delete
+          </button>
+          <button onClick={() => setRemoving(false)}>Keep</button>
+        </div>
+      ) : (
+        <button className="drop" onClick={() => setRemoving(true)}>
+          Added by mistake? Remove
+        </button>
+      )}
     </main>
   )
 }

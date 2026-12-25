@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { airedEpisodes, currentSeason, nextEpisode, timeAgo, dayLabel, diary, finishedSeasons } from './progress'
+import { airedEpisodes, currentSeason, nextEpisode, timeAgo, dayLabel, diary, finishedSeasons, homeOrder } from './progress'
 import type { Show, Watch } from './types'
 
 const show: Show = {
@@ -65,5 +65,19 @@ describe('My screen', () => {
     expect(days.map((d) => d.entries.map((e) => e.episode))).toEqual([[2], [1]])
     expect(dayLabel(days[0].day, new Date('2026-12-25T13:00:00Z'))).toBe('Today')
     expect(dayLabel(days[1].day, new Date('2026-12-25T13:00:00Z'))).toBe('Dec 20')
+  })
+})
+
+describe('homeOrder', () => {
+  const show = (id: number, episodes: number) => ({
+    id, name: '', seasons: [{ number: 1, episodes: Array.from({ length: episodes }, (_, i) => ({ number: i + 1, airDate: '2000-01-01' })) }],
+  })
+  const seen = (showId: number, watchedAt: string | null) => ({ showId, season: 1, episode: 1, watchedAt })
+
+  it('puts the latest activity first and caught-up shows last', () => {
+    const shows = [show(1, 3), show(2, 3), show(3, 1), show(4, 3)]
+    const watches = [seen(1, '2026-12-01T00:00:00Z'), seen(2, '2026-12-20T00:00:00Z'), seen(3, '2026-12-25T00:00:00Z'), seen(4, null)]
+    const since = { 1: '2026-11-01T00:00:00Z', 4: '2026-12-22T00:00:00Z' }
+    expect(homeOrder(shows, watches, since, '2026-12-25')).toEqual([4, 2, 1, 3])
   })
 })

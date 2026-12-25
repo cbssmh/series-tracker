@@ -91,8 +91,8 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       if (!me) throw new Error('not-allowed')
       const other = members.find((m) => m.user_id !== userId)
 
-      const watching = await all<{ tmdb_id: number; status: string }>((a, b) =>
-        db.from('show_status').select('tmdb_id,status').eq('user_id', userId).in('status', ['watching', 'dropped'])
+      const watching = await all<{ tmdb_id: number; status: string; updated_at: string }>((a, b) =>
+        db.from('show_status').select('tmdb_id,status,updated_at').eq('user_id', userId).in('status', ['watching', 'dropped'])
           .order('updated_at', { ascending: false }).order('tmdb_id').range(a, b),
       )
       const ids = watching.map((w) => w.tmdb_id)
@@ -111,6 +111,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         myName: me.display_name,
         partnerName: other?.display_name,
         greeting: me.greeting ?? undefined,
+        since: Object.fromEntries(watching.map((w) => [w.tmdb_id, w.updated_at])),
         partnerShows: theirIds.flatMap((id) =>
           theirRows
             .filter((s) => s.tmdb_id === id)
@@ -223,6 +224,14 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       write('show_status',
         [{ user_id: userId, tmdb_id: showId, status: dropped ? 'dropped' : 'watching', updated_at: new Date().toISOString() }],
         'user_id,tmdb_id'),
+
+    async remove(showId) {
+      // The status row goes last: if anything fails, the show is still listed and can be removed again.
+      for (const table of ['reactions', 'season_reviews', 'watches', 'show_status']) {
+        const { error } = await db.from(table).delete().match({ user_id: userId, tmdb_id: showId })
+        if (error) throw error
+      }
+    },
 
     async export() {
       // Ordered by primary key so that paging never skips or repeats a row.

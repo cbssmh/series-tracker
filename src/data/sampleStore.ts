@@ -93,6 +93,13 @@ export function sampleStore(): Store {
         { showId, season, rating, body, mine: true },
       ]
     },
+    async remove(showId) {
+      library.shows = library.shows.filter((s) => s.id !== showId)
+      library.mine = library.mine.filter((w) => w.showId !== showId)
+      library.reactions = library.reactions.filter((r) => !(r.mine && r.showId === showId))
+      library.reviews = library.reviews.filter((r) => !(r.mine && r.showId === showId))
+      library.dropped = library.dropped.filter((id) => id !== showId)
+    },
     async setDropped(showId, dropped) {
       library.dropped = dropped
         ? [...library.dropped, showId]

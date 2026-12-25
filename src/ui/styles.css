@@ -9,7 +9,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .carousel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 14px; padding: 0 24px; scroll-padding: 0 24px; }
 .carousel::-webkit-scrollbar { display: none; }
 .card { flex: 0 0 min(100%, 360px); scroll-snap-align: center; text-align: center; }
-.poster { width: min(100%, calc(36dvh * 2 / 3)); aspect-ratio: 2 / 3; border-radius: 12px; object-fit: cover; margin: 0 auto; }
+.poster { width: min(100%, calc(32dvh * 2 / 3)); aspect-ratio: 2 / 3; border-radius: 12px; object-fit: cover; margin: 0 auto; }
 .drawn { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 16px; }
 .drawn strong { font-size: 24px; line-height: 1.15; }
 .where { font-size: 16px; }
@@ -122,3 +122,10 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .settings p button { background: none; color: #00c46a; min-height: 44px; }
 .install { color: #93a1ad; font-size: 13px; text-align: center; line-height: 1.5; }
 .install b { color: #fff; font-weight: 600; }
+/* iOS 26 Home Screen apps end short of the screen by the status bar height unless the page is made this tall. */
+@media (display-mode: standalone) {
+  html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
+}
+.remove { text-align: center; font-size: 14px; color: #93a1ad; }
+.remove button { background: none; min-height: 44px; padding: 0 16px; color: #e8edf2; }
+.remove button:first-of-type { color: #ff6b6b; }

@@ -97,3 +97,14 @@ export function dayLabel(day: Date, now: Date): string {
     ...(day.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }),
   })
 }
+
+/** Home order: shows with something to watch first, then whatever was touched most recently. */
+export function homeOrder(shows: Show[], watches: Watch[], since: Record<number, string>, today: string): number[] {
+  const at = (id: number) =>
+    Math.max(
+      Date.parse(since[id] ?? '') || 0,
+      ...watches.filter((w) => w.showId === id && w.watchedAt).map((w) => Date.parse(w.watchedAt!)),
+    )
+  const caughtUp = (show: Show) => Number(!nextEpisode(show, watches, today))
+  return [...shows].sort((a, b) => caughtUp(a) - caughtUp(b) || at(b.id) - at(a.id)).map((s) => s.id)
+}
