@@ -108,3 +108,15 @@ export function homeOrder(shows: Show[], watches: Watch[], since: Record<number,
   const caughtUp = (show: Show) => Number(!nextEpisode(show, watches, today))
   return [...shows].sort((a, b) => caughtUp(a) - caughtUp(b) || at(b.id) - at(a.id)).map((s) => s.id)
 }
+
+/** When the episode after the last watched one is due, if it has not aired yet and a date is known. */
+export function upcomingDate(show: Show, watches: Watch[], today: string): string | null {
+  const last = lastWatched(watches, show.id)
+  for (const season of show.seasons) {
+    for (const ep of season.episodes) {
+      if (last && order({ season: season.number, episode: ep.number }, last) <= 0) continue
+      return ep.airDate && ep.airDate > today ? ep.airDate : null
+    }
+  }
+  return null
+}

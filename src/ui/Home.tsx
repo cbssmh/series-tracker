@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { utcDate, homeOrder } from '../data/progress'
-import type { Emoji, Library, Position, Store } from '../data/types'
+import { utcDate, homeOrder, nextEpisode, upcomingDate } from '../data/progress'
+import { checked, reacted, unchecked } from '../data/optimistic'
+import type { Emoji, Library, Position, Show, Store } from '../data/types'
 import { Search } from './Search'
 import { My } from './My'
 import { Settings } from './Settings'
@@ -29,13 +30,18 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
     setSearching(search)
   }
   const [busy, setBusy] = useState(false)
+  // Saves run one after another; `pending` counts the ones not finished yet.
+  const queue = useRef(Promise.resolve())
+  const pending = useRef(0)
+  const tapped = useRef(0)
 
   const latest = useRef(0)
   const reload = () => {
     const turn = ++latest.current
     // A slower, older answer must not overwrite a newer one.
     return store.load().then((next) => {
-      if (turn === latest.current) setLibrary(next)
+      // While something is still being saved, the screen is ahead of the server.
+      if (turn === latest.current && !pending.current) setLibrary(next)
     })
   }
   const refreshing = useRef(false)
@@ -58,7 +64,9 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
       )
     // A home-screen app stays open for days, so catch up whenever it comes back.
     const resume = () => {
-      if (document.visibilityState === 'visible') reload().then(refresh).catch(() => {})
+      if (document.visibilityState !== 'visible') return
+      order.current = null
+      reload().then(refresh).catch(() => {})
     }
     document.addEventListener('visibilitychange', resume)
     return () => document.removeEventListener('visibilitychange', resume)
@@ -81,6 +89,9 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
       <button aria-current={!searching && !my && !settings && 'page'} onClick={() => go(false)}>
         Home
       </button>
+      <button aria-current={searching && 'page'} onClick={() => go(true)}>
+        + Add
+      </button>
       <button
         aria-current={my && 'page'}
         onClick={() => {
@@ -89,9 +100,6 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
         }}
       >
         My
-      </button>
-      <button aria-current={searching && 'page'} onClick={() => go(true)}>
-        + Add show
       </button>
     </nav>
   )
@@ -119,16 +127,33 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
     )
   }
 
-  async function save(work: () => Promise<void>) {
-    setBusy(true)
-    try {
-      await work()
-      await reload()
-      setError('')
-    } catch {
-      setError('Could not save. Try again.')
-    }
-    setBusy(false)
+  /**
+   * With `change`, the screen updates at once and the save follows behind.
+   * Without it, buttons wait until the save is done.
+   */
+  function save(work: () => Promise<void>, change?: (now: Library) => Library) {
+    if (!pending.current) setError('')
+    pending.current++
+    if (change) setLibrary((now) => now && change(now))
+    else setBusy(true)
+    queue.current = queue.current.then(async () => {
+      let failed = false
+      try {
+        await work()
+      } catch {
+        failed = true
+      }
+      pending.current--
+      if (failed) setError('Could not save. Try again.')
+      if (pending.current) return
+      // Also puts the screen right again after a failed save.
+      try {
+        await reload()
+      } catch {
+        setError('Could not load your shows.')
+      }
+      setBusy(false)
+    })
   }
 
   const today = utcDate(new Date())
@@ -172,11 +197,19 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
     return withTabs(<My library={library} onOpen={(id, season) => setViewing({ id, season })} />)
   }
 
-  order.current ??= homeOrder(library.shows, library.mine, library.since ?? {}, today)
+  const hasNext = (s: Show) => nextEpisode(s, library.mine, today) !== null
+  order.current ??= homeOrder(library.shows.filter(hasNext), library.mine, library.since ?? {}, today)
   const place = (id: number) => order.current!.indexOf(id) // a show not in the list yet goes first
+  // A card finished just now stays until Home is left, so Undo and the reaction stay in reach.
+  const stays = (s: Show) => hasNext(s) || order.current!.includes(s.id)
   const watching = library.shows
-    .filter((s) => !library.dropped.includes(s.id))
+    .filter((s) => !library.dropped.includes(s.id) && stays(s))
     .sort((a, b) => place(a.id) - place(b.id))
+  const caughtUp = library.shows.filter((s) => !library.dropped.includes(s.id) && !stays(s))
+  const due = (s: Show) => {
+    const date = upcomingDate(s, library.mine, today)
+    return date ? ` · ${new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''
+  }
   return withTabs(
     <main>
       <header>
@@ -185,7 +218,8 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
           ⚙︎
         </button>
       </header>
-      {!watching.length && (
+      {!watching.length && !!caughtUp.length && <p className="empty">All caught up</p>}
+      {!watching.length && !caughtUp.length && (
         <section className="start">
           <h2>What are u watching?</h2>
           <button className="watched" onClick={() => go(true)}>
@@ -218,25 +252,38 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
             busy={busy}
             onOpen={(season) => setViewing({ id: show.id, season })}
             asking={asking?.showId === show.id ? asking : undefined}
-            onReact={(at: Position, emoji: Emoji) =>
-              save(async () => {
-                await store.react(show.id, at, emoji)
-                setAsking(undefined)
-              })
-            }
-            onCheck={(at) =>
-              save(async () => {
-                await store.check(show.id, at)
-                setAsking({ showId: show.id, ...at })
-              })
-            }
+            onReact={(at: Position, emoji: Emoji) => {
+              setAsking(undefined)
+              save(() => store.react(show.id, at, emoji), (now) => reacted(now, show.id, at, emoji))
+            }}
+            onCheck={(at) => {
+              // The button changes at once, so a double tap would check two episodes.
+              if (Date.now() - tapped.current < 600) return
+              tapped.current = Date.now()
+              setAsking({ showId: show.id, ...at })
+              save(
+                () => store.check(show.id, at),
+                (now) => checked(now, show.id, [at], new Date().toISOString()),
+              )
+            }}
             onUndo={(at) => {
               setAsking(undefined)
-              save(() => store.uncheck(show.id, at))
+              save(() => store.uncheck(show.id, at), (now) => unchecked(now, show.id, at))
             }}
           />
         ))}
       </div>
+      {caughtUp.length > 0 && (
+        <p className="stopped">
+          Caught up:{' '}
+          {caughtUp.map((s) => (
+            <button key={s.id} onClick={() => setViewing({ id: s.id })}>
+              {s.name}
+              {due(s)}
+            </button>
+          ))}
+        </p>
+      )}
       {library.dropped.length > 0 && (
         <p className="stopped">
           Stopped:{' '}

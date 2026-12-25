@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { airedEpisodes, currentSeason } from '../data/progress'
+import { checked, reacted, unchecked } from '../data/optimistic'
 import type { Library, Position, Show, Store } from '../data/types'
 import { EmojiRow } from './EmojiRow'
 import { SeasonReview } from './SeasonReview'
@@ -11,7 +12,7 @@ type Props = {
   busy: boolean
   store: Store
   startSeason?: number
-  save: (work: () => Promise<void>) => void
+  save: (work: () => Promise<void>, change?: (now: Library) => Library) => void
   onBack: () => void
   onRemove: () => void
 }
@@ -36,7 +37,10 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
     const missing = all
       .slice(0, end + 1)
       .filter((e) => !library.mine.some((w) => w.showId === show.id && w.season === e.season && w.episode === e.episode))
-    save(() => store.checkMany(show.id, missing))
+    save(
+      () => store.checkMany(show.id, missing),
+      (now) => checked(now, show.id, missing, new Date().toISOString()),
+    )
   }
 
   return (
@@ -94,20 +98,19 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
                   <EmojiRow
                     label={`Your reaction to E${e.number}`}
                     chosen={mine?.emoji}
-                    onPick={(emoji) =>
-                      save(() =>
-                        store.react(
-                          show.id,
-                          { season: season.number, episode: e.number },
-                          emoji === mine?.emoji ? null : emoji,
-                        ),
-                      )
-                    }
+                    onPick={(emoji) => {
+                      const at = { season: season.number, episode: e.number }
+                      const next = emoji === mine?.emoji ? null : emoji
+                      save(() => store.react(show.id, at, next), (now) => reacted(now, show.id, at, next))
+                    }}
                   />
                   <button
                     className="undo"
                     disabled={busy}
-                    onClick={() => save(() => store.uncheck(show.id, { season: season.number, episode: e.number }))}
+                    onClick={() => {
+                      const at = { season: season.number, episode: e.number }
+                      save(() => store.uncheck(show.id, at), (now) => unchecked(now, show.id, at))
+                    }}
                   >
                     Not watched
                   </button>
