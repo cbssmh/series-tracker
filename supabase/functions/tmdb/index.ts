@@ -71,6 +71,28 @@ async function show(id: number) {
   return { id: base.id, name: base.name, posterPath: base.poster_path ?? null, seasons }
 }
 
+// Where a season can be watched, from JustWatch through TMDB. Free and ad-paid offers count as streaming.
+async function providers(id: number, season: number) {
+  const data = await tmdb(`/tv/${id}/season/${season}/watch/providers`)
+  const names = (offers: any, kinds: string[]) => [
+    ...new Set<string>(
+      kinds
+        .flatMap((kind) => offers[kind] ?? [])
+        .sort((a: any, b: any) => a.display_priority - b.display_priority)
+        .map((p: any) => p.provider_name),
+    ),
+  ]
+  return Object.fromEntries(
+    ['KR', 'DE'].map((country) => {
+      const offers = data.results?.[country] ?? {}
+      return [
+        country,
+        { stream: names(offers, ['flatrate', 'free', 'ads']), rent: names(offers, ['rent', 'buy']) },
+      ]
+    }),
+  )
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
   if (req.method !== 'POST') return reply({ error: 'method' }, 405)
@@ -82,6 +104,10 @@ Deno.serve(async (req) => {
     }
     if (body.action === 'show' && Number.isInteger(body.id) && body.id > 0) {
       return reply(await show(body.id))
+    }
+    const valid = (n: unknown) => Number.isInteger(n) && (n as number) > 0
+    if (body.action === 'providers' && valid(body.id) && valid(body.season)) {
+      return reply(await providers(body.id, body.season))
     }
     return reply({ error: 'bad request' }, 400)
   } catch (error) {
