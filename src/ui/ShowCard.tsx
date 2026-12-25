@@ -7,7 +7,6 @@ type Props = {
   show: Show
   library: Library
   today: string
-  busy: boolean
   onCheck: (at: Position) => void
   onUndo: (at: Position) => void
   onOpen: (season?: number) => void
@@ -16,7 +15,7 @@ type Props = {
   onReact: (at: Position, emoji: Emoji) => void
 }
 
-export function ShowCard({ show, library, today, busy, onCheck, onUndo, onOpen, asking, onReact }: Props) {
+export function ShowCard({ show, library, today, onCheck, onUndo, onOpen, asking, onReact }: Props) {
   const last = lastWatched(library.mine, show.id)
   const next = nextEpisode(show, library.mine, today)
   const season = currentSeason(show, library.mine, today)
@@ -48,7 +47,7 @@ export function ShowCard({ show, library, today, busy, onCheck, onUndo, onOpen, 
           {library.partnerName ?? 'Partner'} on E{theirReaction.episode}: {theirReaction.emoji}
         </p>
       )}
-      <button className="watched" disabled={!next || busy} onClick={() => next && onCheck(next)}>
+      <button className="watched" disabled={!next} onClick={() => next && onCheck(next)}>
         {!next ? 'All caught up' : `Watched ${newSeason ? `S${next.season} ` : ''}E${next.episode}`}
       </button>
       {asking && show.seasons.find((s) => s.number === asking.season)?.episodes.at(-1)?.number === asking.episode && (
@@ -65,7 +64,6 @@ export function ShowCard({ show, library, today, busy, onCheck, onUndo, onOpen, 
       {last && (
         <button
           className="undo"
-          disabled={busy}
           onClick={() => onUndo({ season: last.season, episode: last.episode })}
         >
           Undo S{last.season} E{last.episode}

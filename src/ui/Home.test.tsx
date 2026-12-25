@@ -1,0 +1,106 @@
+// @vitest-environment jsdom
+// The main flows, clicked through against the sample data.
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { sampleStore } from '../data/sampleStore'
+import type { Store } from '../data/types'
+import { Home } from './Home'
+
+beforeEach(() => {
+  window.scrollTo = () => {}
+})
+afterEach(cleanup)
+
+const tap = (name: string | RegExp) => fireEvent.click(screen.getAllByRole('button', { name })[0])
+const see = (text: string | RegExp) => screen.findByText(text)
+const title = () => screen.getByRole('heading', { level: 1 }).textContent
+
+async function open(store: Store = sampleStore()) {
+  render(<Home store={store} />)
+  await screen.findByRole('button', { name: 'Episodes of Harbor Lights' })
+  return store
+}
+
+async function find(query: string, name: RegExp) {
+  tap('Add')
+  const input = screen.getByRole('searchbox')
+  fireEvent.change(input, { target: { value: query } })
+  fireEvent.submit(input.closest('form')!)
+  fireEvent.click(await screen.findByRole('button', { name }))
+}
+
+const tab = (name: RegExp) => fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name }))
+
+describe('screens', () => {
+  it('goes back the way it came', async () => {
+    await open()
+    tab(/^Activity/)
+    tap(/^Salt Road/)
+    await screen.findByRole('button', { name: 'Start watching' })
+    expect(title()).toBe('Salt Road')
+    tap('‹ Back')
+    await waitFor(() => expect(title()).toBe('Activity'))
+  })
+
+  it('shows the title while a show is still being fetched', async () => {
+    const store = sampleStore()
+    store.details = () => new Promise(() => {})
+    await open(store)
+    await find('glass', /Glass Orchard/)
+    expect(title()).toBe('Glass Orchard')
+    await see('Loading…')
+  })
+
+  it('does not jump back to a slow show after another tab was opened', async () => {
+    const store = sampleStore()
+    const real = store.details
+    let arrive = () => {}
+    store.details = (id) => new Promise((done) => (arrive = () => done(real(id))))
+    await open(store)
+    await find('glass', /Glass Orchard/)
+    tab(/^Activity/)
+    arrive()
+    await new Promise((done) => setTimeout(done, 20))
+    expect(title()).toBe('Activity')
+  })
+})
+
+describe('watching', () => {
+  it('saves for later at once, without waiting for the server', async () => {
+    const store = sampleStore()
+    store.want = () => new Promise(() => {})
+    await open(store)
+    await find('glass', /Glass Orchard/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Watch later' }))
+    expect(screen.getByRole('button', { name: 'Remove from watchlist' })).toBeTruthy()
+  })
+
+  it('asks when past episodes were watched, and records today in one tap', async () => {
+    const store = sampleStore()
+    const add = vi.spyOn(store, 'add')
+    await open(store)
+    await find('glass', /Glass Orchard/)
+    fireEvent.click((await screen.findByText('E3')).closest('button')!)
+    tap('I watched up to E3')
+    tap('Today')
+    await screen.findByRole('button', { name: 'Episodes of Glass Orchard' })
+    await waitFor(() => expect(add).toHaveBeenCalled())
+    expect(add.mock.calls[0][1]).toHaveLength(3)
+    expect(Date.now() - Date.parse(add.mock.calls[0][2]!)).toBeLessThan(60_000)
+  })
+
+  it('does not offer to resume a show that was watched to the end', async () => {
+    await open()
+    tap('Episodes of Paper Kingdom')
+    tap('Stop watching this show')
+    await screen.findByRole('button', { name: 'Resume watching' })
+    fireEvent.click(screen.getByText('E10').closest('button')!)
+    tap('I watched up to E10')
+    tap('Today')
+    await see('All watched')
+    tap('Later')
+    await waitFor(() => expect(title()).toBe('Paper Kingdom'))
+    expect(screen.queryByRole('button', { name: 'Resume watching' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Watch later' })).toBeTruthy()
+  })
+})

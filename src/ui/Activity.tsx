@@ -1,14 +1,14 @@
 import { timeAgo } from '../data/progress'
-import { rows, theirRatings, type Row } from '../data/rows'
+import { rows, theirRatings } from '../data/rows'
 import type { Library } from '../data/types'
 import { Poster } from './Poster'
 import { Lock } from './Lock'
 import { stars } from './stars'
 
-type Props = { library: Library; onProfile: () => void; onRecord: (row: Row) => void }
+type Props = { library: Library; onProfile: () => void; onShow: (showId: number, season: number) => void }
 
 /** What the other person watched. Their reactions show only for episodes you have seen. */
-export function Activity({ library, onProfile, onRecord }: Props) {
+export function Activity({ library, onProfile, onShow }: Props) {
   const name = library.partnerName ?? 'Partner'
   const lines = rows(library.partner)
   const shows = [...library.shows, ...(library.partnerShows ?? [])]
@@ -28,8 +28,8 @@ export function Activity({ library, onProfile, onRecord }: Props) {
           const given = theirRatings(row, lines, shows, library.reviews)[0]?.rating
           return (
             <li key={`${row.day.getTime()}/${row.showId}/${row.season}`}>
-              {/* The whole line opens this record; only the name leads to their profile. */}
-              <button className="to-record" aria-label={`${show.name} ${row.label}`} onClick={() => onRecord(row)} />
+              {/* The whole line opens the show; only the name leads to their profile. */}
+              <button className="to-show" aria-label={`${show.name} ${row.label}`} onClick={() => onShow(row.showId, row.season)} />
                 <Poster show={show} season={show.seasons.find((s) => s.number === row.season) ?? show.seasons[0]} />
                 <span className="what">
                   <span>

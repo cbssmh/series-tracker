@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { airedEpisodes, allAired, currentSeason, utcDate, homeOrder, nextEpisode, upcomingDate } from '../data/progress'
-import { checked, reacted, unchecked } from '../data/optimistic'
+import { checked, reacted, removed, reviewed, started, unchecked } from '../data/optimistic'
 import type { Emoji, Found, Library, Position, Show, Store } from '../data/types'
 import { Search } from './Search'
 import { Profile, type View } from './Profile'
-import { Record } from './Record'
 import { Rate } from './Rate'
-import type { Row } from '../data/rows'
 import { Activity } from './Activity'
 import { Tabs, type Tab } from './Tabs'
 import { Settings } from './Settings'
@@ -14,24 +12,34 @@ import { ShowCard } from './ShowCard'
 import { ShowScreen } from './ShowScreen'
 import { Poster } from './Poster'
 import { Welcome } from './Welcome'
+import { useStack } from './useStack'
+
+/** Everything a screen needs to be drawn again when coming back to it. */
+type Screen =
+  | { at: 'home'; later?: boolean }
+  | { at: 'search' }
+  | { at: 'activity' }
+  | { at: 'profile'; theirs: boolean; view: View }
+  | { at: 'settings' }
+  | { at: 'show'; id: number; season?: number; name?: string; posterUrl?: string }
+  | { at: 'rate'; id: number }
+
+const TABS: Record<Tab, Screen> = {
+  home: { at: 'home' },
+  add: { at: 'search' },
+  activity: { at: 'activity' },
+  profile: { at: 'profile', theirs: false, view: 'summary' },
+}
 
 export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => void }) {
   const [library, setLibrary] = useState<Library | null>(null)
   const [error, setError] = useState('')
-  const [searching, setSearching] = useState(false)
+  const nav = useStack<Screen>({ at: 'home' })
+  const screen = nav.top
   const [results, setResults] = useState<Found[] | null>(null)
-  // Home shows either what is being watched or what was saved for later.
-  const [later, setLater] = useState(false)
-  const [my, setMy] = useState(false)
-  const [activity, setActivity] = useState(false)
-  // The other person's profile, opened from Activity.
-  const [theirs, setTheirs] = useState(false)
-  // One line of their activity, opened up.
-  const [record, setRecord] = useState<Row>()
-  // A show whose last episode was just checked, waiting for its rating.
-  const [rate, setRate] = useState<number>()
-  const [view, setView] = useState<View>('summary')
-  // The newest of their watches already looked at on this phone.
+  // Shows looked up this time, so each is asked for only once.
+  const [fetched, setFetched] = useState<Record<number, Show>>({})
+  const [failed, setFailed] = useState<number>()
   const [seenAt, setSeenAt] = useState(() => {
     try {
       return localStorage.getItem('activity-seen') ?? ''
@@ -39,26 +47,9 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
       return ''
     }
   })
-  const [settings, setSettings] = useState(false)
-  const [viewing, setViewing] = useState<{ id: number; season?: number; show?: Show }>()
   const [asking, setAsking] = useState<Position & { showId: number }>()
   // Fixed while Home is showing, so a card never moves away under the thumb that just tapped it.
   const order = useRef<number[] | null>(null)
-  const go = (search: boolean) => {
-    setMy(false)
-    setActivity(false)
-    setTheirs(false)
-    setRecord(undefined)
-    setRate(undefined)
-    setView('summary')
-    setSettings(false)
-    setViewing(undefined)
-    setAsking(undefined)
-    setResults(null)
-    setLater(false)
-    setSearching(search)
-  }
-  const [busy, setBusy] = useState(false)
   // Saves run one after another; `pending` counts the ones not finished yet.
   const queue = useRef(Promise.resolve())
   const pending = useRef(0)
@@ -101,6 +92,19 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
     return () => document.removeEventListener('visibilitychange', resume)
   }, [store])
 
+  // The show screen opens at once; what is not on the phone yet is fetched behind it.
+  const known = (id: number) =>
+    library?.shows.find((s) => s.id === id) ?? fetched[id] ?? library?.partnerShows?.find((s) => s.id === id)
+  const missing = screen.at === 'show' && library && !known(screen.id) ? screen.id : undefined
+  useEffect(() => {
+    if (missing === undefined || failed === missing) return
+    store.details(missing).then(
+      (found) => setFetched((now) => ({ ...now, [missing]: found })),
+      () => setFailed(missing),
+    )
+  }, [missing, failed])
+
+  const activity = screen.at === 'activity'
   const newest = library?.partner.reduce((max, w) => (w.watchedAt && w.watchedAt > max ? w.watchedAt : max), '') ?? ''
   useEffect(() => {
     if (!activity || newest <= seenAt) return
@@ -137,46 +141,48 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
       </main>
     )
   }
-  const current: Tab | undefined = searching ? 'add' : activity ? 'activity' : my ? 'profile' : settings ? undefined : 'home'
+  const root = nav.stack[0].at
+  const current: Tab | undefined =
+    screen.at === 'settings' ? undefined : root === 'search' ? 'add' : (root as Tab)
   const tabs = (
     <Tabs
       current={current}
-      news={!activity && newest > seenAt}
+      news={root !== 'activity' && newest > seenAt}
       onPick={(tab) => {
-        go(tab === 'add')
-        setActivity(tab === 'activity')
-        setMy(tab === 'profile')
+        setResults(null)
+        setFailed(undefined)
+        setAsking(undefined)
+        nav.reset(TABS[tab])
       }}
     />
   )
-  const withTabs = (screen: ReactNode) => (
+  const withTabs = (content: ReactNode) => (
     <>
-      {screen}
+      {content}
+      <div className="toast" role="status">
+        {error && <span>{error}</span>}
+      </div>
       {tabs}
       {library.greeting && <Welcome note={library.greeting} />}
     </>
   )
 
-  if (searching || settings || my || activity || viewing) order.current = null
+  if (screen.at !== 'home') order.current = null
 
-  /**
-   * With `change`, the screen updates at once and the save follows behind.
-   * Without it, buttons wait until the save is done.
-   */
-  function save(work: () => Promise<void>, change?: (now: Library) => Library) {
+  /** The screen shows the change at once; saving follows behind. */
+  function save(work: () => Promise<void>, change: (now: Library) => Library) {
     if (!pending.current) setError('')
     pending.current++
-    if (change) setLibrary((now) => now && change(now))
-    else setBusy(true)
+    setLibrary((now) => now && change(now))
     queue.current = queue.current.then(async () => {
-      let failed = false
+      let notSaved = false
       try {
         await work()
       } catch {
-        failed = true
+        notSaved = true
       }
       pending.current--
-      if (failed) setError('Could not save. Try again.')
+      if (notSaved) setError('Could not save. Try again.')
       if (pending.current) return
       // Also puts the screen right again after a failed save.
       try {
@@ -184,169 +190,138 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
       } catch {
         setError('Could not load your shows.')
       }
-      setBusy(false)
     })
   }
 
-  // A show on my list opens at once; any other is fetched first.
-  async function openShow(id: number, season?: number) {
-    window.scrollTo(0, 0)
-    if (library!.shows.some((s) => s.id === id)) return setViewing({ id, season })
-    setError('')
-    try {
-      const show = await store.details(id)
-      setViewing({ id, season, show })
-    } catch {
-      setError('Could not open that show.')
-    }
-  }
-
-  async function start(show: Show, seen: Position[], watchedAt: string | null) {
-    setBusy(true)
-    setError('')
-    try {
-      await queue.current
-      await store.add(show, seen, watchedAt)
-      await reload()
-      go(false)
-      const today = utcDate(new Date())
-      if (allAired(show, today) && seen.length === airedEpisodes(show, today).length) setRate(show.id)
-    } catch {
-      setError('Could not save. Try again.')
-    }
-    setBusy(false)
-  }
-
-  const toast = (
-    <div className="toast" role="status">
-      {error && <span>{error}</span>}
-    </div>
-  )
-
   const today = utcDate(new Date())
-  const finishedShow = library.shows.find((s) => s.id === rate)
-  if (finishedShow) {
+
+  function openShow(id: number, season?: number) {
+    const lists: (Show | Found)[][] = [
+      library!.shows, library!.partnerShows ?? [], library!.watchlist ?? [], library!.partnerWatchlist ?? [], results ?? [],
+    ]
+    const hint = lists
+      .flat()
+      .find((s) => s.id === id)
+    setFailed(undefined)
+    nav.push({ at: 'show', id, season, name: hint?.name, posterUrl: hint?.posterUrl })
+  }
+
+  function start(show: Show, seen: Position[], watchedAt: string | null) {
+    save(
+      () => store.add(show, seen, watchedAt),
+      (now) => started(now, show, seen, watchedAt),
+    )
+    setAsking(undefined)
+    const complete = allAired(show, today) && seen.length === airedEpisodes(show, today).length
+    if (complete) nav.reset({ at: 'home' }, { at: 'rate', id: show.id })
+    else nav.reset({ at: 'home' })
+  }
+
+  if (screen.at === 'rate') {
+    const done = library.shows.find((s) => s.id === screen.id)
+    if (done) {
+      return withTabs(
+        <Rate
+          show={done}
+          partnerName={library.partnerName ?? 'Partner'}
+          onLater={nav.back}
+          onSave={(rating, body) => {
+            save(
+              () => store.review(done.id, 0, rating, body),
+              (now) => reviewed(now, done.id, 0, rating, body),
+            )
+            nav.back()
+          }}
+        />,
+      )
+    }
+  }
+
+  if (screen.at === 'show') {
+    const found = known(screen.id)
+    if (!found) {
+      const placeholder = { id: screen.id, name: screen.name ?? '', posterUrl: screen.posterUrl, seasons: [] }
+      return withTabs(
+        <main className="screen">
+          <header>
+            <h1>{screen.name}</h1>
+            <button className="back" onClick={nav.back}>
+              ‹ Back
+            </button>
+          </header>
+          <div className="record">
+            <Poster show={placeholder} season={{ number: 1, episodes: [] }} />
+          </div>
+          {failed === screen.id ? (
+            <>
+              <p className="empty">Could not open that show.</p>
+              <button className="drop" onClick={() => setFailed(undefined)}>
+                Try again
+              </button>
+            </>
+          ) : (
+            <p className="empty">Loading…</p>
+          )}
+        </main>,
+      )
+    }
     return withTabs(
-      <Rate
-        show={finishedShow}
-        partnerName={library.partnerName ?? 'Partner'}
-        onLater={() => setRate(undefined)}
-        onSave={(rating, body) => {
-          setRate(undefined)
-          save(() => store.review(finishedShow.id, 0, rating, body))
+      <ShowScreen
+        key={found.id}
+        show={found}
+        library={library}
+        today={today}
+        store={store}
+        startSeason={screen.season}
+        save={save}
+        onStart={(seen, watchedAt) => start(found, seen, watchedAt)}
+        onAllSeen={() => nav.push({ at: 'rate', id: found.id })}
+        onRemove={() => {
+          save(
+            () => store.remove(found.id),
+            (now) => removed(now, found.id),
+          )
+          nav.back()
         }}
+        onBack={nav.back}
       />,
     )
   }
-  const viewed = library.shows.find((s) => s.id === viewing?.id) ?? viewing?.show
-  if (viewed) {
-    return withTabs(
-      <>
-        <ShowScreen
-          key={viewed.id}
-          show={viewed}
-          library={library}
-          today={today}
-          busy={busy}
-          store={store}
-          startSeason={viewing?.season}
-          save={save}
-          onStart={(seen, watchedAt) => start(viewed, seen, watchedAt)}
-          onAllSeen={() => {
-            window.scrollTo(0, 0)
-            setRate(viewed.id)
-          }}
-          onRemove={() =>
-            save(async () => {
-              await store.remove(viewed.id)
-              setViewing(undefined)
-              setAsking(undefined)
-            })
-          }
-          onBack={() => {
-            setViewing(undefined)
-            setAsking(undefined)
-          }}
-        />
-        {toast}
-      </>,
-    )
+
+  if (screen.at === 'search') {
+    return withTabs(<Search store={store} results={results} onResults={setResults} onPick={(id) => openShow(id)} />)
   }
 
-  if (searching) {
-    return withTabs(
-      <>
-        <Search store={store} results={results} onResults={setResults} onPick={(id) => openShow(id)} />
-        {toast}
-      </>,
-    )
+  if (screen.at === 'settings') {
+    return withTabs(<Settings store={store} onBack={nav.back} onSignOut={onSignOut} />)
   }
 
-  if (settings) {
-    return withTabs(<Settings store={store} onBack={() => setSettings(false)} onSignOut={onSignOut} />)
-  }
-
-  const show = (next: View) => {
-    setView(next)
-    window.scrollTo(0, 0)
-  }
-  if (my) {
+  if (screen.at === 'profile') {
     return withTabs(
       <Profile
+        theirs={screen.theirs}
         library={library}
-        view={view}
-        onView={show}
+        view={screen.view}
+        onView={(view) => (view === 'summary' ? nav.back() : nav.push({ ...screen, view }))}
         onOpen={openShow}
-        onSettings={() => setSettings(true)}
+        onBack={screen.theirs ? nav.back : undefined}
+        onSettings={() => nav.push({ at: 'settings' })}
         onFavorites={(ids) => save(() => store.setFavorites(ids), (now) => ({ ...now, favorites: ids }))}
       />,
     )
   }
 
-  if (activity) {
-    const recorded = [...library.shows, ...(library.partnerShows ?? [])].find((s) => s.id === record?.showId)
-    if (record && recorded && !theirs) {
-      return withTabs(
-        <Record
-          row={record}
-          show={recorded}
-          library={library}
-          onBack={() => setRecord(undefined)}
-          onProfile={() => {
-            setRecord(undefined)
-            setTheirs(true)
-            show('summary')
-          }}
-          onShow={() => openShow(recorded.id, record.season)}
-        />,
-      )
-    }
+  if (screen.at === 'activity') {
     return withTabs(
-      theirs ? (
-        <Profile
-          theirs
-          library={library}
-          view={view}
-          onView={show}
-          onOpen={openShow}
-          onBack={() => setTheirs(false)}
-        />
-      ) : (
-        <Activity
-          library={library}
-          onRecord={(row) => {
-            window.scrollTo(0, 0)
-            setRecord(row)
-          }}
-          onProfile={() => {
-            setTheirs(true)
-            show('summary')
-          }}
-        />
-      ),
+      <Activity
+        library={library}
+        onShow={openShow}
+        onProfile={() => nav.push({ at: 'profile', theirs: true, view: 'summary' })}
+      />,
     )
   }
 
+  const later = screen.at === 'home' && !!screen.later
   const theirList = library.partnerShows?.filter((s) => !library.partnerDropped?.includes(s.id)) ?? []
   const hasNext = (s: Show) => nextEpisode(s, library.mine, today) !== null
   order.current ??= homeOrder(library.shows.filter(hasNext), library.mine, library.since ?? {}, today)
@@ -365,6 +340,14 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
         n.episodes.every((e) => library.mine.some((w) => w.showId === s.id && w.season === n.number && w.episode === e.number)),
       ),
   )
+  const stopped = library.shows.filter(
+    (s) =>
+      library.dropped.includes(s.id) &&
+      // Watched to the end counts as finished, whatever was tapped before.
+      !s.seasons.every((n) =>
+        n.episodes.every((e) => library.mine.some((w) => w.showId === s.id && w.season === n.number && w.episode === e.number)),
+      ),
+  )
   const due = (s: Show) => {
     const date = upcomingDate(s, library.mine, today)
     return date ? `${new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''
@@ -372,10 +355,10 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   return withTabs(
     <main>
       <header className="lists">
-        <button aria-pressed={!later} onClick={() => setLater(false)}>
+        <button aria-pressed={!later} onClick={() => nav.replace({ at: 'home' })}>
           Watching
         </button>
-        <button aria-pressed={later} onClick={() => setLater(true)}>
+        <button aria-pressed={later} onClick={() => nav.replace({ at: 'home', later: true })}>
           Watchlist
         </button>
       </header>
@@ -387,7 +370,6 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
               <li key={s.id}>
                 <button aria-label={s.name} onClick={() => openShow(s.id)}>
                   <Poster show={s} season={{ number: 1, episodes: [] }} />
-                  {library.mine.some((w) => w.showId === s.id) && <small>Rewatch</small>}
                 </button>
               </li>
             ))}
@@ -400,7 +382,7 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
       {!watching.length && !caughtUp.length && (
         <section className="start">
           <h2>What are u watching?</h2>
-          <button className="watched" onClick={() => go(true)}>
+          <button className="watched" onClick={() => nav.reset(TABS.add)}>
             + Add show
           </button>
           {!!theirList.length && (
@@ -427,8 +409,7 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
             show={show}
             library={library}
             today={today}
-            busy={busy}
-            onOpen={(season) => setViewing({ id: show.id, season })}
+            onOpen={(season) => openShow(show.id, season)}
             asking={asking?.showId === show.id ? asking : undefined}
             onReact={(at: Position, emoji: Emoji) => {
               setAsking(undefined)
@@ -446,8 +427,7 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
                   library.mine.some((w) => w.showId === show.id && w.season === e.season && w.episode === e.episode),
               )
               if (done && allAired(show, today) && !library.reviews.some((r) => r.mine && r.showId === show.id && r.season === 0)) {
-                window.scrollTo(0, 0)
-                setRate(show.id)
+                nav.push({ at: 'rate', id: show.id })
               }
               save(
                 () => store.check(show.id, at),
@@ -467,7 +447,7 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
           <ul className="row-of">
             {coming.map((s) => (
               <li key={s.id}>
-                <button aria-label={s.name} onClick={() => setViewing({ id: s.id })}>
+                <button aria-label={s.name} onClick={() => openShow(s.id)}>
                   <Poster show={s} season={currentSeason(s, library.mine, today)} />
                   <small>{due(s)}</small>
                 </button>
@@ -476,21 +456,18 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
           </ul>
         </section>
       )}
-      {library.dropped.length > 0 && (
+      {stopped.length > 0 && (
         <p className="stopped">
           Stopped:{' '}
-          {library.shows
-            .filter((s) => library.dropped.includes(s.id))
-            .map((s) => (
-              <button key={s.id} onClick={() => setViewing({ id: s.id })}>
-                {s.name}
-              </button>
-            ))}
+          {stopped.map((s) => (
+            <button key={s.id} onClick={() => openShow(s.id)}>
+              {s.name}
+            </button>
+          ))}
         </p>
       )}
         </>
       )}
-      {toast}
       {library.greeting && library.myName && (
         <p className="dedication">dedicated to {library.myName.toLowerCase()}</p>
       )}

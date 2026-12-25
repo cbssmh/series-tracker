@@ -140,7 +140,7 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .feed, .journal { list-style: none; padding: 0; margin: 0; }
 .feed li, .journal li { border-bottom: 1px solid #2c343c; }
 .feed li { position: relative; display: flex; gap: 12px; align-items: center; padding: 12px 0; font-size: 15px; line-height: 1.4; }
-.feed .to-record { position: absolute; inset: 0; z-index: 1; width: 100%; background: none; }
+.feed .to-show { position: absolute; inset: 0; z-index: 1; width: 100%; background: none; }
 .feed .who { position: relative; z-index: 2; background: none; padding: 10px 4px; margin: -10px -4px; color: #00c46a; font-weight: 700; }
 .feed .poster { flex: 0 0 44px; width: 44px; margin: 0; box-shadow: none; }
 .feed .drawn { padding: 0; }
@@ -216,3 +216,18 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .finished { margin: 0; text-align: center; color: #00c46a; font-weight: 700; }
 .lists ~ .four.done { padding: 0 24px; }
 .detail.ask { scroll-margin-bottom: calc(90px + env(safe-area-inset-bottom)); }
+.when-watched { display: flex; justify-content: space-between; align-items: center; margin: 4px 0; color: #93a1ad; }
+.when-watched button { background: none; min-height: 44px; padding: 0 8px; color: #00c46a; }
+.date-choice { display: flex; flex-direction: column; gap: 8px; }
+.quick { display: flex; gap: 8px; }
+.quick button { flex: 1; min-height: 44px; border: 1px solid #2a333c; border-radius: 6px; background: #2a333c; color: #e8edf2; font-weight: 700; }
+.quick button[aria-expanded="true"] { border-color: #00c46a; }
+.quick button:disabled { opacity: .35; }
+.wheels { display: flex; gap: 8px; background: linear-gradient(transparent 80px, #222a32 80px, #222a32 120px, transparent 120px); }
+.wheel { flex: 1; height: 200px; padding: 80px 0; box-sizing: border-box; overflow-y: auto; scroll-snap-type: y mandatory; scroll-padding: 80px 0; overscroll-behavior: contain; scrollbar-width: none; }
+.wheel button { display: block; width: 100%; height: 40px; padding: 0; background: none; color: #5f6e7c; font-size: 18px; scroll-snap-align: center; }
+.wheel button[aria-selected="true"] { color: #e8edf2; }
+.their-season { margin: 8px 24px; text-align: center; color: #93a1ad; font-size: 14px; }
+.their-season span { color: #00c46a; }
+.their-season small { display: block; margin-top: 4px; }
+.date-choice .watched { scroll-margin-bottom: calc(90px + env(safe-area-inset-bottom)); }

@@ -1,23 +1,21 @@
 import { useState } from 'react'
 import { airedEpisodes, allAired, currentSeason } from '../data/progress'
-import { checked, dated, reacted, unchecked } from '../data/optimistic'
+import { checked, dated, reacted, reviewed, setStopped, unchecked, unwanted, wanted as wantedShow } from '../data/optimistic'
 import type { Library, Position, Show, Store } from '../data/types'
 import { EmojiRow } from './EmojiRow'
 import { Poster } from './Poster'
 import { Lock } from './Lock'
+import { DateChoice, longDate } from './DateChoice'
 import { SeasonReview } from './SeasonReview'
 import { stars } from './stars'
-
-const localDate = (d: Date) => d.toLocaleDateString('en-CA') // YYYY-MM-DD on this phone's clock
 
 type Props = {
   show: Show
   library: Library
   today: string
-  busy: boolean
   store: Store
   startSeason?: number
-  save: (work: () => Promise<void>, change?: (now: Library) => Library) => void
+  save: (work: () => Promise<void>, change: (now: Library) => Library) => void
   onBack: () => void
   onRemove: () => void
   /** Puts a show that is not on my list onto it. */
@@ -26,7 +24,7 @@ type Props = {
   onAllSeen: () => void
 }
 
-export function ShowScreen({ show, library, today, busy, store, startSeason, save, onBack, onRemove, onStart, onAllSeen }: Props) {
+export function ShowScreen({ show, library, today, store, startSeason, save, onBack, onRemove, onStart, onAllSeen }: Props) {
   const listed = library.shows.some((s) => s.id === show.id)
   const wanted = !!library.watchlist?.some((s) => s.id === show.id)
   const [removing, setRemoving] = useState(false)
@@ -52,11 +50,12 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
 
   // The episode tapped as the last one watched, while its date is still being asked.
   const [asking, setAsking] = useState<number>()
-  const [date, setDate] = useState('')
+  // The watched episode whose date is being changed.
+  const [changing, setChanging] = useState<number>()
 
   const dateOf = (episode: number) => {
     const at = library.mine.find((x) => same(x, episode))?.watchedAt
-    return at ? localDate(new Date(at)) : ''
+    return at ? longDate(new Date(at)) : null
   }
 
   const done = (at: Position) =>
@@ -72,7 +71,6 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
   function mark(episode: number, watchedAt: string | null) {
     const { end, list } = missing(episode)
     setAsking(undefined)
-    setDate('')
     if (!listed) return onStart(list, watchedAt)
     save(
       () => store.checkMany(show.id, list, watchedAt),
@@ -81,10 +79,25 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
     if (end === aired.length - 1 && allAired(show, today) && !review(true, 0)) onAllSeen()
   }
 
+  /** One date covers them all, so none of them can have aired after it. */
+  function latestAir(episode: number) {
+    const dates = missing(episode).list.map(
+      (at) => show.seasons.find((s) => s.number === at.season)!.episodes.find((e) => e.number === at.episode)!.airDate!,
+    )
+    return dates.sort().at(-1) ?? null
+  }
+
+  function stop(stopped: boolean) {
+    save(() => store.setDropped(show.id, stopped), (now) => setStopped(now, show.id, stopped))
+  }
+
+  function rate(of: number, rating: number, body: string) {
+    save(() => store.review(show.id, of, rating, body), (now) => reviewed(now, show.id, of, rating, body))
+  }
+
   function upTo(episode: number) {
     // Just the next episode of a show I am on was watched now; anything more, ask when.
     if (listed && missing(episode).list.length === 1) return mark(episode, new Date().toISOString())
-    setDate('')
     setAsking(episode)
   }
 
@@ -101,12 +114,12 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
       </div>
       <div className="actions">
         {!listed && (
-          <button className="watched" disabled={busy} onClick={() => onStart([], null)}>
+          <button className="watched" onClick={() => onStart([], null)}>
             Start watching
           </button>
         )}
-        {dropped && (
-          <button className="watched" disabled={busy} onClick={() => save(() => store.setDropped(show.id, false))}>
+        {dropped && !completed && (
+          <button className="watched" onClick={() => stop(false)}>
             Resume watching
           </button>
         )}
@@ -114,8 +127,11 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
         {(!listed || completed) && (
           <button
             className="outline"
-            disabled={busy}
-            onClick={() => save(() => (wanted ? store.unwant(show.id) : store.want(show)))}
+            onClick={() =>
+              wanted
+                ? save(() => store.unwant(show.id), (now) => unwanted(now, show.id))
+                : save(() => store.want(show), (now) => wantedShow(now, show))
+            }
           >
             {wanted ? 'Remove from watchlist' : 'Watch later'}
           </button>
@@ -175,23 +191,25 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
               {hidden && <Lock name={partnerName} />}
               {open === e.number && watched && (
                 <div className="detail">
-                  <label className="when-watched">
-                    Watched on
-                    <input
-                      type="date"
-                      max={localDate(new Date())}
-                      value={dateOf(e.number)}
-                      onChange={(event) => {
-                        const value = event.target.value
-                        // Half-typed years are not dates yet.
-                        if (value && value < '1950-01-01') return
+                  <p className="when-watched">
+                    {dateOf(e.number) ? `Watched ${dateOf(e.number)}` : 'No date'}
+                    <button
+                      aria-expanded={changing === e.number}
+                      onClick={() => setChanging(changing === e.number ? undefined : e.number)}
+                    >
+                      Change
+                    </button>
+                  </p>
+                  {changing === e.number && (
+                    <DateChoice
+                      min={e.airDate}
+                      onPick={(watchedAt) => {
                         const at = { season: season.number, episode: e.number }
-                        // Noon, so the day stays the same in either time zone.
-                        const watchedAt = value ? new Date(`${value}T12:00:00`).toISOString() : null
+                        setChanging(undefined)
                         save(() => store.setDate(show.id, at, watchedAt), (now) => dated(now, show.id, at, watchedAt))
                       }}
                     />
-                  </label>
+                  )}
                   <EmojiRow
                     label={`Your reaction to E${e.number}`}
                     chosen={mine?.emoji}
@@ -203,7 +221,6 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
                   />
                   <button
                     className="undo"
-                    disabled={busy}
                     onClick={() => {
                       const at = { season: season.number, episode: e.number }
                       save(() => store.uncheck(show.id, at), (now) => unchecked(now, show.id, at))
@@ -215,28 +232,16 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
               )}
               {open === e.number && !watched && aired && asking !== e.number && (
                 <div className="detail">
-                  <button className="watched" disabled={busy} onClick={() => upTo(e.number)}>
+                  <button className="watched" onClick={() => upTo(e.number)}>
                     I watched up to E{e.number}
                   </button>
                 </div>
               )}
               {open === e.number && !watched && asking === e.number && (
                 // Opened near the bottom, the question would sit behind the tab bar.
-                <div className="detail ask" ref={(node) => node?.scrollIntoView({ block: 'nearest' })}>
-                  <label className="when-watched">
-                    When did u watch?
-                    <input type="date" max={localDate(new Date())} value={date} onChange={(event) => setDate(event.target.value)} />
-                  </label>
-                  <button
-                    className="watched"
-                    disabled={busy || date < '1950-01-01'}
-                    onClick={() => mark(e.number, new Date(`${date}T12:00:00`).toISOString())}
-                  >
-                    Save
-                  </button>
-                  <button className="outline" disabled={busy} onClick={() => mark(e.number, null)}>
-                    Not sure
-                  </button>
+                <div className="detail ask" ref={(node) => node?.scrollIntoView?.({ block: 'nearest' })}>
+                  <p className="hint">When did u watch?</p>
+                  <DateChoice min={latestAir(e.number)} onPick={(watchedAt) => mark(e.number, watchedAt)} />
                 </div>
               )}
             </li>
@@ -250,9 +255,15 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
           mine={review(true, 0)}
           theirs={review(false, 0)}
           partnerName={partnerName}
-          busy={busy}
-          onSave={(rating, body) => save(() => store.review(show.id, 0, rating, body))}
+          busy={false}
+          onSave={(rating, body) => rate(0, rating, body)}
         />
+      )}
+      {(finished || dropped) && series && !rateSeason && review(false) && (
+        <p className="their-season">
+          {partnerName} · Season {season.number} <span>{stars(review(false)!.rating)}</span>
+          {review(false)!.body && <small>{review(false)!.body}</small>}
+        </p>
       )}
       {(finished || dropped) && series && !rateSeason && (
         <button className="drop" onClick={() => setRateSeason(true)}>
@@ -265,12 +276,12 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
           mine={review(true)}
           theirs={review(false)}
           partnerName={partnerName}
-          busy={busy}
-          onSave={(rating, body) => save(() => store.review(show.id, season.number, rating, body))}
+          busy={false}
+          onSave={(rating, body) => rate(season.number, rating, body)}
         />
       )}
       {listed && !dropped && !completed && (
-        <button className="drop" disabled={busy} onClick={() => save(() => store.setDropped(show.id, true))}>
+        <button className="drop" onClick={() => stop(true)}>
           Stop watching this show
         </button>
       )}
@@ -279,7 +290,7 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
       {removing ? (
         <div className="remove">
           <p>Delete everything u logged for {show.name}? This can’t be undone.</p>
-          <button disabled={busy} onClick={onRemove}>
+          <button onClick={onRemove}>
             Delete
           </button>
           <button onClick={() => setRemoving(false)}>Keep</button>

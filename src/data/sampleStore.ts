@@ -17,6 +17,14 @@ const shows: Show[] = [
   { id: 2, name: 'The Night Archive', seasons: [season(1, 6), season(2, 6, 3)] },
   { id: 3, name: 'Paper Kingdom', seasons: [season(1, 10)] },
 ]
+const extra: Show[] = [
+  { id: 6, name: 'Salt Road', seasons: [season(1, 6)] },
+  { id: 7, name: 'Winter Ferry', seasons: [season(1, 8)] },
+]
+const run = (showId: number, s: number, from: number, to: number, days: number): Watch[] =>
+  Array.from({ length: to - from + 1 }, (_, i) => ({
+    showId, season: s, episode: from + i, watchedAt: daysAgo(days + (to - from - i) * 0.001),
+  }))
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
 const upTo = (showId: number, s: number, e: number, days: number): Watch[] =>
@@ -42,16 +50,30 @@ const catalog: Show[] = [
 export function sampleStore(): Store {
   const library: Library = {
     reactions: [
-      { showId: 1, season: 2, episode: 2, emoji: '😱', mine: false },
-      { showId: 1, season: 2, episode: 5, emoji: '😢', mine: false },
+      { showId: 1, season: 2, episode: 4, emoji: '😱', mine: false },
+      { showId: 2, season: 2, episode: 3, emoji: '😢', mine: false },
+      { showId: 6, season: 1, episode: 6, emoji: '😍', mine: false },
+      { showId: 1, season: 2, episode: 4, emoji: '😂', mine: true },
     ],
-    reviews: [],
+    reviews: [
+      { showId: 1, season: 1, rating: 4, body: '', mine: true },
+      { showId: 1, season: 1, rating: 4.5, body: '', mine: false },
+      { showId: 6, season: 0, rating: 5, body: '', mine: false },
+    ],
     locked: [],
     dropped: [],
     shows: [...shows],
-    mine: [...upTo(1, 2, 4, 21), ...upTo(2, 2, 2, 2), ...upTo(3, 1, 9, 6)],
-    partner: [...upTo(1, 2, 2, 25), ...upTo(2, 2, 3, 1), ...upTo(3, 1, 5, 9)],
+    partnerShows: [...extra],
+    partnerWatchlist: [{ id: 5, name: 'Second Tide', seasons: [] }],
+    favorites: [1, 2],
+    partnerFavorites: [6, 1, 7, 2],
+    mine: [...upTo(1, 2, 3, 40), ...run(1, 2, 4, 4, 1), ...upTo(2, 2, 2, 2), ...run(3, 1, 7, 9, 5)],
+    partner: [
+      ...upTo(1, 2, 1, 40), ...run(1, 2, 2, 4, 3), ...run(2, 2, 1, 3, 1), ...upTo(2, 1, 6, 45),
+      ...run(6, 1, 1, 6, 0), ...run(7, 1, 1, 8, 12), ...run(3, 1, 1, 5, 9),
+    ],
   }
+  const myName = 'me', partnerName = 'Alex'
   return {
     async load() {
       // The same lock the database applies: theirs stay hidden until you have watched that episode.
@@ -60,6 +82,8 @@ export function sampleStore(): Store {
         !library.mine.some((w) => w.showId === r.showId && w.season === r.season && w.episode === r.episode)
       return {
         ...library,
+        myName,
+        partnerName,
         mine: [...library.mine],
         reactions: library.reactions.filter((r) => !unseen(r)),
         locked: library.reactions.filter(unseen).map(({ showId, season, episode }) => ({ showId, season, episode })),
@@ -146,12 +170,12 @@ export function sampleStore(): Store {
     },
     async search(query) {
       const q = query.trim().toLowerCase()
-      return [...shows, ...catalog]
+      return [...shows, ...extra, ...catalog]
         .filter((s) => s.name.toLowerCase().includes(q))
         .map((s) => ({ id: s.id, name: s.name, year: null }))
     },
     async details(showId) {
-      return [...shows, ...catalog].find((s) => s.id === showId)!
+      return [...shows, ...extra, ...catalog].find((s) => s.id === showId)!
     },
     async refresh() {
       return false
