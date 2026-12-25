@@ -4,10 +4,10 @@ import type { Library } from '../data/types'
 import { Poster } from './Poster'
 import { stars } from './stars'
 
-type Props = { library: Library; onProfile: () => void }
+type Props = { library: Library; onProfile: () => void; onShow: (showId: number, season: number) => void }
 
 /** What the other person watched. Their reactions show only for episodes you have seen. */
-export function Activity({ library, onProfile }: Props) {
+export function Activity({ library, onProfile, onShow }: Props) {
   const name = library.partnerName ?? 'Partner'
   const lines = rows(library.partner)
   const shows = [...library.shows, ...(library.partnerShows ?? [])]
@@ -40,11 +40,15 @@ export function Activity({ library, onProfile }: Props) {
           const given = rating(row)
           return (
             <li key={`${row.day.getTime()}/${row.showId}/${row.season}`}>
-              <button onClick={onProfile}>
+              {/* The whole line opens the show; only the name leads to their profile. */}
+              <button className="to-show" aria-label={`Open ${show.name}`} onClick={() => onShow(show.id, row.season)} />
                 <Poster show={show} season={show.seasons.find((s) => s.number === row.season) ?? show.seasons[0]} />
                 <span className="what">
                   <span>
-                    {name} watched <strong>{show.name}</strong>
+                    <button className="who" onClick={onProfile}>
+                      {name}
+                    </button>{' '}
+                    watched <strong>{show.name}</strong>
                   </span>
                   <small>
                     {row.label} {given ? <span className="stars-given">{stars(given)}</span> : null} {emojis.join('')}
@@ -52,7 +56,6 @@ export function Activity({ library, onProfile }: Props) {
                   </small>
                 </span>
                 <span className="when">{timeAgo(row.entries[0].watchedAt, new Date())}</span>
-              </button>
             </li>
           )
         })}

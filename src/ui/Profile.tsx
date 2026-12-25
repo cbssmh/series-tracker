@@ -35,10 +35,10 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onAdd, 
     .filter((s): s is Show => !!s)
   const poster = (show: Show) => <Poster show={show} season={currentSeason(show, watches, utcDate(new Date()))} />
   const onList = (id: number) => library.shows.some((s) => s.id === id)
-  // Mine open the show. Theirs only offer to add a show I do not have.
+  // A show on my list opens; one that is only theirs can be added.
   const open = (id: number, season?: number) => {
-    if (!theirs) onOpen?.(id, season)
-    else if (!onList(id)) onAdd?.(id)
+    if (onList(id)) onOpen?.(id, season)
+    else onAdd?.(id)
   }
 
   const rated = library.reviews.filter((r) => r.mine !== theirs)

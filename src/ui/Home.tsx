@@ -102,14 +102,14 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
 
   if (!library) {
     return (
-      <>
+      <main>
         <p className="empty">{error || 'Loading…'}</p>
         {error && onSignOut && (
           <button className="signout" onClick={onSignOut}>
             Sign out
           </button>
         )}
-      </>
+      </main>
     )
   }
   const current: Tab | undefined = searching ? 'add' : activity ? 'activity' : my ? 'profile' : settings ? undefined : 'home'
@@ -240,11 +240,18 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
           view={view}
           onView={show}
           onAdd={(id) => go(true, id)}
+          onOpen={(id, season) => setViewing({ id, season })}
           onBack={() => setTheirs(false)}
         />
       ) : (
         <Activity
           library={library}
+          onShow={(id, season) => {
+            window.scrollTo(0, 0)
+            // A show that is not on my list opens where it can be added.
+            if (library.shows.some((s) => s.id === id)) setViewing({ id, season })
+            else go(true, id)
+          }}
           onProfile={() => {
             setTheirs(true)
             show('summary')
