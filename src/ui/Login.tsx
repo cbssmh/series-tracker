@@ -1,6 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useState, type FormEvent } from 'react'
 
+/** An iPhone browser tab. The Home Screen app keeps its own sign-in, so install comes first. */
+function needsInstall() {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
+  const installed = 'standalone' in navigator && navigator.standalone === true
+  return ios && !installed
+}
+
 export function Login({ db }: { db: SupabaseClient }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -24,6 +31,11 @@ export function Login({ db }: { db: SupabaseClient }) {
       <input name="password" type="password" placeholder="Password" aria-label="Password" autoComplete="current-password" required />
       <button className="watched" disabled={busy}>Sign in</button>
       {error && <p role="alert">{error}</p>}
+      {needsInstall() && (
+        <p className="install">
+          Add it to your Home Screen first: <b>Share</b> → <b>Add to Home Screen</b>, then sign in from the icon.
+        </p>
+      )}
     </form>
   )
 }

@@ -120,3 +120,5 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .settings > button:disabled { opacity: 0.4; }
 .settings small { color: #93a1ad; }
 .settings p button { background: none; color: #00c46a; min-height: 44px; }
+.install { color: #93a1ad; font-size: 13px; text-align: center; line-height: 1.5; }
+.install b { color: #fff; font-weight: 600; }
