@@ -146,7 +146,17 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .feed li, .journal li { border-bottom: 1px solid #2c343c; }
 .feed button { display: flex; gap: 12px; justify-content: space-between; width: 100%; background: none; padding: 14px 0; text-align: left; font-size: 15px; line-height: 1.4; }
 .feed small { flex: 0 0 auto; color: #6b7782; }
-.journal h3 { margin: 16px 0 4px; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: #93a1ad; }
+/* Diary by month: a summary line that opens into its days */
+.months { list-style: none; padding: 0; margin: 0; }
+.months > li { border-bottom: 1px solid #2c343c; }
+.month { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 76px; background: none; padding: 8px 0; text-align: left; }
+.month > span:first-child { display: flex; flex-direction: column; gap: 4px; }
+.strip { display: flex; align-items: center; gap: 4px; }
+.strip .poster { width: 38px; margin: 0; box-shadow: none; }
+.strip .drawn { padding: 0; }
+.strip .drawn * { display: none; }
+.journal { padding-left: 8px !important; }
+.journal li:last-child { border-bottom: 0; }
 .journal button { display: flex; align-items: center; gap: 12px; width: 100%; background: none; padding: 10px 0; text-align: left; }
 .journal .date { flex: 0 0 44px; height: 48px; display: grid; place-items: center; border: 1px solid #2c343c; border-radius: 6px; font-size: 20px; color: #93a1ad; }
 .journal .poster { flex: 0 0 38px; width: 38px; margin: 0; box-shadow: none; }

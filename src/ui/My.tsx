@@ -15,7 +15,8 @@ const month = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: 
 
 export function My({ library, onOpen, onFavorites }: Props) {
   const [editing, setEditing] = useState(false)
-  const [all, setAll] = useState(false)
+  // Which month is open: the newest until one is tapped, null when all are closed.
+  const [picked, setPicked] = useState<string | null>()
   const byId = (id: number) => library.shows.find((s) => s.id === id)
   const favorites = (library.favorites ?? []).map(byId).filter((s): s is Show => !!s)
   const poster = (show: Show) => (
@@ -36,7 +37,13 @@ export function My({ library, onOpen, onFavorites }: Props) {
       })),
   ]
   const lines = rows(library.mine).filter((r) => byId(r.showId))
-  const shown = all ? lines : lines.slice(0, 5)
+  const months: { name: string; lines: Row[] }[] = []
+  for (const row of lines) {
+    const name = month(row.day)
+    if (months.at(-1)?.name === name) months.at(-1)!.lines.push(row)
+    else months.push({ name, lines: [row] })
+  }
+  const open = picked === undefined ? months[0]?.name : picked
 
   function toggle(id: number) {
     const ids = favorites.map((s) => s.id)
@@ -44,14 +51,13 @@ export function My({ library, onOpen, onFavorites }: Props) {
     else if (ids.length < 4) onFavorites([...ids, id])
   }
 
-  const line = (row: Row, i: number) => {
+  const line = (row: Row) => {
     const show = byId(row.showId)!
     const emojis = library.reactions
       .filter((r) => r.mine && r.showId === row.showId && r.season === row.season && row.entries.some((e) => e.episode === r.episode))
       .map((r) => r.emoji)
     return (
       <li key={`${row.day.getTime()}/${row.showId}/${row.season}`}>
-        {(i === 0 || month(shown[i - 1].day) !== month(row.day)) && <h3>{month(row.day)}</h3>}
         <button onClick={() => onOpen(row.showId, row.season)}>
           <span className="date">{row.day.getDate()}</span>
           {poster(show)}
@@ -128,12 +134,31 @@ export function My({ library, onOpen, onFavorites }: Props) {
         <h1>Diary</h1>
       </header>
       {!lines.length && <p className="none">Episodes you check off show up here.</p>}
-      <ul className="journal">{shown.map(line)}</ul>
-      {lines.length > 5 && (
-        <button className="drop" onClick={() => setAll(!all)}>
-          {all ? 'Show less' : 'Show all'}
-        </button>
-      )}
+      <ul className="months">
+        {months.map(({ name, lines }) => {
+          const shows = [...new Set(lines.map((r) => r.showId))].map((id) => byId(id)!)
+          const count = lines.reduce((n, r) => n + r.entries.length, 0)
+          return (
+            <li key={name}>
+              <button className="month" aria-expanded={open === name} onClick={() => setPicked(open === name ? null : name)}>
+                <span>
+                  <strong>{name}</strong>
+                  <small>
+                    {count} {count === 1 ? 'episode' : 'episodes'}
+                  </small>
+                </span>
+                <span className="strip">
+                  {shows.slice(0, 5).map((s) => (
+                    <span key={s.id}>{poster(s)}</span>
+                  ))}
+                  {shows.length > 5 && <small>+{shows.length - 5}</small>}
+                </span>
+              </button>
+              {open === name && <ul className="journal">{lines.map(line)}</ul>}
+            </li>
+          )
+        })}
+      </ul>
     </main>
   )
 }
