@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { utcDate, homeOrder, nextEpisode, upcomingDate } from '../data/progress'
+import { currentSeason, utcDate, homeOrder, nextEpisode, upcomingDate } from '../data/progress'
 import { checked, reacted, unchecked } from '../data/optimistic'
 import type { Emoji, Library, Position, Show, Store } from '../data/types'
 import { Search } from './Search'
 import { Profile, type View } from './Profile'
+import { Record } from './Record'
+import { Rate } from './Rate'
+import type { Row } from '../data/rows'
 import { Activity } from './Activity'
 import { Tabs, type Tab } from './Tabs'
 import { Settings } from './Settings'
@@ -21,6 +24,10 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   const [activity, setActivity] = useState(false)
   // The other person's profile, opened from Activity.
   const [theirs, setTheirs] = useState(false)
+  // One line of their activity, opened up.
+  const [record, setRecord] = useState<Row>()
+  // A show whose last episode was just checked, waiting for its rating.
+  const [rate, setRate] = useState<number>()
   const [view, setView] = useState<View>('summary')
   // The newest of their watches already looked at on this phone.
   const [seenAt, setSeenAt] = useState(() => {
@@ -39,6 +46,8 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
     setMy(false)
     setActivity(false)
     setTheirs(false)
+    setRecord(undefined)
+    setRate(undefined)
     setView('summary')
     setSettings(false)
     setViewing(undefined)
@@ -104,6 +113,19 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
     return (
       <main>
         <p className="empty">{error || 'Loading…'}</p>
+        {error && (
+          <button
+            className="drop"
+            onClick={() => {
+              setError('')
+              reload()
+                .then(refresh)
+                .catch(() => setError('Could not load your shows.'))
+            }}
+          >
+            Try again
+          </button>
+        )}
         {error && onSignOut && (
           <button className="signout" onClick={onSignOut}>
             Sign out
@@ -140,9 +162,18 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
         key={openId ?? 'search'}
         store={store}
         openId={openId}
-        onAdded={async () => {
+        listed={library.shows.map((s) => s.id)}
+        wanted={(library.watchlist ?? []).map((s) => s.id)}
+        onAdded={async (show, allSeen) => {
           await reload()
           go(false)
+          if (allSeen) setRate(show.id)
+        }}
+        onSaved={async () => {
+          await reload()
+          go(false)
+          setMy(true)
+          setView('watchlist')
         }}
       />,
     )
@@ -178,6 +209,20 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   }
 
   const today = utcDate(new Date())
+  const finishedShow = library.shows.find((s) => s.id === rate)
+  if (finishedShow) {
+    return withTabs(
+      <Rate
+        show={finishedShow}
+        partnerName={library.partnerName ?? 'Partner'}
+        onLater={() => setRate(undefined)}
+        onSave={(rating, body) => {
+          setRate(undefined)
+          save(() => store.review(finishedShow.id, 0, rating, body))
+        }}
+      />,
+    )
+  }
   const viewed = library.shows.find((s) => s.id === viewing?.id)
   if (viewed) {
     return withTabs(
@@ -191,6 +236,10 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
           store={store}
           startSeason={viewing?.season}
           save={save}
+          onAllSeen={() => {
+            window.scrollTo(0, 0)
+            setRate(viewed.id)
+          }}
           onRemove={() =>
             save(async () => {
               await store.remove(viewed.id)
@@ -225,6 +274,7 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
         view={view}
         onView={show}
         onOpen={(id, season) => setViewing({ id, season })}
+        onAdd={(id) => go(true, id)}
         onSettings={() => setSettings(true)}
         onFavorites={(ids) => save(() => store.setFavorites(ids), (now) => ({ ...now, favorites: ids }))}
       />,
@@ -232,6 +282,28 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   }
 
   if (activity) {
+    const recorded = [...library.shows, ...(library.partnerShows ?? [])].find((s) => s.id === record?.showId)
+    if (record && recorded && !theirs) {
+      return withTabs(
+        <Record
+          row={record}
+          show={recorded}
+          library={library}
+          onBack={() => setRecord(undefined)}
+          onProfile={() => {
+            setRecord(undefined)
+            setTheirs(true)
+            show('summary')
+          }}
+          onShow={() => {
+            window.scrollTo(0, 0)
+            // A show that is not on my list opens where it can be added.
+            if (library.shows.some((s) => s.id === recorded.id)) setViewing({ id: recorded.id, season: record.season })
+            else go(true, recorded.id)
+          }}
+        />,
+      )
+    }
     return withTabs(
       theirs ? (
         <Profile
@@ -246,11 +318,9 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
       ) : (
         <Activity
           library={library}
-          onShow={(id, season) => {
+          onRecord={(row) => {
             window.scrollTo(0, 0)
-            // A show that is not on my list opens where it can be added.
-            if (library.shows.some((s) => s.id === id)) setViewing({ id, season })
-            else go(true, id)
+            setRecord(row)
           }}
           onProfile={() => {
             setTheirs(true)
@@ -273,7 +343,7 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   const caughtUp = library.shows.filter((s) => !library.dropped.includes(s.id) && !stays(s))
   const due = (s: Show) => {
     const date = upcomingDate(s, library.mine, today)
-    return date ? ` · ${new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''
+    return date ? `${new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''
   }
   return withTabs(
     <main>
@@ -336,15 +406,19 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
         ))}
       </div>
       {caughtUp.length > 0 && (
-        <p className="stopped">
-          Caught up:{' '}
-          {caughtUp.map((s) => (
-            <button key={s.id} onClick={() => setViewing({ id: s.id })}>
-              {s.name}
-              {due(s)}
-            </button>
-          ))}
-        </p>
+        <section className="caught">
+          <h3>Caught up</h3>
+          <ul className="four done">
+            {caughtUp.map((s) => (
+              <li key={s.id}>
+                <button aria-label={s.name} onClick={() => setViewing({ id: s.id })}>
+                  <Poster show={s} season={currentSeason(s, library.mine, today)} />
+                  <small>{due(s)}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {library.dropped.length > 0 && (
         <p className="stopped">

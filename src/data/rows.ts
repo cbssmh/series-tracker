@@ -1,6 +1,6 @@
 // Diary and activity lines: episodes of one show watched on one day share a line.
 import { diary, type Entry } from './progress'
-import type { Watch } from './types'
+import type { Review, Show, Watch } from './types'
 
 export type Row = { day: Date; showId: number; season: number; label: string; entries: Entry[] }
 
@@ -33,4 +33,19 @@ export function rows(watches: Watch[]): Row[] {
       entries: group,
     }))
   })
+}
+
+/** The other person's ratings that belong on a line: the season it finished, and on the newest line the series. */
+export function theirRatings(row: Row, lines: Row[], shows: Show[], reviews: Review[]): Review[] {
+  const of = (season: number) => reviews.find((r) => !r.mine && r.showId === row.showId && r.season === season)
+  const newest = lines.find((l) => l.showId === row.showId) === row
+  return [newest ? of(0) : undefined, ...finales(row, shows).map(of)].filter((r): r is Review => !!r)
+}
+
+/** Seasons whose last episode is on this line. */
+export function finales(row: Row, shows: Show[]): number[] {
+  const show = shows.find((s) => s.id === row.showId)
+  return (show?.seasons ?? [])
+    .filter((s) => row.entries.some((e) => e.season === s.number && e.episode === s.episodes.at(-1)?.number))
+    .map((s) => s.number)
 }

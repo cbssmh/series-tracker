@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(37);
+select plan(40);
 
 -- a, b: the two members. c: signed in but not on the list.
 insert into auth.users (id) values
@@ -96,6 +96,14 @@ insert into public.watches (tmdb_id, season, episode) values (1,1,2);
 select is((select count(*) from public.series_reviews)::int, 1, 'series rating unlocks after finishing');
 select pg_temp.login('c');
 select is((select count(*) from public.series_reviews)::int + (select count(*) from public.favorites)::int, 0, 'outsider sees neither');
+
+-- changing a date, and saving a show for later
+select pg_temp.login('b');
+select lives_ok($$ update public.watches set watched_at = '2026-01-02T12:00:00Z' where tmdb_id = 1 and episode = 1 $$, 'member changes a watch date');
+select lives_ok($$ insert into public.show_status (tmdb_id, status) values (1,'want') on conflict (user_id, tmdb_id) do update set status = excluded.status $$, 'member saves a show for later');
+select pg_temp.login('a');
+update public.watches set watched_at = null where user_id <> (select auth.uid());
+select is((select count(*) from public.watches where watched_at = '2026-01-02T12:00:00Z')::int, 1, 'the other person cannot change that date');
 
 select * from finish();
 rollback;

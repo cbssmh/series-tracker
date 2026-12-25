@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { airedEpisodes, currentSeason } from '../data/progress'
-import { checked, reacted, unchecked } from '../data/optimistic'
+import { checked, dated, reacted, unchecked } from '../data/optimistic'
 import type { Library, Position, Show, Store } from '../data/types'
 import { EmojiRow } from './EmojiRow'
 import { SeasonReview } from './SeasonReview'
 import { stars } from './stars'
+
+const localDate = (d: Date) => d.toLocaleDateString('en-CA') // YYYY-MM-DD on this phone's clock
 
 type Props = {
   show: Show
@@ -16,9 +18,11 @@ type Props = {
   save: (work: () => Promise<void>, change?: (now: Library) => Library) => void
   onBack: () => void
   onRemove: () => void
+  /** The last aired episode was just checked. */
+  onAllSeen: () => void
 }
 
-export function ShowScreen({ show, library, today, busy, store, startSeason, save, onBack, onRemove }: Props) {
+export function ShowScreen({ show, library, today, busy, store, startSeason, save, onBack, onRemove, onAllSeen }: Props) {
   const [removing, setRemoving] = useState(false)
   const [number, setNumber] = useState(() => startSeason ?? currentSeason(show, library.mine, today).number)
   const [open, setOpen] = useState<number>()
@@ -40,6 +44,11 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
   // Next to the series rating, the season one stays folded until asked for.
   const [rateSeason, setRateSeason] = useState(false)
 
+  const dateOf = (episode: number) => {
+    const at = library.mine.find((x) => same(x, episode))?.watchedAt
+    return at ? localDate(new Date(at)) : ''
+  }
+
   function upTo(episode: number) {
     const all = airedEpisodes(show, today)
     const end = all.findIndex((e) => e.season === season.number && e.episode === episode)
@@ -50,6 +59,7 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
       () => store.checkMany(show.id, missing),
       (now) => checked(now, show.id, missing, new Date().toISOString()),
     )
+    if (end === all.length - 1 && !review(true, 0)) onAllSeen()
   }
 
   return (
@@ -109,6 +119,23 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
               </button>
               {open === e.number && watched && (
                 <div className="detail">
+                  <label className="when-watched">
+                    Watched on
+                    <input
+                      type="date"
+                      max={localDate(new Date())}
+                      value={dateOf(e.number)}
+                      onChange={(event) => {
+                        const value = event.target.value
+                        // Half-typed years are not dates yet.
+                        if (value && value < '1950-01-01') return
+                        const at = { season: season.number, episode: e.number }
+                        // Noon, so the day stays the same in either time zone.
+                        const watchedAt = value ? new Date(`${value}T12:00:00`).toISOString() : null
+                        save(() => store.setDate(show.id, at, watchedAt), (now) => dated(now, show.id, at, watchedAt))
+                      }}
+                    />
+                  </label>
                   <EmojiRow
                     label={`Your reaction to E${e.number}`}
                     chosen={mine?.emoji}

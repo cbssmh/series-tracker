@@ -140,7 +140,7 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .feed, .journal { list-style: none; padding: 0; margin: 0; }
 .feed li, .journal li { border-bottom: 1px solid #2c343c; }
 .feed li { position: relative; display: flex; gap: 12px; align-items: center; padding: 12px 0; font-size: 15px; line-height: 1.4; }
-.feed .to-show { position: absolute; inset: 0; z-index: 1; width: 100%; background: none; }
+.feed .to-record { position: absolute; inset: 0; z-index: 1; width: 100%; background: none; }
 .feed .who { position: relative; z-index: 2; background: none; padding: 10px 4px; margin: -10px -4px; color: #00c46a; font-weight: 700; }
 .feed .poster { flex: 0 0 44px; width: 44px; margin: 0; box-shadow: none; }
 .feed .drawn { padding: 0; }
@@ -177,3 +177,15 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .by + .marks { margin-left: 0; }
 .tabs button { position: relative; }
 .tabs .dot { position: absolute; top: 12px; left: calc(50% + 7px); width: 9px; height: 9px; border-radius: 50%; background: #ff9f43; border: 1.5px solid #1d242b; }
+.record { text-align: center; }
+.record img.poster { display: block; }
+.record .poster { width: calc(24dvh * 2 / 3); margin: 0 auto 8px; }
+.theirs { text-align: center; margin: 12px 0; }
+.given small { color: #93a1ad; font-size: 13px; }
+.episodes li.row { min-height: 48px; }
+.who-title { background: none; min-height: 44px; padding: 0; color: #00c46a; font-weight: 700; }
+.when-watched { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-size: 14px; color: #93a1ad; }
+.when-watched input { font: inherit; font-size: 16px; min-height: 40px; padding: 0 10px; border-radius: 6px; border: 1px solid #3a454f; background: #1d242b; color: inherit; }
+.caught { max-width: 480px; margin: 24px auto 0; padding: 0 24px; }
+.caught h3 { font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: #93a1ad; }
+.caught .four { margin: 0; }

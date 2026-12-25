@@ -117,6 +117,20 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       const toWatch = (w: WatchRow): Watch => ({
         showId: w.tmdb_id, season: w.season, episode: w.episode, watchedAt: w.watched_at,
       })
+      const wanted = await all<{ tmdb_id: number }>((a, b) =>
+        db.from('show_status').select('tmdb_id').eq('user_id', userId).eq('status', 'want')
+          .order('updated_at', { ascending: false }).order('tmdb_id').range(a, b),
+      )
+      const wantedRows = wanted.length
+        ? await all<ShowRow>((a, b) =>
+            db.from('shows').select('*').in('tmdb_id', wanted.map((w) => w.tmdb_id)).order('tmdb_id').range(a, b),
+          )
+        : []
+      const watchlist: Show[] = wanted.flatMap((w) =>
+        wantedRows
+          .filter((s) => s.tmdb_id === w.tmdb_id)
+          .map((s) => ({ id: s.tmdb_id, name: s.name, posterUrl: poster(s.poster_path), seasons: [] })),
+      )
       // These two tables are missing until their SQL has been run.
       const favoritesOf = (id: string) =>
         all<{ show_ids: number[] }>((a, b) => db.from('favorites').select('show_ids').eq('user_id', id).range(a, b))
@@ -127,7 +141,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       ])
       const none = {
         shows: [], partnerShows: [], mine: [], partner: [], reactions: [], reviews: [], locked: [],
-        dropped, favorites, partnerFavorites,
+        dropped, favorites, partnerFavorites, watchlist,
       }
       if (!every.length) return { ...none, ...names }
 
@@ -191,6 +205,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         })),
         favorites,
         partnerFavorites,
+        watchlist,
         // Season 0 stands for the whole series (specials are never loaded).
         reviews: [...reviews, ...series.map((r) => ({ ...r, season: 0 }))].map((r) => ({
           showId: r.tmdb_id, season: r.season, rating: Number(r.rating ?? 0), body: r.body ?? '',
@@ -335,6 +350,27 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       await write('show_status',
         [{ user_id: userId, tmdb_id: show.id, status: 'watching', updated_at: cached_at }],
         'user_id,tmdb_id')
+    },
+
+    async setDate(showId, at, watchedAt) {
+      const { error } = await db.from('watches').update({ watched_at: watchedAt })
+        .match({ user_id: userId, tmdb_id: showId, season: at.season, episode: at.episode })
+      if (error) throw error
+    },
+
+    async want(show) {
+      const cached_at = new Date().toISOString()
+      await saveShow(show, cached_at)
+      await saveEpisodes(show, cached_at)
+      await write('show_status',
+        [{ user_id: userId, tmdb_id: show.id, status: 'want', updated_at: cached_at }],
+        'user_id,tmdb_id')
+    },
+
+    async unwant(showId) {
+      const { error } = await db.from('show_status').delete()
+        .match({ user_id: userId, tmdb_id: showId, status: 'want' })
+      if (error) throw error
     },
 
     async uncheck(showId: number, at: Position) {

@@ -93,6 +93,17 @@ export function sampleStore(): Store {
         { showId, season, rating, body, mine: true },
       ]
     },
+    async setDate(showId, at, watchedAt) {
+      library.mine = library.mine.map((w) =>
+        w.showId === showId && w.season === at.season && w.episode === at.episode ? { ...w, watchedAt } : w,
+      )
+    },
+    async want(show) {
+      library.watchlist = [{ ...show, seasons: [] }, ...(library.watchlist ?? []).filter((s) => s.id !== show.id)]
+    },
+    async unwant(showId) {
+      library.watchlist = library.watchlist?.filter((s) => s.id !== showId)
+    },
     async setFavorites(showIds) {
       library.favorites = showIds
     },
@@ -146,6 +157,7 @@ export function sampleStore(): Store {
       return false
     },
     async add(show, seen) {
+      library.watchlist = library.watchlist?.filter((s) => s.id !== show.id)
       library.dropped = library.dropped.filter((id) => id !== show.id)
       library.shows = [show, ...library.shows.filter((s) => s.id !== show.id)]
       for (const at of seen) {

@@ -35,6 +35,8 @@ export type Library = {
   /** Of the other person's shows, the ones they stopped watching. */
   partnerDropped?: number[]
   partnerFavorites?: number[]
+  /** Saved for later. Titles and posters only, so `seasons` is empty. */
+  watchlist?: Show[]
 }
 
 /** The only door to user data. A Supabase version will replace the sample one. */
@@ -52,6 +54,11 @@ export interface Store {
   /** Everything this account can see, read fresh from the database. */
   export(): Promise<Backup>
   setFavorites(showIds: number[]): Promise<void>
+  /** When an episode was watched; null if not known. */
+  setDate(showId: number, at: Position, watchedAt: string | null): Promise<void>
+  /** Puts a show that is not on the watching list aside for later. */
+  want(show: Show): Promise<void>
+  unwant(showId: number): Promise<void>
   search(query: string): Promise<Found[]>
   details(showId: number): Promise<Show>
   /** Re-reads outdated show data so new episodes appear. True if anything was saved. */

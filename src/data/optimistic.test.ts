@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checked, reacted, unchecked } from './optimistic'
+import { checked, reacted, unchecked, dated } from './optimistic'
 import type { Library } from './types'
 
 const empty: Library = { shows: [], mine: [], partner: [], reactions: [], reviews: [], locked: [], dropped: [] }
@@ -21,5 +21,18 @@ describe('optimistic changes', () => {
     const next = reacted(reacted({ ...empty, reactions: [theirs] }, 1, e1, '😍'), 1, e1, '😢')
     expect(next.reactions.map((r) => r.emoji)).toEqual(['😂', '😢'])
     expect(reacted(next, 1, e1, null).reactions).toEqual([theirs])
+  })
+})
+
+describe('dated', () => {
+  it('changes only the date of my episode', () => {
+    const library = {
+      mine: [
+        { showId: 1, season: 1, episode: 1, watchedAt: null },
+        { showId: 1, season: 1, episode: 2, watchedAt: null },
+      ],
+    } as unknown as Library
+    const next = dated(library, 1, { season: 1, episode: 2 }, '2026-12-01T12:00:00.000Z')
+    expect(next.mine.map((w) => w.watchedAt)).toEqual([null, '2026-12-01T12:00:00.000Z'])
   })
 })

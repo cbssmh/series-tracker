@@ -16,6 +16,10 @@ export function unchecked(library: Library, showId: number, at: Position): Libra
   return { ...library, mine: library.mine.filter((w) => !is(w, showId, at)) }
 }
 
+export function dated(library: Library, showId: number, at: Position, watchedAt: string | null): Library {
+  return { ...library, mine: library.mine.map((w) => (is(w, showId, at) ? { ...w, watchedAt } : w)) }
+}
+
 export function reacted(library: Library, showId: number, at: Position, emoji: Emoji | null): Library {
   const others = library.reactions.filter((r) => !(r.mine && is(r, showId, at)))
   const mine = emoji ? [{ showId, season: at.season, episode: at.episode, emoji, mine: true }] : []

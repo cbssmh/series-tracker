@@ -3,9 +3,18 @@ import { airedEpisodes, utcDate } from '../data/progress'
 import type { Found, Position, Show, Store } from '../data/types'
 import { Poster } from './Poster'
 
-type Props = { store: Store; openId?: number; onAdded: () => Promise<void> }
+type Props = {
+  store: Store
+  openId?: number
+  /** Shows already being watched, and the ones saved for later. */
+  listed: number[]
+  wanted: number[]
+  onAdded: (show: Show, allSeen: boolean) => Promise<void>
+  /** After a show was saved for later or taken out again. */
+  onSaved: () => Promise<void>
+}
 
-export function Search({ store, openId, onAdded }: Props) {
+export function Search({ store, openId, listed, wanted, onAdded, onSaved }: Props) {
   const [results, setResults] = useState<Found[] | null>(null)
   const [show, setShow] = useState<Show | null>(null)
   const [busy, setBusy] = useState(false)
@@ -36,7 +45,7 @@ export function Search({ store, openId, onAdded }: Props) {
   return (
     <main className="screen">
       <header>
-        <h1>{show ? 'Where are you?' : 'Add a show'}</h1>
+        <h1>{show ? 'How far are you?' : 'Add a show'}</h1>
         {show && (
           <button className="back" onClick={() => setShow(null)}>
             ‹ Results
@@ -51,7 +60,15 @@ export function Search({ store, openId, onAdded }: Props) {
           onConfirm={(seen) =>
             run(async () => {
               await store.add(show, seen)
-              await onAdded()
+              const aired = airedEpisodes(show, utcDate(new Date())).length
+              await onAdded(show, aired > 0 && seen.length === aired)
+            }, 'Could not save. Try again.')
+          }
+          later={listed.includes(show.id) ? undefined : wanted.includes(show.id) ? 'Remove from watchlist' : 'Watch later'}
+          onLater={() =>
+            run(async () => {
+              await (wanted.includes(show.id) ? store.unwant(show.id) : store.want(show))
+              await onSaved()
             }, 'Could not save. Try again.')
           }
         />
@@ -87,14 +104,33 @@ export function Search({ store, openId, onAdded }: Props) {
   )
 }
 
-function Picker({ show, busy, onConfirm }: { show: Show; busy: boolean; onConfirm: (seen: Position[]) => void }) {
+type PickerProps = {
+  show: Show
+  busy: boolean
+  onConfirm: (seen: Position[]) => void
+  later?: string
+  onLater: () => void
+}
+
+function Picker({ show, busy, onConfirm, later, onLater }: PickerProps) {
   const aired = airedEpisodes(show, utcDate(new Date()))
   const [count, setCount] = useState(0) // how many aired episodes are behind you
   const [viewing, setViewing] = useState(aired[0]?.season)
   const at = count ? aired[count - 1] : null
   const season = show.seasons.find((s) => s.number === viewing) ?? show.seasons[0]
 
-  if (!season) return <p className="empty">No episodes listed yet.</p>
+  if (!season) {
+    return (
+      <div className="picker">
+        <p className="empty">No episodes listed yet.</p>
+        {later && (
+          <button className="drop" disabled={busy} onClick={onLater}>
+            {later}
+          </button>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="picker">
@@ -133,6 +169,11 @@ function Picker({ show, busy, onConfirm }: { show: Show; busy: boolean; onConfir
       <button className="watched" disabled={busy} onClick={() => onConfirm(aired.slice(0, count))}>
         {at ? `I watched up to S${at.season} E${at.episode}` : 'Start from the beginning'}
       </button>
+      {later && !count && (
+        <button className="drop" disabled={busy} onClick={onLater}>
+          {later}
+        </button>
+      )}
     </div>
   )
 }

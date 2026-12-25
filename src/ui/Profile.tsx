@@ -5,7 +5,7 @@ import type { Library, Show } from '../data/types'
 import { Poster } from './Poster'
 import { stars } from './stars'
 
-export type View = 'summary' | 'finished' | 'diary'
+export type View = 'summary' | 'finished' | 'diary' | 'watchlist'
 
 type Props = {
   library: Library
@@ -160,6 +160,29 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onAdd, 
   )
   const whose = theirs ? `${name} · ` : ''
 
+  const watchlist = library.watchlist ?? []
+  const later = (list: Show[]) => (
+    <ul className="four done">
+      {list.map((show) => (
+        <li key={show.id}>
+          <button aria-label={show.name} onClick={() => onAdd?.(show.id)}>
+            <Poster show={show} season={{ number: 1, episodes: [] }} />
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+
+  if (view === 'watchlist') {
+    return (
+      <main className="screen">
+        {top('Watchlist', () => onView('summary'))}
+        {!watchlist.length && <p className="none">Shows saved for later show up here.</p>}
+        {later(watchlist)}
+      </main>
+    )
+  }
+
   if (view === 'finished') {
     return (
       <main className="screen">
@@ -175,7 +198,7 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onAdd, 
       <main className="screen">
         {top(`${whose}Diary`, () => onView('summary'))}
         {!lines.length && <p className="none">Episodes checked off show up here.</p>}
-        {lines.length > 0 && <p className="none">Past episodes added all at once aren’t counted.</p>}
+        {lines.length > 0 && <p className="none">Episodes added all at once have no date. Open one to set it.</p>}
         <ul className="months">
           {months.map((m) => (
             <li key={m.name}>
@@ -242,6 +265,8 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onAdd, 
       )}
       {section('Finished', 'finished')}
       {finished.length ? grid(finished.slice(0, 4)) : <p className="none">Seasons finished show up here.</p>}
+      {/* One line only, so the profile still fits one screen. */}
+      {!theirs && section(watchlist.length ? `Watchlist · ${watchlist.length}` : 'Watchlist', 'watchlist')}
       {section('Diary', 'diary')}
       {months[0] ? (
         <ul className="months">

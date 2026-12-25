@@ -1,26 +1,16 @@
 import { timeAgo } from '../data/progress'
-import { rows, type Row } from '../data/rows'
+import { rows, theirRatings, type Row } from '../data/rows'
 import type { Library } from '../data/types'
 import { Poster } from './Poster'
 import { stars } from './stars'
 
-type Props = { library: Library; onProfile: () => void; onShow: (showId: number, season: number) => void }
+type Props = { library: Library; onProfile: () => void; onRecord: (row: Row) => void }
 
 /** What the other person watched. Their reactions show only for episodes you have seen. */
-export function Activity({ library, onProfile, onShow }: Props) {
+export function Activity({ library, onProfile, onRecord }: Props) {
   const name = library.partnerName ?? 'Partner'
   const lines = rows(library.partner)
   const shows = [...library.shows, ...(library.partnerShows ?? [])]
-  // A series rating goes on the newest line of its show; a season rating on the line that finished it.
-  const rating = (row: Row) => {
-    const of = (season: number) =>
-      library.reviews.find((r) => !r.mine && r.showId === row.showId && r.season === season)?.rating
-    const series = lines.find((l) => l.showId === row.showId) === row ? of(0) : undefined
-    if (series) return series
-    const season = shows.find((s) => s.id === row.showId)?.seasons.find((s) => s.number === row.season)
-    const last = season?.episodes.at(-1)?.number
-    return row.entries.some((e) => e.season === row.season && e.episode === last) ? of(row.season) : undefined
-  }
   return (
     <main className="screen">
       <header>
@@ -37,11 +27,11 @@ export function Activity({ library, onProfile, onShow }: Props) {
           const emojis = library.reactions.filter((r) => !r.mine && here(r)).map((r) => r.emoji)
           const show = shows.find((s) => s.id === row.showId)
           if (!show) return null
-          const given = rating(row)
+          const given = theirRatings(row, lines, shows, library.reviews)[0]?.rating
           return (
             <li key={`${row.day.getTime()}/${row.showId}/${row.season}`}>
-              {/* The whole line opens the show; only the name leads to their profile. */}
-              <button className="to-show" aria-label={`Open ${show.name}`} onClick={() => onShow(show.id, row.season)} />
+              {/* The whole line opens this record; only the name leads to their profile. */}
+              <button className="to-record" aria-label={`${show.name} ${row.label}`} onClick={() => onRecord(row)} />
                 <Poster show={show} season={show.seasons.find((s) => s.number === row.season) ?? show.seasons[0]} />
                 <span className="what">
                   <span>
