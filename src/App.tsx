@@ -24,14 +24,5 @@ export function App() {
 
   if (db && userId === undefined) return <p className="empty">Loading…</p>
   if (db && !userId) return <Login db={db} />
-  return (
-    <>
-      <Home store={store!} />
-      {db && (
-        <button className="signout" onClick={() => db.auth.signOut()}>
-          Sign out
-        </button>
-      )}
-    </>
-  )
+  return <Home store={store!} onSignOut={db ? () => db.auth.signOut() : undefined} />
 }

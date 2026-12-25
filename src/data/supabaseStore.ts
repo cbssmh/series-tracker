@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Backup, Row } from './export'
 import type { Emoji, Library, Position, Show, Store, Watch } from './types'
 
 const PAGE = 1000 // PostgREST returns at most this many rows per request
@@ -222,6 +223,37 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       write('show_status',
         [{ user_id: userId, tmdb_id: showId, status: dropped ? 'dropped' : 'watching', updated_at: new Date().toISOString() }],
         'user_id,tmdb_id'),
+
+    async export() {
+      // Ordered by primary key so that paging never skips or repeats a row.
+      const table = (name: string, keys: string[], columns = '*', ids?: (number | string | null)[]) =>
+        all<Row>((a, b) => {
+          let q = db.from(name).select(columns)
+          if (ids) q = q.in('tmdb_id', ids)
+          for (const key of keys) q = q.order(key)
+          return q.range(a, b)
+        })
+      const [members, watches, show_status, reactions, season_reviews] = await Promise.all([
+        // Named columns: the welcome note is not part of an export.
+        table('allowed_users', ['user_id'], 'user_id,display_name'),
+        table('watches', ['user_id', 'tmdb_id', 'season', 'episode']),
+        table('show_status', ['user_id', 'tmdb_id']),
+        table('reactions', ['user_id', 'tmdb_id', 'season', 'episode']),
+        table('season_reviews', ['user_id', 'tmdb_id', 'season']),
+      ])
+      const ids = [...new Set([watches, show_status, reactions, season_reviews].flat().map((r) => r.tmdb_id))]
+      const [shows, seasons, episodes] = ids.length
+        ? await Promise.all([
+            table('shows', ['tmdb_id'], '*', ids),
+            table('seasons', ['tmdb_id', 'season'], '*', ids),
+            table('episodes', ['tmdb_id', 'season', 'episode'], '*', ids),
+          ])
+        : [[], [], []]
+      return {
+        app: 'series-tracker', version: 1, exportedAt: new Date().toISOString(), me: userId,
+        members, shows, seasons, episodes, watches, show_status, reactions, season_reviews,
+      } satisfies Backup
+    },
 
     async search(query) {
       const found = await tmdb<RemoteFound[]>({ action: 'search', query })

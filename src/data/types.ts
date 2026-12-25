@@ -1,3 +1,5 @@
+import type { Backup } from './export'
+
 export type Episode = { number: number; airDate: string | null }
 export type Season = { number: number; posterUrl?: string; episodes: Episode[] }
 export type Show = { id: number; name: string; posterUrl?: string; seasons: Season[] }
@@ -38,6 +40,8 @@ export interface Store {
   react(showId: number, at: Position, emoji: Emoji | null): Promise<void>
   review(showId: number, season: number, rating: number, body: string): Promise<void>
   setDropped(showId: number, dropped: boolean): Promise<void>
+  /** Everything this account can see, read fresh from the database. */
+  export(): Promise<Backup>
   search(query: string): Promise<Found[]>
   details(showId: number): Promise<Show>
   /** Re-reads outdated show data so new episodes appear. True if anything was saved. */

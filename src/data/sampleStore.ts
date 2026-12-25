@@ -98,6 +98,26 @@ export function sampleStore(): Store {
         ? [...library.dropped, showId]
         : library.dropped.filter((id) => id !== showId)
     },
+    async export() {
+      const me = (mine: boolean) => (mine ? 'me' : 'partner')
+      return {
+        app: 'series-tracker', version: 1, exportedAt: new Date().toISOString(), me: 'me', members: [],
+        shows: library.shows.map((s) => ({ tmdb_id: s.id, name: s.name })),
+        seasons: [], episodes: [],
+        watches: library.mine.map((w) => ({
+          user_id: 'me', tmdb_id: w.showId, season: w.season, episode: w.episode, watched_at: w.watchedAt,
+        })),
+        show_status: library.shows.map((s) => ({
+          user_id: 'me', tmdb_id: s.id, status: library.dropped.includes(s.id) ? 'dropped' : 'watching',
+        })),
+        reactions: library.reactions.filter((r) => r.mine).map((r) => ({
+          user_id: me(r.mine), tmdb_id: r.showId, season: r.season, episode: r.episode, emoji: r.emoji,
+        })),
+        season_reviews: library.reviews.filter((r) => r.mine).map((r) => ({
+          user_id: me(r.mine), tmdb_id: r.showId, season: r.season, rating: r.rating, body: r.body,
+        })),
+      }
+    },
     async search(query) {
       const q = query.trim().toLowerCase()
       return [...shows, ...catalog]

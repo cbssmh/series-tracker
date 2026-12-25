@@ -3,21 +3,24 @@ import { utcDate } from '../data/progress'
 import type { Emoji, Library, Position, Store } from '../data/types'
 import { Search } from './Search'
 import { My } from './My'
+import { Settings } from './Settings'
 import { ShowCard } from './ShowCard'
 import { ShowScreen } from './ShowScreen'
 import { Poster } from './Poster'
 import { Welcome } from './Welcome'
 
-export function Home({ store }: { store: Store }) {
+export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => void }) {
   const [library, setLibrary] = useState<Library | null>(null)
   const [error, setError] = useState('')
   const [searching, setSearching] = useState(false)
   const [openId, setOpenId] = useState<number>()
   const [my, setMy] = useState(false)
+  const [settings, setSettings] = useState(false)
   const [viewing, setViewing] = useState<{ id: number; season?: number }>()
   const [asking, setAsking] = useState<Position & { showId: number }>()
   const go = (search: boolean, id?: number) => {
     setMy(false)
+    setSettings(false)
     setViewing(undefined)
     setAsking(undefined)
     setOpenId(id)
@@ -59,10 +62,21 @@ export function Home({ store }: { store: Store }) {
     return () => document.removeEventListener('visibilitychange', resume)
   }, [store])
 
-  if (!library) return <p className="empty">{error || 'Loading…'}</p>
+  if (!library) {
+    return (
+      <>
+        <p className="empty">{error || 'Loading…'}</p>
+        {error && onSignOut && (
+          <button className="signout" onClick={onSignOut}>
+            Sign out
+          </button>
+        )}
+      </>
+    )
+  }
   const tabs = (
     <nav className="tabs">
-      <button aria-current={!searching && !my && 'page'} onClick={() => go(false)}>
+      <button aria-current={!searching && !my && !settings && 'page'} onClick={() => go(false)}>
         Home
       </button>
       <button
@@ -139,6 +153,10 @@ export function Home({ store }: { store: Store }) {
     )
   }
 
+  if (settings) {
+    return withTabs(<Settings store={store} onBack={() => setSettings(false)} onSignOut={onSignOut} />)
+  }
+
   if (my) {
     return withTabs(<My library={library} onOpen={(id, season) => setViewing({ id, season })} />)
   }
@@ -148,6 +166,9 @@ export function Home({ store }: { store: Store }) {
     <main>
       <header>
         <h1>Watching</h1>
+        <button className="gear" aria-label="Settings" onClick={() => setSettings(true)}>
+          ⚙︎
+        </button>
       </header>
       {!watching.length && (
         <section className="start">
