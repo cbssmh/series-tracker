@@ -23,3 +23,28 @@ jobs:
       - run: |
           cp -r . /tmp/st && chmod -R a+rX /tmp/st
           sudo -u postgres /tmp/st/scripts/test-db.sh
+
+  # Database changes and the search function go out from here, only from main and only after both checks.
+  # Stays off until the repository variable DEPLOY_SUPABASE is "true"; see README.
+  supabase:
+    needs: [app, database]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_SUPABASE == 'true'
+    runs-on: ubuntu-24.04
+    environment: production # holds the secrets and asks for approval
+    concurrency: supabase-deploy
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      PROJECT: ${{ vars.SUPABASE_PROJECT_REF }}
+      CLI: supabase@3.8.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: List pending database changes
+        run: npx --yes "$CLI" db push --dry-run --remote="$PROJECT" -p "$SUPABASE_DB_PASSWORD"
+      - name: Apply database changes
+        run: npx --yes "$CLI" db push --yes --remote="$PROJECT" -p "$SUPABASE_DB_PASSWORD"
+      - name: Deploy the search function
+        run: npx --yes "$CLI" functions deploy tmdb --no-verify-jwt --use-api --remote="$PROJECT"

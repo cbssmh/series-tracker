@@ -6,7 +6,23 @@ Track where you are in a show and share reactions without spoilers. Built for tw
 `scripts/test-db.sh` runs the access rules against a throwaway local Postgres with pgTAP.
 
 ## Database setup
-Run every file in `supabase/migrations` in name order in the SQL editor. The app needs all of them.
+The app needs every file in `supabase/migrations`, applied in name order. Add new files; never edit applied ones,
+and only add things, so the app already on people's phones keeps working.
+
+## Automatic database and function deploys
+The `supabase` job in `.github/workflows/ci.yml` applies new migrations and deploys `tmdb` after the tests pass
+on `main`. One-time setup:
+
+1. In GitHub, Settings → Environments, create `production` with yourself as required reviewer, limited to `main`.
+2. In that environment add the secrets `SUPABASE_ACCESS_TOKEN` (from the Supabase account page) and
+   `SUPABASE_DB_PASSWORD`.
+3. If migrations were run by hand in the SQL editor before, run `supabase/mark-applied.sql` there once,
+   so they are not run again.
+4. Under Settings → Secrets and variables → Actions → Variables add `SUPABASE_PROJECT_REF` (the project's ID),
+   then `DEPLOY_SUPABASE` = `true`.
+
+Cloudflare publishes the app separately and does not wait for approval. When the app needs a new column or table,
+push the migration first, approve it, then push the app change.
 
 ## App
 `npm install`, then `npm run dev`. Without `.env.local` it runs on made-up sample data; see `.env.example`.
