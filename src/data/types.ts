@@ -56,6 +56,8 @@ export interface Store {
   setFavorites(showIds: number[]): Promise<void>
   /** When an episode was watched; null if not known. */
   setDate(showId: number, at: Position, watchedAt: string | null): Promise<void>
+  /** Gives one date to my watches that have none, in one season or the whole show. */
+  dateMissing(showId: number, season: number | null, watchedAt: string): Promise<void>
   /** Puts a show that is not on the watching list aside for later. */
   want(show: Show): Promise<void>
   unwant(showId: number): Promise<void>

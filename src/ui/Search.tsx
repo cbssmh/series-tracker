@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { airedEpisodes, utcDate } from '../data/progress'
+import { airedEpisodes, allAired, utcDate } from '../data/progress'
 import type { Found, Position, Show, Store } from '../data/types'
 import { Poster } from './Poster'
 
@@ -12,9 +12,11 @@ type Props = {
   onAdded: (show: Show, allSeen: boolean) => Promise<void>
   /** After a show was saved for later or taken out again. */
   onSaved: () => Promise<void>
+  /** A show already on the list opens its own screen. */
+  onListed: (showId: number) => void
 }
 
-export function Search({ store, openId, listed, wanted, onAdded, onSaved }: Props) {
+export function Search({ store, openId, listed, wanted, onAdded, onSaved, onListed }: Props) {
   const [results, setResults] = useState<Found[] | null>(null)
   const [show, setShow] = useState<Show | null>(null)
   const [busy, setBusy] = useState(false)
@@ -31,7 +33,10 @@ export function Search({ store, openId, listed, wanted, onAdded, onSaved }: Prop
     setBusy(false)
   }
 
-  const open = (id: number) => run(async () => setShow(await store.details(id)), 'Could not open that show.')
+  const open = (id: number) =>
+    listed.includes(id)
+      ? onListed(id)
+      : run(async () => setShow(await store.details(id)), 'Could not open that show.')
   useEffect(() => {
     if (openId !== undefined) open(openId)
   }, [openId])
@@ -45,7 +50,7 @@ export function Search({ store, openId, listed, wanted, onAdded, onSaved }: Prop
   return (
     <main className="screen">
       <header>
-        <h1>{show ? 'How far are you?' : 'Add a show'}</h1>
+        <h1>{show ? show.name : 'Add a show'}</h1>
         {show && (
           <button className="back" onClick={() => setShow(null)}>
             ‹ Results
@@ -60,8 +65,8 @@ export function Search({ store, openId, listed, wanted, onAdded, onSaved }: Prop
           onConfirm={(seen) =>
             run(async () => {
               await store.add(show, seen)
-              const aired = airedEpisodes(show, utcDate(new Date())).length
-              await onAdded(show, aired > 0 && seen.length === aired)
+              const today = utcDate(new Date())
+              await onAdded(show, allAired(show, today) && seen.length === airedEpisodes(show, today).length)
             }, 'Could not save. Try again.')
           }
           later={listed.includes(show.id) ? undefined : wanted.includes(show.id) ? 'Remove from watchlist' : 'Watch later'}
@@ -112,68 +117,74 @@ type PickerProps = {
   onLater: () => void
 }
 
+/** The show screen before the show is on the list: same episodes, nothing checked yet. */
 function Picker({ show, busy, onConfirm, later, onLater }: PickerProps) {
   const aired = airedEpisodes(show, utcDate(new Date()))
-  const [count, setCount] = useState(0) // how many aired episodes are behind you
   const [viewing, setViewing] = useState(aired[0]?.season)
-  const at = count ? aired[count - 1] : null
+  const [open, setOpen] = useState<number>()
   const season = show.seasons.find((s) => s.number === viewing) ?? show.seasons[0]
 
-  if (!season) {
-    return (
-      <div className="picker">
-        <p className="empty">No episodes listed yet.</p>
+  return (
+    <>
+      <div className="record">
+        <Poster show={show} season={season ?? { number: 1, episodes: [] }} />
+      </div>
+      <div className="actions">
+        <button className="watched" disabled={busy} onClick={() => onConfirm([])}>
+          Start watching
+        </button>
         {later && (
-          <button className="drop" disabled={busy} onClick={onLater}>
+          <button className="outline" disabled={busy} onClick={onLater}>
             {later}
           </button>
         )}
       </div>
-    )
-  }
-
-  return (
-    <div className="picker">
-      <Poster show={show} season={season} />
-      <h2>{show.name}</h2>
-      <p className="hint">Tap the last episode u watched</p>
-      <div className="chips" aria-label="Season">
-        {show.seasons.map((s) => (
-          <button
-            key={s.number}
-            disabled={!aired.some((e) => e.season === s.number)}
-            aria-pressed={s.number === season.number}
-            onClick={() => setViewing(s.number)}
-          >
-            S{s.number}
-          </button>
-        ))}
-      </div>
-      <div className="numbers" aria-label="Episode">
-        {season.episodes.map((e) => {
-          const index = aired.findIndex((a) => a.season === season.number && a.episode === e.number)
-          return (
-            <button
-              key={e.number}
-              aria-label={`Episode ${e.number}`}
-              aria-pressed={index >= 0 && index < count}
-              disabled={index < 0}
-              // Tapping the chosen one again steps back, down to nothing watched.
-              onClick={() => setCount(index + 1 === count ? index : index + 1)}
-            >
-              {e.number}
-            </button>
-          )
-        })}
-      </div>
-      <button className="watched" disabled={busy} onClick={() => onConfirm(aired.slice(0, count))}>
-        {at ? `I watched up to S${at.season} E${at.episode}` : 'Start from the beginning'}
-      </button>
-      {later && !count && (
-        <button className="drop" disabled={busy} onClick={onLater}>
-          {later}
-        </button>
+      {!season && <p className="empty">No episodes listed yet.</p>}
+      {season && (
+        <>
+          <p className="hint">Already started? Tap the last episode u watched</p>
+          <div className="chips" aria-label="Season">
+            {show.seasons.map((s) => (
+              <button
+                key={s.number}
+                aria-pressed={s.number === season.number}
+                onClick={() => {
+                  setViewing(s.number)
+                  setOpen(undefined)
+                }}
+              >
+                S{s.number}
+              </button>
+            ))}
+          </div>
+          <ul className="episodes">
+            {season.episodes.map((e) => {
+              const index = aired.findIndex((a) => a.season === season.number && a.episode === e.number)
+              return (
+                <li key={e.number}>
+                  <button
+                    className="row"
+                    disabled={index < 0}
+                    aria-expanded={open === e.number}
+                    onClick={() => setOpen(open === e.number ? undefined : e.number)}
+                  >
+                    <span className="check" />
+                    <span className="number">E{e.number}</span>
+                    {index < 0 && <small>{e.airDate ?? 'No date yet'}</small>}
+                  </button>
+                  {open === e.number && (
+                    <div className="detail">
+                      <button className="watched" disabled={busy} onClick={() => onConfirm(aired.slice(0, index + 1))}>
+                        I watched up to E{e.number}
+                      </button>
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </>
       )}
-    </div>
+    </>
   )
 }

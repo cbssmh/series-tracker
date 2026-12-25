@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { airedEpisodes, currentSeason, nextEpisode, timeAgo, dayLabel, diary, finishedSeasons, homeOrder, upcomingDate } from './progress'
+import { airedEpisodes, currentSeason, nextEpisode, timeAgo, dayLabel, diary, finishedSeasons, homeOrder, upcomingDate, allAired } from './progress'
 import type { Show, Watch } from './types'
 
 const show: Show = {
@@ -84,5 +84,13 @@ describe('homeOrder', () => {
     const watches = [seen(1, '2026-12-01T00:00:00Z'), seen(2, '2026-12-20T00:00:00Z'), seen(3, '2026-12-25T00:00:00Z'), seen(4, null)]
     const since = { 1: '2026-11-01T00:00:00Z', 4: '2026-12-22T00:00:00Z' }
     expect(homeOrder(shows, watches, since, '2026-12-25')).toEqual([4, 2, 1, 3])
+  })
+})
+
+describe('allAired', () => {
+  const show = (date: string) => ({ id: 1, name: 'x', seasons: [{ number: 1, episodes: [{ number: 1, airDate: date }] }] })
+  it('is false while an episode is still to come', () => {
+    expect(allAired(show('2020-01-01'), '2026-01-01')).toBe(true)
+    expect(allAired(show('2999-01-01'), '2026-01-01')).toBe(false)
   })
 })

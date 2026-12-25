@@ -120,3 +120,9 @@ export function upcomingDate(show: Show, watches: Watch[], today: string): strin
   }
   return null
 }
+
+/** No listed episode is still to come, so asking for a series rating makes sense. */
+export function allAired(show: Show, today: string): boolean {
+  const listed = show.seasons.reduce((n, s) => n + s.episodes.length, 0)
+  return listed > 0 && airedEpisodes(show, today).length === listed
+}

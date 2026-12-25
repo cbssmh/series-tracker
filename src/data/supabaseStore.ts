@@ -358,6 +358,14 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       if (error) throw error
     },
 
+    async dateMissing(showId, season, watchedAt) {
+      let update = db.from('watches').update({ watched_at: watchedAt })
+        .match({ user_id: userId, tmdb_id: showId }).is('watched_at', null)
+      if (season !== null) update = update.eq('season', season)
+      const { error } = await update
+      if (error) throw error
+    },
+
     async want(show) {
       const cached_at = new Date().toISOString()
       await saveShow(show, cached_at)

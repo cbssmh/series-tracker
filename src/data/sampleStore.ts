@@ -98,6 +98,11 @@ export function sampleStore(): Store {
         w.showId === showId && w.season === at.season && w.episode === at.episode ? { ...w, watchedAt } : w,
       )
     },
+    async dateMissing(showId, season, watchedAt) {
+      library.mine = library.mine.map((w) =>
+        w.showId === showId && w.watchedAt === null && (season === null || w.season === season) ? { ...w, watchedAt } : w,
+      )
+    },
     async want(show) {
       library.watchlist = [{ ...show, seasons: [] }, ...(library.watchlist ?? []).filter((s) => s.id !== show.id)]
     },

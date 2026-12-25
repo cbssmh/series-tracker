@@ -20,6 +20,12 @@ export function dated(library: Library, showId: number, at: Position, watchedAt:
   return { ...library, mine: library.mine.map((w) => (is(w, showId, at) ? { ...w, watchedAt } : w)) }
 }
 
+export function datedMissing(library: Library, showId: number, season: number | null, watchedAt: string): Library {
+  const missing = (w: Library['mine'][number]) =>
+    w.showId === showId && w.watchedAt === null && (season === null || w.season === season)
+  return { ...library, mine: library.mine.map((w) => (missing(w) ? { ...w, watchedAt } : w)) }
+}
+
 export function reacted(library: Library, showId: number, at: Position, emoji: Emoji | null): Library {
   const others = library.reactions.filter((r) => !(r.mine && is(r, showId, at)))
   const mine = emoji ? [{ showId, season: at.season, episode: at.episode, emoji, mine: true }] : []

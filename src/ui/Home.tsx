@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { currentSeason, utcDate, homeOrder, nextEpisode, upcomingDate } from '../data/progress'
+import { airedEpisodes, allAired, currentSeason, utcDate, homeOrder, nextEpisode, upcomingDate } from '../data/progress'
 import { checked, reacted, unchecked } from '../data/optimistic'
 import type { Emoji, Library, Position, Show, Store } from '../data/types'
 import { Search } from './Search'
@@ -168,6 +168,10 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
           await reload()
           go(false)
           if (allSeen) setRate(show.id)
+        }}
+        onListed={(id) => {
+          go(false)
+          setViewing({ id })
         }}
         onSaved={async () => {
           await reload()
@@ -341,6 +345,14 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
     .filter((s) => !library.dropped.includes(s.id) && stays(s))
     .sort((a, b) => place(a.id) - place(b.id))
   const caughtUp = library.shows.filter((s) => !library.dropped.includes(s.id) && !stays(s))
+  // Only the ones with more to come; finished shows are on the profile.
+  const coming = caughtUp.filter(
+    (s) =>
+      upcomingDate(s, library.mine, today) ||
+      !s.seasons.every((n) =>
+        n.episodes.every((e) => library.mine.some((w) => w.showId === s.id && w.season === n.number && w.episode === e.number)),
+      ),
+  )
   const due = (s: Show) => {
     const date = upcomingDate(s, library.mine, today)
     return date ? `${new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''
@@ -393,6 +405,16 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
               if (Date.now() - tapped.current < 600) return
               tapped.current = Date.now()
               setAsking({ showId: show.id, ...at })
+              // The last episode of all: go straight to the rating.
+              const done = airedEpisodes(show, today).every(
+                (e) =>
+                  (e.season === at.season && e.episode === at.episode) ||
+                  library.mine.some((w) => w.showId === show.id && w.season === e.season && w.episode === e.episode),
+              )
+              if (done && allAired(show, today) && !library.reviews.some((r) => r.mine && r.showId === show.id && r.season === 0)) {
+                window.scrollTo(0, 0)
+                setRate(show.id)
+              }
               save(
                 () => store.check(show.id, at),
                 (now) => checked(now, show.id, [at], new Date().toISOString()),
@@ -405,11 +427,11 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
           />
         ))}
       </div>
-      {caughtUp.length > 0 && (
+      {coming.length > 0 && (
         <section className="caught">
-          <h3>Caught up</h3>
-          <ul className="four done">
-            {caughtUp.map((s) => (
+          <h3>Coming up</h3>
+          <ul className="row-of">
+            {coming.map((s) => (
               <li key={s.id}>
                 <button aria-label={s.name} onClick={() => setViewing({ id: s.id })}>
                   <Poster show={s} season={currentSeason(s, library.mine, today)} />

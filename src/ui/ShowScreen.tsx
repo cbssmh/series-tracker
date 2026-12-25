@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { airedEpisodes, currentSeason } from '../data/progress'
-import { checked, dated, reacted, unchecked } from '../data/optimistic'
+import { airedEpisodes, allAired, currentSeason } from '../data/progress'
+import { checked, dated, datedMissing, reacted, unchecked } from '../data/optimistic'
 import type { Library, Position, Show, Store } from '../data/types'
 import { EmojiRow } from './EmojiRow'
+import { Poster } from './Poster'
 import { SeasonReview } from './SeasonReview'
 import { stars } from './stars'
 
@@ -44,6 +45,16 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
   // Next to the series rating, the season one stays folded until asked for.
   const [rateSeason, setRateSeason] = useState(false)
 
+  const [dating, setDating] = useState(false)
+  const [date, setDate] = useState(() => localDate(new Date()))
+  const undated = library.mine.filter((w) => w.showId === show.id && w.watchedAt === null)
+  const undatedHere = undated.filter((w) => w.season === season.number).length
+  function dateAll(of: number | null) {
+    const watchedAt = new Date(`${date}T12:00:00`).toISOString()
+    save(() => store.dateMissing(show.id, of, watchedAt), (now) => datedMissing(now, show.id, of, watchedAt))
+    setDating(false)
+  }
+
   const dateOf = (episode: number) => {
     const at = library.mine.find((x) => same(x, episode))?.watchedAt
     return at ? localDate(new Date(at)) : ''
@@ -59,7 +70,7 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
       () => store.checkMany(show.id, missing),
       (now) => checked(now, show.id, missing, new Date().toISOString()),
     )
-    if (end === all.length - 1 && !review(true, 0)) onAllSeen()
+    if (end === all.length - 1 && allAired(show, today) && !review(true, 0)) onAllSeen()
   }
 
   return (
@@ -70,6 +81,9 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
           ‹ Back
         </button>
       </header>
+      <div className="record">
+        <Poster show={show} season={season} />
+      </div>
       <div className="chips" aria-label="Season">
         {show.seasons.map((s) => (
           <button
@@ -168,6 +182,30 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
           )
         })}
       </ul>
+      {undated.length > 0 && !dating && (
+        <button className="outline" onClick={() => setDating(true)}>
+          Set date · {undated.length} without one
+        </button>
+      )}
+      {undated.length > 0 && dating && (
+        <div className="set-date">
+          <label className="when-watched">
+            Watched on
+            <input type="date" max={localDate(new Date())} value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+          {undatedHere > 0 && (
+            <button className="outline" disabled={date < '1950-01-01'} onClick={() => dateAll(season.number)}>
+              Season {season.number} · {undatedHere}
+            </button>
+          )}
+          <button className="outline" disabled={date < '1950-01-01'} onClick={() => dateAll(null)}>
+            Whole show · {undated.length}
+          </button>
+          <button className="drop" onClick={() => setDating(false)}>
+            Cancel
+          </button>
+        </div>
+      )}
       {series && (
         <SeasonReview
           key={`all:${review(true, 0)?.rating}:${review(true, 0)?.body}`}

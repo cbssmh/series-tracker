@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { currentSeason, finishedSeasons, utcDate } from '../data/progress'
+import { currentSeason, finishedSeasons, lastWatched, nextEpisode, utcDate } from '../data/progress'
 import { episodeLabel, rows, type Row } from '../data/rows'
 import type { Library, Show } from '../data/types'
 import { Poster } from './Poster'
@@ -160,6 +160,20 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onAdd, 
   )
   const whose = theirs ? `${name} · ` : ''
 
+  // What they are in the middle of, most recent first.
+  const watching = shows
+    .filter((s) => !library.partnerDropped?.includes(s.id) && nextEpisode(s, watches, utcDate(new Date())))
+    .flatMap((show) => {
+      const last = lastWatched(watches, show.id)
+      if (!last) return []
+      const season = currentSeason(show, watches, utcDate(new Date()))
+      const seen = season.episodes.filter((e) =>
+        watches.some((w) => w.showId === show.id && w.season === season.number && w.episode === e.number),
+      ).length
+      const at = Math.max(...watches.filter((w) => w.showId === show.id).map((w) => Date.parse(w.watchedAt ?? '') || 0))
+      return [{ show, season, last, seen, at }]
+    })
+    .sort((a, b) => b.at - a.at)
   const watchlist = library.watchlist ?? []
   const later = (list: Show[]) => (
     <ul className="four done">
@@ -263,8 +277,30 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onAdd, 
           </ul>
         </>
       )}
-      {section('Finished', 'finished')}
-      {finished.length ? grid(finished.slice(0, 4)) : <p className="none">Seasons finished show up here.</p>}
+      {theirs && (
+        <>
+          <header>
+            <h1>Watching</h1>
+          </header>
+          {!watching.length && <p className="none">Nothing on the go.</p>}
+          <ul className="row-of">
+            {watching.map(({ show, season, last, seen }) => (
+              <li key={show.id}>
+                <button aria-label={show.name} onClick={() => open(show.id, season.number)}>
+                  <Poster show={show} season={season} />
+                  <progress value={seen} max={season.episodes.length || 1} />
+                  <small>
+                    S{last.season} E{last.episode}
+                  </small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {/* Their profile has Watching too, so Finished is one line there to keep it to one screen. */}
+      {section(theirs && finished.length ? `Finished · ${finished.length}` : 'Finished', 'finished')}
+      {!theirs && (finished.length ? grid(finished.slice(0, 4)) : <p className="none">Seasons finished show up here.</p>)}
       {/* One line only, so the profile still fits one screen. */}
       {!theirs && section(watchlist.length ? `Watchlist · ${watchlist.length}` : 'Watchlist', 'watchlist')}
       {section('Diary', 'diary')}

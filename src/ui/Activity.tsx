@@ -15,9 +15,6 @@ export function Activity({ library, onProfile, onRecord }: Props) {
     <main className="screen">
       <header>
         <h1>Activity</h1>
-        <button className="back" onClick={onProfile}>
-          {name} ›
-        </button>
       </header>
       {!lines.length && <p className="none">What {name} watches shows up here.</p>}
       <ul className="feed">
