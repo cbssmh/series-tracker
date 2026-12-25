@@ -19,7 +19,7 @@ on `main`. One-time setup:
 3. If migrations were run by hand in the SQL editor before, run `supabase/mark-applied.sql` there once,
    so they are not run again.
 4. Under Settings → Secrets and variables → Actions → Variables add `SUPABASE_PROJECT_REF` (the project's ID),
-   `SUPABASE_DB_URL` (Connect → Session pooler string, with `[YOUR-PASSWORD]` left as is; GitHub runners have no IPv6),
+   `SUPABASE_DB_URL` (Connect → Session pooler string, with the password placeholder left as is; GitHub runners have no IPv6),
    then `DEPLOY_SUPABASE` = `true`.
 
 Cloudflare publishes the app separately and does not wait for approval. When the app needs a new column or table,

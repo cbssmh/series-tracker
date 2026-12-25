@@ -47,11 +47,13 @@ jobs:
         env:
           DB_URL: ${{ vars.SUPABASE_DB_URL }}
         run: |
-          placeholder='[YOUR-PASSWORD]'
-          if [[ "$DB_URL" != *"$placeholder"* ]]; then
-            echo "SUPABASE_DB_URL must be the session pooler string with $placeholder left in it"
+          # The dashboard writes [YOUR-PASSWORD] or [YOUR-DATABASE-PASSWORD].
+          pattern='\[YOUR-[A-Z-]*PASSWORD\]'
+          if [[ ! "$DB_URL" =~ $pattern ]]; then
+            echo "SUPABASE_DB_URL must be the session pooler string with its password placeholder left in it"
             exit 1
           fi
+          placeholder="${BASH_REMATCH[0]}"
           encoded=$(node -p 'encodeURIComponent(process.env.SUPABASE_DB_PASSWORD)')
           echo "::add-mask::$encoded"
           echo "REMOTE=${DB_URL/"$placeholder"/$encoded}" >> "$GITHUB_ENV"
