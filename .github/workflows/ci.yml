@@ -42,9 +42,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # GitHub runners have no IPv6, so connect through the session pooler.
+      - name: Build the database connection string
+        env:
+          DB_URL: ${{ vars.SUPABASE_DB_URL }}
+        run: |
+          placeholder='[YOUR-PASSWORD]'
+          if [[ "$DB_URL" != *"$placeholder"* ]]; then
+            echo "SUPABASE_DB_URL must be the session pooler string with $placeholder left in it"
+            exit 1
+          fi
+          encoded=$(node -p 'encodeURIComponent(process.env.SUPABASE_DB_PASSWORD)')
+          echo "::add-mask::$encoded"
+          echo "REMOTE=${DB_URL/"$placeholder"/$encoded}" >> "$GITHUB_ENV"
       - name: List pending database changes
-        run: npx --yes "$CLI" db push --dry-run --remote="$PROJECT" -p "$SUPABASE_DB_PASSWORD"
+        run: npx --yes "$CLI" db push --dry-run --remote="$REMOTE"
       - name: Apply database changes
-        run: npx --yes "$CLI" db push --yes --remote="$PROJECT" -p "$SUPABASE_DB_PASSWORD"
+        run: npx --yes "$CLI" db push --yes --remote="$REMOTE"
       - name: Deploy the search function
         run: npx --yes "$CLI" functions deploy tmdb --no-verify-jwt --use-api --remote="$PROJECT"

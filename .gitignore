@@ -4,3 +4,4 @@ dist/
 backups/
 *.backup.json
 !.env.example
+supabase/.temp/

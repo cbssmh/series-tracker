@@ -34,6 +34,7 @@ Product decisions were made through use and discussion.
 | The system date picker was awkward | A bottom sheet with wheels, today preselected |
 | Changing the last episode's date left the rest behind | Episodes logged together can move together |
 | A pasted function edit failed to deploy | Deploys from GitHub Actions |
+| First automated deploy could not reach the database (the runner has no IPv6) | Connect through the session pooler |
 
 ## Testing
 - Unit and screen tests (Vitest, Testing Library).
