@@ -124,7 +124,11 @@ export function sampleStore(): Store {
         reactions: library.reactions.filter((r) => r.mine).map((r) => ({
           user_id: me(r.mine), tmdb_id: r.showId, season: r.season, episode: r.episode, emoji: r.emoji,
         })),
-        season_reviews: library.reviews.filter((r) => r.mine).map((r) => ({
+        favorites: [{ user_id: 'me', show_ids: library.favorites ?? [] }],
+        series_reviews: library.reviews.filter((r) => r.mine && r.season === 0).map((r) => ({
+          user_id: 'me', tmdb_id: r.showId, rating: r.rating, body: r.body,
+        })),
+        season_reviews: library.reviews.filter((r) => r.mine && r.season !== 0).map((r) => ({
           user_id: me(r.mine), tmdb_id: r.showId, season: r.season, rating: r.rating, body: r.body,
         })),
       }

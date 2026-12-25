@@ -19,7 +19,7 @@ export function Activity({ library, onOpen }: Props) {
       <ul className="feed">
         {lines.map((row) => {
           const here = (k: { showId: number; season: number; episode: number }) =>
-            k.showId === row.showId && k.season === row.season && row.entries.some((e) => e.episode === k.episode)
+            k.showId === row.showId && row.entries.some((e) => e.season === k.season && e.episode === k.episode)
           const emojis = library.reactions.filter((r) => !r.mine && here(r)).map((r) => r.emoji)
           const title = show(row.showId)
           if (!title) return null

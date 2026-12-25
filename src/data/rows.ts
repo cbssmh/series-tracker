@@ -19,14 +19,17 @@ export function rows(watches: Watch[]): Row[] {
   return diary(watches).flatMap(({ day, entries }) => {
     const groups = new Map<string, Entry[]>()
     for (const e of entries) {
-      const key = `${e.showId}/${e.season}`
+      const key = String(e.showId)
       groups.set(key, [...(groups.get(key) ?? []), e])
     }
     return [...groups.values()].map((group) => ({
       day,
       showId: group[0].showId,
       season: group[0].season,
-      label: `S${group[0].season} ${episodeLabel(group.map((e) => e.episode))}`,
+      label: [...new Set(group.map((e) => e.season))]
+        .sort((a, b) => a - b)
+        .map((s) => `S${s} ${episodeLabel(group.filter((e) => e.season === s).map((e) => e.episode))}`)
+        .join(' · '),
       entries: group,
     }))
   })

@@ -1,5 +1,5 @@
 /** Database rows as they are, so a restore can put them back unchanged. */
-export type Row = Record<string, string | number | null>
+export type Row = Record<string, string | number | number[] | null>
 
 export type Backup = {
   app: 'series-tracker'
@@ -15,9 +15,12 @@ export type Backup = {
   show_status: Row[]
   reactions: Row[]
   season_reviews: Row[]
+  /** Absent from older exports. */
+  series_reviews?: Row[]
+  favorites?: Row[]
 }
 
-function cell(value: string | number | null | undefined): string {
+function cell(value: Row[string] | undefined): string {
   let text = String(value ?? '')
   // A leading = + - @ would run as a formula in a spreadsheet.
   if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`
@@ -40,9 +43,11 @@ export function toCsv(backup: Backup): string {
     // A reaction outlives an undone watch; it is still mine.
     ...mine(backup.reactions).filter((r) => !watched.has(key(r))),
     ...mine(backup.season_reviews),
+    // A rating of the whole series has no season.
+    ...mine(backup.series_reviews ?? []),
     // Shows with nothing recorded yet.
     ...mine(backup.show_status).filter(
-      (s) => ![backup.watches, backup.reactions, backup.season_reviews].some((t) => mine(t).some((r) => r.tmdb_id === s.tmdb_id)),
+      (s) => ![backup.watches, backup.reactions, backup.season_reviews, backup.series_reviews ?? []].some((t) => mine(t).some((r) => r.tmdb_id === s.tmdb_id)),
     ),
   ]
     .map((r) => ({

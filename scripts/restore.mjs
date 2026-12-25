@@ -7,14 +7,14 @@ import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const OWNED = ['watches', 'show_status', 'reactions', 'season_reviews']
+const OWNED = ['watches', 'show_status', 'reactions', 'season_reviews', 'series_reviews', 'favorites']
 
 export function restoreSql(backup, as) {
   if (backup?.app !== 'series-tracker' || backup.version !== 1) throw new Error('Not a series-tracker backup')
   if (as !== undefined && !UUID.test(as)) throw new Error('--as needs a user id')
   // Parents first: each table refers to the one before it.
   const tables = ['shows', 'seasons', 'episodes', ...OWNED].map((table) => {
-    let rows = backup[table]
+    let rows = backup[table] ?? [] // older exports lack the newer tables
     if (OWNED.includes(table)) {
       rows = rows.filter((r) => r.user_id === backup.me).map((r) => ({ ...r, user_id: as ?? r.user_id }))
     }

@@ -194,6 +194,7 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
       <My
         library={library}
         onOpen={(id, season) => setViewing({ id, season })}
+        onSettings={() => setSettings(true)}
         onFavorites={(ids) => save(() => store.setFavorites(ids), (now) => ({ ...now, favorites: ids }))}
       />,
     )
@@ -225,9 +226,6 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
     <main>
       <header>
         <h1>Watching</h1>
-        <button className="gear" aria-label="Settings" onClick={() => setSettings(true)}>
-          ⚙︎
-        </button>
       </header>
       {!watching.length && !!caughtUp.length && <p className="empty">All caught up</p>}
       {!watching.length && !caughtUp.length && (

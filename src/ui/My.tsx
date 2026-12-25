@@ -9,11 +9,12 @@ type Props = {
   library: Library
   onOpen: (showId: number, season?: number) => void
   onFavorites: (ids: number[]) => void
+  onSettings: () => void
 }
 
 const month = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 
-export function My({ library, onOpen, onFavorites }: Props) {
+export function My({ library, onOpen, onFavorites, onSettings }: Props) {
   const [editing, setEditing] = useState(false)
   // Which month is open: the newest until one is tapped, null when all are closed.
   const [picked, setPicked] = useState<string | null>()
@@ -54,7 +55,7 @@ export function My({ library, onOpen, onFavorites }: Props) {
   const line = (row: Row) => {
     const show = byId(row.showId)!
     const emojis = library.reactions
-      .filter((r) => r.mine && r.showId === row.showId && r.season === row.season && row.entries.some((e) => e.episode === r.episode))
+      .filter((r) => r.mine && r.showId === row.showId && row.entries.some((e) => e.season === r.season && e.episode === r.episode))
       .map((r) => r.emoji)
     return (
       <li key={`${row.day.getTime()}/${row.showId}/${row.season}`}>
@@ -74,6 +75,12 @@ export function My({ library, onOpen, onFavorites }: Props) {
 
   return (
     <main className="screen">
+      <header>
+        <h1>Profile</h1>
+        <button className="back" aria-label="Settings" onClick={onSettings}>
+          ⚙︎
+        </button>
+      </header>
       <header>
         <h1>Favorites</h1>
         {library.shows.length > 0 && (
@@ -116,7 +123,7 @@ export function My({ library, onOpen, onFavorites }: Props) {
         <h1>Finished</h1>
       </header>
       {!finished.length && <p className="none">Seasons you finish show up here.</p>}
-      <ul className="shelf">
+      <ul className="four done">
         {finished.map(({ show, season, whole, rating }) => (
           <li key={`${show.id}/${whole ? 'all' : season.number}`}>
             <button
@@ -134,6 +141,7 @@ export function My({ library, onOpen, onFavorites }: Props) {
         <h1>Diary</h1>
       </header>
       {!lines.length && <p className="none">Episodes you check off show up here.</p>}
+      {lines.length > 0 && <p className="none">Past episodes added all at once aren’t counted.</p>}
       <ul className="months">
         {months.map(({ name, lines }) => {
           const shows = [...new Set(lines.map((r) => r.showId))].map((id) => byId(id)!)

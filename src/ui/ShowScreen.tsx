@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { airedEpisodes, currentSeason, nextEpisode } from '../data/progress'
+import { airedEpisodes, currentSeason } from '../data/progress'
 import { checked, reacted, unchecked } from '../data/optimistic'
 import type { Library, Position, Show, Store } from '../data/types'
 import { EmojiRow } from './EmojiRow'
 import { SeasonReview } from './SeasonReview'
+import { stars } from './stars'
 
 type Props = {
   show: Show
@@ -30,7 +31,14 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
   const finished = season.episodes.length > 0 && season.episodes.every((e) => seen(e.number))
   const review = (mine: boolean, of = season.number) =>
     library.reviews.find((r) => r.mine === mine && r.showId === show.id && r.season === of)
-  const caughtUp = nextEpisode(show, library.mine, today) === null
+  // The database wants every aired episode watched, skipped ones included.
+  const aired = airedEpisodes(show, today)
+  const allSeen =
+    aired.length > 0 &&
+    aired.every((a) => library.mine.some((w) => w.showId === show.id && w.season === a.season && w.episode === a.episode))
+  const series = allSeen || dropped
+  // Next to the series rating, the season one stays folded until asked for.
+  const [rateSeason, setRateSeason] = useState(false)
 
   function upTo(episode: number) {
     const all = airedEpisodes(show, today)
@@ -128,17 +136,7 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
           )
         })}
       </ul>
-      {(finished || dropped) && (
-        <SeasonReview
-          key={`${season.number}:${review(true)?.rating}:${review(true)?.body}`}
-          mine={review(true)}
-          theirs={review(false)}
-          partnerName={partnerName}
-          busy={busy}
-          onSave={(rating, body) => save(() => store.review(show.id, season.number, rating, body))}
-        />
-      )}
-      {(caughtUp || dropped) && (
+      {series && (
         <SeasonReview
           key={`all:${review(true, 0)?.rating}:${review(true, 0)?.body}`}
           title="Rate the series"
@@ -147,6 +145,21 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
           partnerName={partnerName}
           busy={busy}
           onSave={(rating, body) => save(() => store.review(show.id, 0, rating, body))}
+        />
+      )}
+      {(finished || dropped) && series && !rateSeason && (
+        <button className="drop" onClick={() => setRateSeason(true)}>
+          {review(true) ? `Season ${season.number} ${stars(review(true)!.rating)}` : `Rate season ${season.number} ★`}
+        </button>
+      )}
+      {(finished || dropped) && (!series || rateSeason) && (
+        <SeasonReview
+          key={`${season.number}:${review(true)?.rating}:${review(true)?.body}`}
+          mine={review(true)}
+          theirs={review(false)}
+          partnerName={partnerName}
+          busy={busy}
+          onSave={(rating, body) => save(() => store.review(show.id, season.number, rating, body))}
         />
       )}
       <button className="drop" disabled={busy} onClick={() => save(() => store.setDropped(show.id, !dropped))}>

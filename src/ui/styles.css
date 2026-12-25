@@ -91,10 +91,6 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .rate { display: block; width: 100%; min-height: 44px; margin-top: 10px; background: none; color: #00c46a; }
 .unlocked { font-size: 16px; }
 .none { color: #93a1ad; font-size: 14px; }
-.shelf { list-style: none; padding: 0; margin: 12px 0 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.shelf button { display: block; width: 100%; background: none; padding: 0; }
-.shelf .poster { width: 100%; min-width: 0; overflow: hidden; font-size: 12px; box-shadow: none; }
-.shelf button > span { display: block; margin-top: 4px; color: #00c46a; font-size: 14px; }
 .day h3 { margin: 20px 0 4px; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: #93a1ad; }
 .day ul { list-style: none; padding: 0; margin: 0; }
 .day li { border-bottom: 1px solid #2c343c; }
@@ -114,7 +110,6 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .numbers button[aria-pressed='true'] { background: #00c46a; color: #06210f; font-weight: 700; }
 .numbers button:disabled { opacity: 0.35; }
 .picker > .watched { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 68px); }
-.gear { background: none; min-width: 44px; min-height: 44px; color: #93a1ad; font-size: 20px; margin-right: -10px; }
 .settings { display: flex; flex-direction: column; }
 .settings > button { display: flex; justify-content: space-between; align-items: center; min-height: 54px; background: none; border-bottom: 1px solid #2c343c; font-size: 16px; text-align: left; padding: 0 4px; }
 .settings > button:disabled { opacity: 0.4; }
@@ -164,4 +159,8 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .journal .drawn * { display: none; }
 .journal .what { display: flex; flex-direction: column; gap: 4px; }
 .journal small { color: #93a1ad; font-size: 14px; }
-.shelf small { display: block; color: #93a1ad; font-size: 11px; }
+.done { display: flex; overflow-x: auto; scrollbar-width: none; }
+.done li { flex: 0 0 calc((100% - 24px) / 4); text-align: center; font-size: 12px; color: #00c46a; }
+.done button > span { display: block; margin-top: 4px; }
+.done .drawn { color: #e8edf2; }
+.done small { font-size: 11px; }

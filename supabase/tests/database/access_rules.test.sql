@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap;
-select plan(27);
+select plan(36);
 
 -- a, b: the two members. c: signed in but not on the list.
 insert into auth.users (id) values
@@ -75,6 +75,25 @@ select throws_ok($$ insert into public.allowed_users values ('00000000-0000-0000
 set local role anon;
 select throws_ok($$ select * from public.partner_reacted() $$, '42501', null, 'anonymous cannot call it');
 select throws_ok($$ select * from public.watches $$, '42501', null, 'anonymous has no access');
+
+-- series ratings and favorites (b's watches were kept; episode 3 has aired by now)
+set local role authenticated;
+select pg_temp.login('b');
+delete from public.show_status;
+delete from public.watches where episode = 3;
+select throws_ok($$ insert into public.series_reviews (tmdb_id, rating) values (1,4) $$, '42501', null, 'no series rating before finishing');
+insert into public.watches (tmdb_id, season, episode) values (1,1,3);
+select lives_ok($$ insert into public.series_reviews (tmdb_id, rating, body) values (1,4.5,'all of it') $$, 'series rating after finishing');
+select lives_ok($$ insert into public.favorites (show_ids) values ('{1}') $$, 'member picks favorites');
+select lives_ok($$ insert into public.favorites (show_ids) values ('{1}') on conflict (user_id) do update set show_ids = excluded.show_ids $$, 'the app can change them');
+select throws_ok($$ update public.favorites set show_ids = '{1,2,3,4,5}' $$, '23514', null, 'at most four');
+select pg_temp.login('a');
+select is((select count(*) from public.series_reviews)::int, 0, 'series rating locked before finishing');
+select is((select count(*) from public.favorites)::int, 0, 'favorites stay private');
+insert into public.watches (tmdb_id, season, episode) values (1,1,2);
+select is((select count(*) from public.series_reviews)::int, 1, 'series rating unlocks after finishing');
+select pg_temp.login('c');
+select is((select count(*) from public.series_reviews)::int + (select count(*) from public.favorites)::int, 0, 'outsider sees neither');
 
 select * from finish();
 rollback;
