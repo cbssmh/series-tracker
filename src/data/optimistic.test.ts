@@ -8,9 +8,9 @@ const e2 = { season: 1, episode: 2 }
 const now = '2026-12-25T00:00:00Z'
 
 describe('optimistic changes', () => {
-  it('adds watches once, timing only the last of several', () => {
+  it('adds watches once, all with the date given', () => {
     const next = checked(checked(empty, 1, [e1, e2], now), 1, [e2], now)
-    expect(next.mine.map((w) => w.watchedAt)).toEqual([null, now])
+    expect(next.mine.map((w) => w.watchedAt)).toEqual([now, now])
     expect(empty.mine).toEqual([])
   })
   it('removes only the one episode', () => {

@@ -92,7 +92,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       const other = members.find((m) => m.user_id !== userId)
 
       const watching = await all<{ tmdb_id: number; status: string; updated_at: string }>((a, b) =>
-        db.from('show_status').select('tmdb_id,status,updated_at').eq('user_id', userId).in('status', ['watching', 'dropped'])
+        db.from('show_status').select('tmdb_id,status,updated_at').eq('user_id', userId).in('status', ['watching', 'dropped', 'want'])
           .order('updated_at', { ascending: false }).order('tmdb_id').range(a, b),
       )
       const ids = watching.map((w) => w.tmdb_id)
@@ -100,12 +100,11 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       // Stopped shows count too: what was watched of them stays in the other person's activity.
       const theirs = other
         ? await all<{ tmdb_id: number; status: string }>((a, b) =>
-            db.from('show_status').select('tmdb_id,status').eq('user_id', other.user_id).in('status', ['watching', 'dropped'])
+            db.from('show_status').select('tmdb_id,status').eq('user_id', other.user_id).in('status', ['watching', 'dropped', 'want'])
               .order('updated_at', { ascending: false }).order('tmdb_id').range(a, b),
           )
         : []
-      const theirIds = theirs.map((w) => w.tmdb_id).filter((id) => !ids.includes(id))
-      const every = [...ids, ...theirIds]
+      const every = [...new Set([...ids, ...theirs.map((w) => w.tmdb_id)])]
       const names = {
         myName: me.display_name,
         partnerName: other?.display_name,
@@ -117,20 +116,6 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       const toWatch = (w: WatchRow): Watch => ({
         showId: w.tmdb_id, season: w.season, episode: w.episode, watchedAt: w.watched_at,
       })
-      const wanted = await all<{ tmdb_id: number }>((a, b) =>
-        db.from('show_status').select('tmdb_id').eq('user_id', userId).eq('status', 'want')
-          .order('updated_at', { ascending: false }).order('tmdb_id').range(a, b),
-      )
-      const wantedRows = wanted.length
-        ? await all<ShowRow>((a, b) =>
-            db.from('shows').select('*').in('tmdb_id', wanted.map((w) => w.tmdb_id)).order('tmdb_id').range(a, b),
-          )
-        : []
-      const watchlist: Show[] = wanted.flatMap((w) =>
-        wantedRows
-          .filter((s) => s.tmdb_id === w.tmdb_id)
-          .map((s) => ({ id: s.tmdb_id, name: s.name, posterUrl: poster(s.poster_path), seasons: [] })),
-      )
       // These two tables are missing until their SQL has been run.
       const favoritesOf = (id: string) =>
         all<{ show_ids: number[] }>((a, b) => db.from('favorites').select('show_ids').eq('user_id', id).range(a, b))
@@ -141,7 +126,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       ])
       const none = {
         shows: [], partnerShows: [], mine: [], partner: [], reactions: [], reviews: [], locked: [],
-        dropped, favorites, partnerFavorites, watchlist,
+        dropped, favorites, partnerFavorites, watchlist: [], partnerWatchlist: [],
       }
       if (!every.length) return { ...none, ...names }
 
@@ -197,6 +182,18 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
             })),
         }
       }
+      const mine = watches.filter((w) => w.user_id === userId).map(toWatch)
+      const partner = watches.filter((w) => w.user_id !== userId).map(toWatch)
+      // Saved for later: titles and posters are enough for the list.
+      const saved = (rows: { tmdb_id: number; status: string }[]): Show[] =>
+        rows
+          .filter((w) => w.status === 'want' && byId.has(w.tmdb_id))
+          .map((w) => ({ id: w.tmdb_id, name: byId.get(w.tmdb_id)!.name, posterUrl: poster(byId.get(w.tmdb_id)!.poster_path), seasons: [] }))
+      // A saved show only counts as started if something of it was watched (saved to watch again).
+      const started = (rows: { tmdb_id: number; status: string }[], seen: Watch[]) =>
+        rows.filter((w) => w.status !== 'want' || seen.some((x) => x.showId === w.tmdb_id)).map((w) => w.tmdb_id)
+      const myIds = started(watching, mine)
+      const onlyTheirs = started(theirs, partner).filter((id) => !myIds.includes(id))
       return {
         ...names,
         dropped,
@@ -205,7 +202,8 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         })),
         favorites,
         partnerFavorites,
-        watchlist,
+        watchlist: saved(watching),
+        partnerWatchlist: saved(theirs),
         // Season 0 stands for the whole series (specials are never loaded).
         reviews: [...reviews, ...series.map((r) => ({ ...r, season: 0 }))].map((r) => ({
           showId: r.tmdb_id, season: r.season, rating: Number(r.rating ?? 0), body: r.body ?? '',
@@ -214,10 +212,10 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         locked: announced
           .filter((k) => !visible.has(`${k.tmdb_id}/${k.season}/${k.episode}`))
           .map((k) => ({ showId: k.tmdb_id, season: k.season, episode: k.episode })),
-        shows: ids.filter((id) => byId.has(id)).map(toShow).filter((s) => s.seasons.length),
-        partnerShows: theirIds.filter((id) => byId.has(id)).map(toShow).filter((s) => s.seasons.length),
-        mine: watches.filter((w) => w.user_id === userId).map(toWatch),
-        partner: watches.filter((w) => w.user_id !== userId).map(toWatch),
+        shows: myIds.filter((id) => byId.has(id)).map(toShow).filter((s) => s.seasons.length),
+        partnerShows: onlyTheirs.filter((id) => byId.has(id)).map(toShow).filter((s) => s.seasons.length),
+        mine,
+        partner,
       }
     },
 
@@ -231,11 +229,10 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       if (error) throw error
     },
 
-    async checkMany(showId, ats) {
+    async checkMany(showId, ats, watchedAt) {
       await write('watches',
-        ats.map((at, i) => ({
-          user_id: userId, tmdb_id: showId, season: at.season, episode: at.episode,
-          watched_at: i === ats.length - 1 ? new Date().toISOString() : null,
+        ats.map((at) => ({
+          user_id: userId, tmdb_id: showId, season: at.season, episode: at.episode, watched_at: watchedAt,
         })),
         'user_id,tmdb_id,season,episode', true)
     },
@@ -314,7 +311,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
     async refresh() {
       // Shows either person is watching whose cached data is more than a day old.
       const watching = await all<{ tmdb_id: number }>((a, b) =>
-        db.from('show_status').select('tmdb_id').eq('status', 'watching')
+        db.from('show_status').select('tmdb_id').in('status', ['watching', 'want'])
           .order('user_id').order('tmdb_id').range(a, b),
       )
       const ids = [...new Set(watching.map((w) => w.tmdb_id))]
@@ -340,12 +337,12 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
     },
 
     // Order matters: each table refers to the one saved before it.
-    async add(show, seen) {
+    async add(show, seen, watchedAt) {
       const cached_at = new Date().toISOString()
       await saveShow(show, cached_at)
       await saveEpisodes(show, cached_at)
       await write('watches',
-        seen.map((at) => ({ user_id: userId, tmdb_id: show.id, ...at, watched_at: null })),
+        seen.map((at) => ({ user_id: userId, tmdb_id: show.id, ...at, watched_at: watchedAt })),
         'user_id,tmdb_id,season,episode', true)
       await write('show_status',
         [{ user_id: userId, tmdb_id: show.id, status: 'watching', updated_at: cached_at }],
@@ -355,14 +352,6 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
     async setDate(showId, at, watchedAt) {
       const { error } = await db.from('watches').update({ watched_at: watchedAt })
         .match({ user_id: userId, tmdb_id: showId, season: at.season, episode: at.episode })
-      if (error) throw error
-    },
-
-    async dateMissing(showId, season, watchedAt) {
-      let update = db.from('watches').update({ watched_at: watchedAt })
-        .match({ user_id: userId, tmdb_id: showId }).is('watched_at', null)
-      if (season !== null) update = update.eq('season', season)
-      const { error } = await update
       if (error) throw error
     },
 
@@ -376,8 +365,14 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
     },
 
     async unwant(showId) {
-      const { error } = await db.from('show_status').delete()
-        .match({ user_id: userId, tmdb_id: showId, status: 'want' })
+      const key = { user_id: userId, tmdb_id: showId, status: 'want' }
+      const { data, error: unread } = await db.from('watches').select('episode')
+        .match({ user_id: userId, tmdb_id: showId }).limit(1)
+      if (unread) throw unread
+      // A show saved to watch again keeps its place among the watched ones.
+      const { error } = data?.length
+        ? await db.from('show_status').update({ status: 'watching' }).match(key)
+        : await db.from('show_status').delete().match(key)
       if (error) throw error
     },
 

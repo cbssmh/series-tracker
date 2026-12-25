@@ -2,6 +2,7 @@ import { timeAgo } from '../data/progress'
 import { rows, theirRatings, type Row } from '../data/rows'
 import type { Library } from '../data/types'
 import { Poster } from './Poster'
+import { Lock } from './Lock'
 import { stars } from './stars'
 
 type Props = { library: Library; onProfile: () => void; onRecord: (row: Row) => void }
@@ -39,7 +40,7 @@ export function Activity({ library, onProfile, onRecord }: Props) {
                   </span>
                   <small>
                     {row.label} {given ? <span className="stars-given">{stars(given)}</span> : null} {emojis.join('')}
-                    {library.locked.some(here) && <span title="Reaction locked">🔒</span>}
+                    {library.locked.some(here) && <Lock name={name} />}
                   </small>
                 </span>
                 <span className="when">{timeAgo(row.entries[0].watchedAt, new Date())}</span>

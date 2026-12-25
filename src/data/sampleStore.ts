@@ -71,13 +71,13 @@ export function sampleStore(): Store {
       )
       if (!exists) library.mine.push({ showId, ...at, watchedAt: new Date().toISOString() })
     },
-    async checkMany(showId, ats) {
-      for (const [i, at] of ats.entries()) {
+    async checkMany(showId, ats, watchedAt) {
+      for (const at of ats) {
         const exists = library.mine.some(
           (w) => w.showId === showId && w.season === at.season && w.episode === at.episode,
         )
         if (!exists) {
-          library.mine.push({ showId, ...at, watchedAt: i === ats.length - 1 ? new Date().toISOString() : null })
+          library.mine.push({ showId, ...at, watchedAt })
         }
       }
     },
@@ -96,11 +96,6 @@ export function sampleStore(): Store {
     async setDate(showId, at, watchedAt) {
       library.mine = library.mine.map((w) =>
         w.showId === showId && w.season === at.season && w.episode === at.episode ? { ...w, watchedAt } : w,
-      )
-    },
-    async dateMissing(showId, season, watchedAt) {
-      library.mine = library.mine.map((w) =>
-        w.showId === showId && w.watchedAt === null && (season === null || w.season === season) ? { ...w, watchedAt } : w,
       )
     },
     async want(show) {
@@ -161,7 +156,7 @@ export function sampleStore(): Store {
     async refresh() {
       return false
     },
-    async add(show, seen) {
+    async add(show, seen, watchedAt) {
       library.watchlist = library.watchlist?.filter((s) => s.id !== show.id)
       library.dropped = library.dropped.filter((id) => id !== show.id)
       library.shows = [show, ...library.shows.filter((s) => s.id !== show.id)]
@@ -169,7 +164,7 @@ export function sampleStore(): Store {
         const exists = library.mine.some(
           (w) => w.showId === show.id && w.season === at.season && w.episode === at.episode,
         )
-        if (!exists) library.mine.push({ showId: show.id, ...at, watchedAt: null })
+        if (!exists) library.mine.push({ showId: show.id, ...at, watchedAt })
       }
     },
     async uncheck(showId, at) {

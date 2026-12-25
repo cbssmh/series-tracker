@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Lock } from './Lock'
 import { finales, rows, theirRatings, type Row } from '../data/rows'
 import type { Library, Show } from '../data/types'
 import { Poster } from './Poster'
@@ -11,19 +11,6 @@ type Props = {
   onBack: () => void
   onProfile: () => void
   onShow: () => void
-}
-
-/** A lock that explains itself only when tapped. */
-function Lock({ says }: { says: string }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <span className="lock">
-      {open && <small>{says}</small>}
-      <button aria-label="Why is this locked?" aria-expanded={open} onClick={() => setOpen(!open)}>
-        🔒
-      </button>
-    </span>
-  )
 }
 
 /** One line of the other person's activity, opened up. */
@@ -66,7 +53,7 @@ export function Record({ row, library, show, onBack, onProfile, onShow }: Props)
         </section>
       ))}
       {waiting.map((n) => (
-        <Lock key={n} says={`If ${name} rated season ${n}, it shows once you finish it.`} />
+        <Lock key={n} name={name} />
       ))}
       <ul className="episodes">
         {episodes.map((e) => {
@@ -79,7 +66,7 @@ export function Record({ row, library, show, onBack, onProfile, onShow }: Props)
               </span>
               <span className="marks">
                 {library.reactions.find((r) => !r.mine && here(r))?.emoji}
-                {library.locked.some(here) && <Lock says="Watch it to see the reaction." />}
+                {library.locked.some(here) && <Lock name={name} />}
               </span>
             </li>
           )

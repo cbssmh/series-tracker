@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { airedEpisodes, allAired, currentSeason } from '../data/progress'
-import { checked, dated, datedMissing, reacted, unchecked } from '../data/optimistic'
+import { checked, dated, reacted, unchecked } from '../data/optimistic'
 import type { Library, Position, Show, Store } from '../data/types'
 import { EmojiRow } from './EmojiRow'
 import { Poster } from './Poster'
+import { Lock } from './Lock'
 import { SeasonReview } from './SeasonReview'
 import { stars } from './stars'
 
@@ -19,15 +20,19 @@ type Props = {
   save: (work: () => Promise<void>, change?: (now: Library) => Library) => void
   onBack: () => void
   onRemove: () => void
+  /** Puts a show that is not on my list onto it. */
+  onStart: (seen: Position[], watchedAt: string | null) => void
   /** The last aired episode was just checked. */
   onAllSeen: () => void
 }
 
-export function ShowScreen({ show, library, today, busy, store, startSeason, save, onBack, onRemove, onAllSeen }: Props) {
+export function ShowScreen({ show, library, today, busy, store, startSeason, save, onBack, onRemove, onStart, onAllSeen }: Props) {
+  const listed = library.shows.some((s) => s.id === show.id)
+  const wanted = !!library.watchlist?.some((s) => s.id === show.id)
   const [removing, setRemoving] = useState(false)
   const [number, setNumber] = useState(() => startSeason ?? currentSeason(show, library.mine, today).number)
   const [open, setOpen] = useState<number>()
-  const season = show.seasons.find((s) => s.number === number) ?? show.seasons[0]
+  const season = show.seasons.find((s) => s.number === number) ?? show.seasons[0] ?? { number: 1, episodes: [] }
   const partnerName = library.partnerName ?? 'Partner'
   const dropped = library.dropped.includes(show.id)
   const same = (x: Position & { showId: number }, episode: number) =>
@@ -45,32 +50,42 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
   // Next to the series rating, the season one stays folded until asked for.
   const [rateSeason, setRateSeason] = useState(false)
 
-  const [dating, setDating] = useState(false)
-  const [date, setDate] = useState(() => localDate(new Date()))
-  const undated = library.mine.filter((w) => w.showId === show.id && w.watchedAt === null)
-  const undatedHere = undated.filter((w) => w.season === season.number).length
-  function dateAll(of: number | null) {
-    const watchedAt = new Date(`${date}T12:00:00`).toISOString()
-    save(() => store.dateMissing(show.id, of, watchedAt), (now) => datedMissing(now, show.id, of, watchedAt))
-    setDating(false)
-  }
+  // The episode tapped as the last one watched, while its date is still being asked.
+  const [asking, setAsking] = useState<number>()
+  const [date, setDate] = useState('')
 
   const dateOf = (episode: number) => {
     const at = library.mine.find((x) => same(x, episode))?.watchedAt
     return at ? localDate(new Date(at)) : ''
   }
 
-  function upTo(episode: number) {
-    const all = airedEpisodes(show, today)
-    const end = all.findIndex((e) => e.season === season.number && e.episode === episode)
-    const missing = all
-      .slice(0, end + 1)
-      .filter((e) => !library.mine.some((w) => w.showId === show.id && w.season === e.season && w.episode === e.episode))
+  const done = (at: Position) =>
+    library.mine.some((w) => w.showId === show.id && w.season === at.season && w.episode === at.episode)
+  const completed = listed && allSeen && allAired(show, today)
+
+  /** What "I watched up to E" would add. */
+  function missing(episode: number) {
+    const end = aired.findIndex((e) => e.season === season.number && e.episode === episode)
+    return { end, list: aired.slice(0, end + 1).filter((e) => !done(e)) }
+  }
+
+  function mark(episode: number, watchedAt: string | null) {
+    const { end, list } = missing(episode)
+    setAsking(undefined)
+    setDate('')
+    if (!listed) return onStart(list, watchedAt)
     save(
-      () => store.checkMany(show.id, missing),
-      (now) => checked(now, show.id, missing, new Date().toISOString()),
+      () => store.checkMany(show.id, list, watchedAt),
+      (now) => checked(now, show.id, list, watchedAt),
     )
-    if (end === all.length - 1 && allAired(show, today) && !review(true, 0)) onAllSeen()
+    if (end === aired.length - 1 && allAired(show, today) && !review(true, 0)) onAllSeen()
+  }
+
+  function upTo(episode: number) {
+    // Just the next episode of a show I am on was watched now; anything more, ask when.
+    if (listed && missing(episode).list.length === 1) return mark(episode, new Date().toISOString())
+    setDate('')
+    setAsking(episode)
   }
 
   return (
@@ -84,6 +99,29 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
       <div className="record">
         <Poster show={show} season={season} />
       </div>
+      <div className="actions">
+        {!listed && (
+          <button className="watched" disabled={busy} onClick={() => onStart([], null)}>
+            Start watching
+          </button>
+        )}
+        {dropped && (
+          <button className="watched" disabled={busy} onClick={() => save(() => store.setDropped(show.id, false))}>
+            Resume watching
+          </button>
+        )}
+        {completed && <p className="finished">Finished ★</p>}
+        {(!listed || completed) && (
+          <button
+            className="outline"
+            disabled={busy}
+            onClick={() => save(() => (wanted ? store.unwant(show.id) : store.want(show)))}
+          >
+            {wanted ? 'Remove from watchlist' : 'Watch later'}
+          </button>
+        )}
+      </div>
+      {!listed && <p className="hint">Already started? Tap the last episode u watched</p>}
       <div className="chips" aria-label="Season">
         {show.seasons.map((s) => (
           <button
@@ -92,6 +130,7 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
             onClick={() => {
               setNumber(s.number)
               setOpen(undefined)
+              setAsking(undefined)
             }}
           >
             S{s.number}
@@ -111,7 +150,10 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
                 className="row"
                 disabled={!aired}
                 aria-expanded={open === e.number}
-                onClick={() => setOpen(open === e.number ? undefined : e.number)}
+                onClick={() => {
+                  setOpen(open === e.number ? undefined : e.number)
+                  setAsking(undefined)
+                }}
               >
                 <span className="check">{watched ? '✓' : ''}</span>
                 <span className="number">E{e.number}</span>
@@ -128,9 +170,9 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
                       {theirs.emoji}
                     </span>
                   )}
-                  {hidden && <span title={`${partnerName} reacted`}>🔒</span>}
                 </span>
               </button>
+              {hidden && <Lock name={partnerName} />}
               {open === e.number && watched && (
                 <div className="detail">
                   <label className="when-watched">
@@ -171,10 +213,29 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
                   </button>
                 </div>
               )}
-              {open === e.number && !watched && aired && (
+              {open === e.number && !watched && aired && asking !== e.number && (
                 <div className="detail">
                   <button className="watched" disabled={busy} onClick={() => upTo(e.number)}>
                     I watched up to E{e.number}
+                  </button>
+                </div>
+              )}
+              {open === e.number && !watched && asking === e.number && (
+                // Opened near the bottom, the question would sit behind the tab bar.
+                <div className="detail ask" ref={(node) => node?.scrollIntoView({ block: 'nearest' })}>
+                  <label className="when-watched">
+                    When did u watch?
+                    <input type="date" max={localDate(new Date())} value={date} onChange={(event) => setDate(event.target.value)} />
+                  </label>
+                  <button
+                    className="watched"
+                    disabled={busy || date < '1950-01-01'}
+                    onClick={() => mark(e.number, new Date(`${date}T12:00:00`).toISOString())}
+                  >
+                    Save
+                  </button>
+                  <button className="outline" disabled={busy} onClick={() => mark(e.number, null)}>
+                    Not sure
                   </button>
                 </div>
               )}
@@ -182,30 +243,6 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
           )
         })}
       </ul>
-      {undated.length > 0 && !dating && (
-        <button className="outline" onClick={() => setDating(true)}>
-          Set date · {undated.length} without one
-        </button>
-      )}
-      {undated.length > 0 && dating && (
-        <div className="set-date">
-          <label className="when-watched">
-            Watched on
-            <input type="date" max={localDate(new Date())} value={date} onChange={(e) => setDate(e.target.value)} />
-          </label>
-          {undatedHere > 0 && (
-            <button className="outline" disabled={date < '1950-01-01'} onClick={() => dateAll(season.number)}>
-              Season {season.number} · {undatedHere}
-            </button>
-          )}
-          <button className="outline" disabled={date < '1950-01-01'} onClick={() => dateAll(null)}>
-            Whole show · {undated.length}
-          </button>
-          <button className="drop" onClick={() => setDating(false)}>
-            Cancel
-          </button>
-        </div>
-      )}
       {series && (
         <SeasonReview
           key={`all:${review(true, 0)?.rating}:${review(true, 0)?.body}`}
@@ -232,9 +269,13 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
           onSave={(rating, body) => save(() => store.review(show.id, season.number, rating, body))}
         />
       )}
-      <button className="drop" disabled={busy} onClick={() => save(() => store.setDropped(show.id, !dropped))}>
-        {dropped ? 'Resume watching' : 'Stop watching this show'}
-      </button>
+      {listed && !dropped && !completed && (
+        <button className="drop" disabled={busy} onClick={() => save(() => store.setDropped(show.id, true))}>
+          Stop watching this show
+        </button>
+      )}
+      {listed && (
+        <>
       {removing ? (
         <div className="remove">
           <p>Delete everything u logged for {show.name}? This can’t be undone.</p>
@@ -247,6 +288,8 @@ export function ShowScreen({ show, library, today, busy, store, startSeason, sav
         <button className="drop" onClick={() => setRemoving(true)}>
           Added by mistake? Remove
         </button>
+      )}
+        </>
       )}
     </main>
   )

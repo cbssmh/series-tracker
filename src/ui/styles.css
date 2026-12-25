@@ -202,7 +202,17 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .row-of progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 4px; margin: 6px 0 2px; border: 0; border-radius: 2px; overflow: hidden; background: #2a333c; }
 .row-of progress::-webkit-progress-bar { background: #2a333c; }
 .row-of progress::-webkit-progress-value { background: #00c46a; }
-.lock { display: inline-flex; align-items: center; gap: 8px; justify-content: center; }
-.lock button { background: none; min-width: 44px; min-height: 44px; padding: 0; }
-.lock small { color: #93a1ad; font-size: 13px; }
 .record + .chips { margin-top: 4px; }
+.lock { display: inline-flex; justify-content: center; }
+.lock button { position: relative; z-index: 2; background: none; min-width: 44px; min-height: 44px; padding: 0; }
+.what .lock button { min-width: 32px; min-height: 24px; }
+.lock-note { position: fixed; left: 16px; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 20; padding: 12px; border-radius: 8px; background: #2a333c; color: #e8edf2; font-size: 14px; text-align: center; }
+.episodes li { position: relative; }
+.episodes li > .lock { position: absolute; right: 0; top: 2px; }
+.episodes li > .row { padding-right: 48px; }
+.lists { gap: 20px; justify-content: flex-start; }
+.lists button { background: none; padding: 0; min-height: 44px; color: #5f6e7c; font: inherit; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
+.lists button[aria-pressed="true"] { color: #e8edf2; border-bottom: 2px solid #00c46a; }
+.finished { margin: 0; text-align: center; color: #00c46a; font-weight: 700; }
+.lists ~ .four.done { padding: 0 24px; }
+.detail.ask { scroll-margin-bottom: calc(90px + env(safe-area-inset-bottom)); }

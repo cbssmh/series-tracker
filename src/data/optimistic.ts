@@ -4,11 +4,10 @@ import type { Emoji, EpisodeKey, Library, Position } from './types'
 const is = (a: EpisodeKey, showId: number, at: Position) =>
   a.showId === showId && a.season === at.season && a.episode === at.episode
 
-export function checked(library: Library, showId: number, ats: Position[], now: string): Library {
+export function checked(library: Library, showId: number, ats: Position[], watchedAt: string | null): Library {
   const added = ats
     .filter((at) => !library.mine.some((w) => is(w, showId, at)))
-    // Like the store: of several past episodes, only the last one gets a time.
-    .map((at, i, all) => ({ showId, ...at, watchedAt: i === all.length - 1 ? now : null }))
+    .map((at) => ({ showId, ...at, watchedAt }))
   return { ...library, mine: [...library.mine, ...added] }
 }
 
@@ -18,12 +17,6 @@ export function unchecked(library: Library, showId: number, at: Position): Libra
 
 export function dated(library: Library, showId: number, at: Position, watchedAt: string | null): Library {
   return { ...library, mine: library.mine.map((w) => (is(w, showId, at) ? { ...w, watchedAt } : w)) }
-}
-
-export function datedMissing(library: Library, showId: number, season: number | null, watchedAt: string): Library {
-  const missing = (w: Library['mine'][number]) =>
-    w.showId === showId && w.watchedAt === null && (season === null || w.season === season)
-  return { ...library, mine: library.mine.map((w) => (missing(w) ? { ...w, watchedAt } : w)) }
 }
 
 export function reacted(library: Library, showId: number, at: Position, emoji: Emoji | null): Library {

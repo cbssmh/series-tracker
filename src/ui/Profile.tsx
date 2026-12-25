@@ -3,6 +3,7 @@ import { currentSeason, finishedSeasons, lastWatched, nextEpisode, utcDate } fro
 import { episodeLabel, rows, type Row } from '../data/rows'
 import type { Library, Show } from '../data/types'
 import { Poster } from './Poster'
+import { Lock } from './Lock'
 import { stars } from './stars'
 
 export type View = 'summary' | 'finished' | 'diary' | 'watchlist'
@@ -13,8 +14,7 @@ type Props = {
   theirs?: boolean
   view: View
   onView: (view: View) => void
-  onOpen?: (showId: number, season?: number) => void
-  onAdd?: (showId: number) => void
+  onOpen: (showId: number, season?: number) => void
   onFavorites?: (ids: number[]) => void
   onSettings?: () => void
   onBack?: () => void
@@ -22,7 +22,7 @@ type Props = {
 
 const month = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 
-export function Profile({ library, theirs = false, view, onView, onOpen, onAdd, onFavorites, onSettings, onBack }: Props) {
+export function Profile({ library, theirs = false, view, onView, onOpen, onFavorites, onSettings, onBack }: Props) {
   const [editing, setEditing] = useState(false)
   // Which month is open: the newest until one is tapped, null when all are closed.
   const [picked, setPicked] = useState<string | null>()
@@ -34,12 +34,7 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onAdd, 
     .map(byId)
     .filter((s): s is Show => !!s)
   const poster = (show: Show) => <Poster show={show} season={currentSeason(show, watches, utcDate(new Date()))} />
-  const onList = (id: number) => library.shows.some((s) => s.id === id)
-  // A show on my list opens; one that is only theirs can be added.
-  const open = (id: number, season?: number) => {
-    if (onList(id)) onOpen?.(id, season)
-    else onAdd?.(id)
-  }
+  const open = (id: number, season?: number) => onOpen(id, season)
 
   const rated = library.reviews.filter((r) => r.mine !== theirs)
   const seasonsDone = finishedSeasons(shows, watches)
@@ -61,7 +56,8 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onAdd, 
       show,
       season,
       seasons: whole ? 'Series' : episodeLabel(numbers).replaceAll('E', 'S'),
-      mark: rating ? stars(rating) : unseen ? '🔒' : theirs ? '' : 'Rate ★',
+      mark: rating ? stars(rating) : theirs ? '' : 'Rate ★',
+      locked: !rating && unseen,
     }
   })
 
@@ -94,23 +90,24 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onAdd, 
             <strong>{show.name}</strong>
             <small>
               {row.label} {emojis.join('')}
-              {theirs && library.locked.some(here) && '🔒'}
             </small>
           </span>
         </button>
+        {theirs && library.locked.some(here) && <Lock name={name} />}
       </li>
     )
   }
 
   const grid = (list: typeof finished) => (
     <ul className="four done">
-      {list.map(({ show, season, seasons, mark }) => (
+      {list.map(({ show, season, seasons, mark, locked }) => (
         <li key={show.id}>
           <button aria-label={show.name} onClick={() => open(show.id, season.number)}>
             <Poster show={show} season={season} />
             <span>{mark}</span>
             <small>{seasons}</small>
           </button>
+          {locked && <Lock name={name} />}
         </li>
       ))}
     </ul>
@@ -174,12 +171,12 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onAdd, 
       return [{ show, season, last, seen, at }]
     })
     .sort((a, b) => b.at - a.at)
-  const watchlist = library.watchlist ?? []
+  const watchlist = (theirs ? library.partnerWatchlist : library.watchlist) ?? []
   const later = (list: Show[]) => (
     <ul className="four done">
       {list.map((show) => (
         <li key={show.id}>
-          <button aria-label={show.name} onClick={() => onAdd?.(show.id)}>
+          <button aria-label={show.name} onClick={() => open(show.id)}>
             <Poster show={show} season={{ number: 1, episodes: [] }} />
           </button>
         </li>
@@ -190,7 +187,7 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onAdd, 
   if (view === 'watchlist') {
     return (
       <main className="screen">
-        {top('Watchlist', () => onView('summary'))}
+        {top(`${whose}Watchlist`, () => onView('summary'))}
         {!watchlist.length && <p className="none">Shows saved for later show up here.</p>}
         {later(watchlist)}
       </main>
@@ -212,7 +209,7 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onAdd, 
       <main className="screen">
         {top(`${whose}Diary`, () => onView('summary'))}
         {!lines.length && <p className="none">Episodes checked off show up here.</p>}
-        {lines.length > 0 && <p className="none">Episodes added all at once have no date. Open one to set it.</p>}
+        {lines.length > 0 && <p className="none">Episodes without a date are not listed. Open one to set it.</p>}
         <ul className="months">
           {months.map((m) => (
             <li key={m.name}>
@@ -302,7 +299,7 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onAdd, 
       {section(theirs && finished.length ? `Finished · ${finished.length}` : 'Finished', 'finished')}
       {!theirs && (finished.length ? grid(finished.slice(0, 4)) : <p className="none">Seasons finished show up here.</p>)}
       {/* One line only, so the profile still fits one screen. */}
-      {!theirs && section(watchlist.length ? `Watchlist · ${watchlist.length}` : 'Watchlist', 'watchlist')}
+      {section(watchlist.length ? `Watchlist · ${watchlist.length}` : 'Watchlist', 'watchlist')}
       {section('Diary', 'diary')}
       {months[0] ? (
         <ul className="months">

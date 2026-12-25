@@ -37,6 +37,7 @@ export type Library = {
   partnerFavorites?: number[]
   /** Saved for later. Titles and posters only, so `seasons` is empty. */
   watchlist?: Show[]
+  partnerWatchlist?: Show[]
 }
 
 /** The only door to user data. A Supabase version will replace the sample one. */
@@ -44,8 +45,8 @@ export interface Store {
   load(): Promise<Library>
   check(showId: number, at: Position): Promise<void>
   uncheck(showId: number, at: Position): Promise<void>
-  /** Several past episodes at once; only the last one gets a time. */
-  checkMany(showId: number, ats: Position[]): Promise<void>
+  /** Several past episodes at once, all on one date, or none if it is not known. */
+  checkMany(showId: number, ats: Position[], watchedAt: string | null): Promise<void>
   react(showId: number, at: Position, emoji: Emoji | null): Promise<void>
   review(showId: number, season: number, rating: number, body: string): Promise<void>
   setDropped(showId: number, dropped: boolean): Promise<void>
@@ -56,15 +57,13 @@ export interface Store {
   setFavorites(showIds: number[]): Promise<void>
   /** When an episode was watched; null if not known. */
   setDate(showId: number, at: Position, watchedAt: string | null): Promise<void>
-  /** Gives one date to my watches that have none, in one season or the whole show. */
-  dateMissing(showId: number, season: number | null, watchedAt: string): Promise<void>
-  /** Puts a show that is not on the watching list aside for later. */
+  /** Saves a show for later; a finished one can be saved to watch again. */
   want(show: Show): Promise<void>
   unwant(showId: number): Promise<void>
   search(query: string): Promise<Found[]>
   details(showId: number): Promise<Show>
   /** Re-reads outdated show data so new episodes appear. True if anything was saved. */
   refresh(): Promise<boolean>
-  /** Puts a show on the watching list; `seen` are past episodes, saved without a time. */
-  add(show: Show, seen: Position[]): Promise<void>
+  /** Puts a show on the watching list; `seen` are past episodes. */
+  add(show: Show, seen: Position[], watchedAt: string | null): Promise<void>
 }
