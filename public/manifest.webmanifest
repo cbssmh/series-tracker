@@ -1,0 +1,9 @@
+{
+  "name": "Series Tracker",
+  "short_name": "Series",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#14181c",
+  "theme_color": "#14181c",
+  "icons": [{ "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}

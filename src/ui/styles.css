@@ -1,0 +1,30 @@
+:root { color-scheme: dark; font-family: -apple-system, system-ui, sans-serif; background: #14181c; color: #e8edf2; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { padding: calc(env(safe-area-inset-top) + 12px) 0 calc(env(safe-area-inset-bottom) + 72px); }
+h1 { font-size: 15px; font-weight: 600; margin: 0 24px 12px; color: #93a1ad; }
+h2 { font-size: 21px; margin: 4px 0; }
+p { margin: 2px 0; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+.carousel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 14px; padding: 0 24px; scroll-padding: 0 24px; }
+.carousel::-webkit-scrollbar { display: none; }
+.card { flex: 0 0 min(100%, 360px); scroll-snap-align: center; text-align: center; }
+.poster { width: min(100%, calc(52dvh * 2 / 3)); aspect-ratio: 2 / 3; border-radius: 12px; object-fit: cover; margin: 0 auto; }
+.drawn { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; padding: 16px; }
+.drawn strong { font-size: 24px; line-height: 1.15; }
+.dots { background: none; display: flex; gap: 8px; justify-content: center; width: 100%; padding: 12px; min-height: 44px; color: #00c46a; }
+.seasons { display: flex; gap: 8px; overflow-x: auto; justify-content: safe center; padding-bottom: 8px; }
+.seasons > div { flex: 0 0 72px; }
+.seasons .ahead { opacity: 0.4; }
+.seasons .current .poster { outline: 2px solid #00c46a; outline-offset: -2px; }
+.seasons .drawn { width: 72px; padding: 6px; }
+.seasons .drawn strong { display: none; }
+.seasons .drawn span { font-size: 11px; }
+.where { font-size: 16px; }
+.partner { font-size: 14px; color: #93a1ad; }
+.watched { margin-top: 14px; width: 100%; min-height: 54px; border-radius: 14px; background: #00c46a; color: #06210f; font-size: 18px; font-weight: 700; }
+.watched:disabled { background: #2a333c; color: #93a1ad; cursor: default; }
+.toast { position: fixed; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 12px); display: flex; justify-content: space-between; align-items: center; background: #2a333c; border-radius: 12px; padding: 0 16px; min-height: 48px; }
+.toast:empty { display: none; }
+.toast button { background: none; color: #00c46a; font-weight: 700; min-height: 44px; }
+.empty { padding: 40px; text-align: center; }
