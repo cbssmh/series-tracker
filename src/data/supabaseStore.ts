@@ -161,10 +161,10 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         Object.fromEntries(rows.filter((w) => (w.round ?? 1) > 1).map((w) => [w.tmdb_id, w.round!]))
       const myRounds = rounds(watching)
       const theirRounds = rounds(theirs)
-      // These two tables are missing until their SQL has been run.
+      // A failed read fails the whole load: showing part of the records would look like they were lost.
       const favoritesOf = (id: string) =>
         all<{ show_ids: number[] }>((a, b) => db.from('favorites').select('show_ids').eq('user_id', id).range(a, b))
-          .then((rows) => rows[0]?.show_ids ?? [], () => [] as number[])
+          .then((rows) => rows[0]?.show_ids ?? [])
       const [favorites, partnerFavorites] = await Promise.all([
         favoritesOf(userId),
         other ? favoritesOf(other.user_id) : ([] as number[]),
@@ -199,15 +199,14 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
           db.from('season_reviews').select('*').in('tmdb_id', every)
             .order('user_id').order('tmdb_id').order('season').range(a, b),
         ),
-        // Missing until its SQL has been run; the app works without the lock marks.
-        all<KeyRow>((a, b) => db.rpc('partner_reacted').range(a, b)).catch(() => [] as KeyRow[]),
+        all<KeyRow>((a, b) => db.rpc('partner_reacted').range(a, b)),
         all<Omit<ReviewRow, 'season'>>((a, b) =>
           db.from('series_reviews').select('*').in('tmdb_id', every).order('user_id').order('tmdb_id').range(a, b),
-        ).catch(() => []),
+        ),
         all<WatchRow>((a, b) =>
           db.from('rewatches').select('*').in('tmdb_id', every)
             .order('user_id').order('tmdb_id').order('season').order('episode').order('round').range(a, b),
-        ).catch(() => [] as WatchRow[]),
+        ),
       ])
       const visible = new Set(
         reactions.filter((r) => r.user_id !== userId).map((r) => `${r.tmdb_id}/${r.season}/${r.episode}`),
