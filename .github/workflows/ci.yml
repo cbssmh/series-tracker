@@ -62,4 +62,4 @@ jobs:
       - name: Apply database changes
         run: npx --yes "$CLI" db push --yes --remote="$REMOTE"
       - name: Deploy the search function
-        run: npx --yes "$CLI" functions deploy tmdb --no-verify-jwt --use-api --remote="$PROJECT"
+        run: npx --yes "$CLI" functions deploy tmdb --no-verify-jwt --use-api --remote="$PROJECT" --yes
