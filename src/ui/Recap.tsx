@@ -76,7 +76,7 @@ function MapCard({ stats }: { stats: Stats }) {
   )
 }
 
-const RINGS = ['#0c6b54', '#4fb597', '#b03a64']
+const RINGS = ['#0c6b54', '#449d83', '#7c5663']
 
 function GenreCard({ stats }: { stats: Stats }) {
   return (
