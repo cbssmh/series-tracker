@@ -30,6 +30,9 @@ Product decisions were made through use and discussion.
 | "Together" shows only what both watched | Hours and ratings side by side invited comparison |
 | Loading goes out in two rounds | One request after another made every start and save slow |
 | A failed read fails the whole load | A partly loaded screen looks like lost records |
+| TMDB averages are grey and labelled, and hidden under five votes | Not to be taken for our own stars |
+| An episode's average and title appear on the same tap | Rows are too narrow for both, and one tap is one rule |
+| "For you" comes from TMDB's recommendations for shows rated four stars or more | No recommendation engine of our own to keep |
 
 ## Problems found in use
 | Problem | Fix |
@@ -80,3 +83,4 @@ Product decisions were made through use and discussion.
 - The app and the database deploy separately.
 - Every save reads the whole library again. Fine at this size; it grows with the records.
 - A show can be sent once.
+- Suggestions, cast and averages need the deployed function to be as new as the app; until then they are left out.

@@ -203,9 +203,7 @@ describe('spoilers and dates', () => {
     await open()
     tap('Episodes of Harbor Lights')
     fireEvent.click((await screen.findByText('E5')).closest('button')!)
-    tap('Show the title of E5')
-    expect(screen.queryByRole('button', { name: 'Show the title of E5' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Show the title of E4' })).toBeNull()
+    expect(screen.getByText('E5').nextElementSibling?.className).not.toContain('spoil')
     expect(screen.getByText('E6').nextElementSibling?.className).toContain('spoil')
   })
 

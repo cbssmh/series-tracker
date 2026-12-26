@@ -2,8 +2,11 @@ import { useState } from 'react'
 import { DateSheet } from './DateSheet'
 import { airedEpisodes, allAired, currentSeason, everMine } from '../data/progress'
 import { removed, reviewed, roundSet, setStopped, started, wanted, unchecked } from '../data/optimistic'
-import type { Library, Position, Show, Store } from '../data/types'
+import type { Library, Person, Position, Show, Store } from '../data/types'
+import { Cast } from './Cast'
 import { EpisodeList } from './EpisodeList'
+import { useAsked } from './useAsked'
+import { ratingsOf } from '../data/ratings'
 import { Poster } from './Poster'
 import { ShowActions } from './ShowActions'
 import { ShowRatings } from './ShowRatings'
@@ -23,9 +26,16 @@ type Props = {
   onStart: (seen: Position[], watchedAt: string | null) => void
   /** The last aired episode was just checked. */
   onAllSeen: () => void
+  /** The cast is shown in place of my record; kept by Home so coming back finds it. */
+  cast?: boolean
+  onCast: (cast: boolean) => void
+  onPerson: (person: Person) => void
 }
 
-export function ShowScreen({ show, library, today, store, startSeason, save, onBack, onRemove, onStart, onAllSeen }: Props) {
+export function ShowScreen({ show, library, today, store, startSeason, save, onBack, onRemove, onStart, onAllSeen, cast, onCast, onPerson }: Props) {
+  // A show fetched just now brings its averages; one from my list has to ask.
+  const asked = useAsked(show.rating === undefined ? () => store.ratings(show.id) : undefined, show.id).value
+  const ratings = asked ?? ratingsOf(show)
   const listed = library.shows.some((s) => s.id === show.id)
   const [removing, setRemoving] = useState(false)
   const [number, setNumber] = useState(() => startSeason ?? currentSeason(show, library.mine, today).number)
@@ -123,9 +133,20 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
           ‹ Back
         </button>
       </header>
-      <div className="record">
-        <Poster show={show} season={season} />
+      <div className={cast ? 'record small' : 'record'}>
+        <button aria-label={cast ? 'Back to your record' : `Cast of ${show.name}`} onClick={() => onCast(!cast)}>
+          <Poster show={show} season={season} />
+        </button>
       </div>
+      {cast ? (
+        <Cast store={store} showId={show.id} onPick={onPerson} />
+      ) : (
+        <>
+      {ratings.show && (
+        <p className="average">
+          ★ {ratings.show.toFixed(1)} <small>TMDB</small>
+        </p>
+      )}
       <ShowActions
         show={show}
         library={library}
@@ -191,6 +212,7 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
         setAsking={setAsking}
         onStart={onStart}
         onAllSeen={onAllSeen}
+        ratings={ratings.episodes}
       />
       <ShowRatings
         library={library}
@@ -224,6 +246,8 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
         </>
       )}
       <p className="credit">Streaming data: JustWatch</p>
+        </>
+      )}
     </main>
   )
 }

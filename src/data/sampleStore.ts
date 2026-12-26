@@ -193,6 +193,31 @@ export function sampleStore(): Store {
         .filter((s) => s.name.toLowerCase().includes(q))
         .map((s) => ({ id: s.id, name: s.name, year: null }))
     },
+    async ratings(showId) {
+      const found = [...shows, ...extra, ...catalog].find((s) => s.id === showId)
+      return {
+        show: 4.2,
+        episodes: Object.fromEntries(
+          (found?.seasons ?? []).flatMap((s) => s.episodes.map((e) => [`${s.number}/${e.number}`, 3.6 + ((s.number + e.number) % 10) / 10])),
+        ),
+      }
+    },
+    async discover() {
+      const names = (list: Show[]) => list.map((s) => ({ id: s.id, name: s.name, year: null }))
+      return { forYou: names(catalog), popular: names([...catalog, ...extra].reverse()) }
+    },
+    async cast() {
+      return [
+        { id: 101, name: 'Mina Park', role: 'June' },
+        { id: 102, name: 'Leo Hart', role: 'Sam' },
+        { id: 103, name: 'Ada Weiss', role: 'Ruth' },
+        { id: 104, name: 'Ken Ito', role: 'Noah' },
+        { id: 105, name: 'Iris Vale', role: null },
+      ]
+    },
+    async credits() {
+      return [...shows, ...catalog].map((s) => ({ id: s.id, name: s.name, year: null }))
+    },
     async about(showIds) {
       return Object.fromEntries(showIds.flatMap((id) => (facts[id] ? [[id, facts[id]]] : [])))
     },

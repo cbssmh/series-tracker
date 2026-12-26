@@ -33,7 +33,7 @@ describe('search', () => {
     await screen.findByRole('button', { name: /Glass Orchard/ })
     expect(search.mock.calls).toEqual([['glass']])
     fireEvent.change(box, { target: { value: '' } })
-    await waitFor(() => expect(screen.queryByRole('button', { name: /Glass Orchard/ })).toBeNull())
+    await waitFor(() => expect(document.querySelector('.results li')).toBeNull())
   })
 })
 

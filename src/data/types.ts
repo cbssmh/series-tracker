@@ -1,7 +1,7 @@
 import type { Backup } from './export'
 import type { Providers } from './providers'
 
-export type Episode = { number: number; airDate: string | null; runtime?: number | null; name?: string | null }
+export type Episode = { number: number; airDate: string | null; runtime?: number | null; name?: string | null; /** TMDB's average, out of five. */ rating?: number | null }
 export type Season = { number: number; posterUrl?: string; episodes: Episode[] }
 export type Show = {
   id: number
@@ -12,7 +12,12 @@ export type Show = {
   genres?: string[]
   countries?: string[]
   year?: number | null
+  rating?: number | null
 }
+/** TMDB's averages out of five; episodes are keyed "season/episode". */
+export type Ratings = { show: number | null; episodes: Record<string, number> }
+export type Person = { id: number; name: string; role: string | null; photoUrl?: string }
+export type Discovery = { forYou: Found[]; popular: Found[] }
 /** What the year's recap needs to know about a show beyond its episodes. */
 export type About = Pick<Show, 'genres' | 'countries' | 'year'>
 export type Position = { season: number; episode: number }
@@ -92,7 +97,7 @@ export interface Store {
   unwant(showId: number): Promise<void>
   /** Sends the other person a show. */
   recommend(show: Show): Promise<void>
-  /** Opens one they sent: it goes on my watchlist unless the show is already on my list. */
+  /** Puts away one they sent, once dealt with. */
   dismissRecommendation(showId: number): Promise<void>
   /** Keeps which shows belong to a year's recap. */
   setYearPicks(year: number, showIds: number[]): Promise<void>
@@ -100,6 +105,13 @@ export interface Store {
   details(showId: number): Promise<Show>
   /** Genre, country and first year of several shows at once. One that cannot be found is left out. */
   about(showIds: number[]): Promise<Record<number, About>>
+  /** How others rate a show and its episodes. Not part of anyone's records. */
+  ratings(showId: number): Promise<Ratings>
+  /** Shows like the ones liked, and what is popular. */
+  discover(likedIds: number[]): Promise<Discovery>
+  cast(showId: number): Promise<Person[]>
+  /** Series a person has acted in. */
+  credits(personId: number): Promise<Found[]>
   /** Where a season can be watched now. Not part of anyone's records. */
   providers(showId: number, season: number): Promise<Providers>
   /** Re-reads outdated show data so new episodes appear. True if anything was saved. */

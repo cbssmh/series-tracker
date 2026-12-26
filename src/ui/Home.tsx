@@ -20,6 +20,8 @@ import { Welcome } from './Welcome'
 import { useStack } from './useStack'
 import { useEdgeSwipe } from './useEdgeSwipe'
 import { useRemembered } from './useRemembered'
+import { PersonScreen } from './PersonScreen'
+import { liked } from '../data/liked'
 
 /** Everything a screen needs to be drawn again when coming back to it. */
 type Screen =
@@ -29,7 +31,8 @@ type Screen =
   | { at: 'profile'; theirs: boolean; view: View }
   | { at: 'settings' }
   | { at: 'recap' }
-  | { at: 'show'; id: number; season?: number; name?: string; posterUrl?: string }
+  | { at: 'show'; id: number; season?: number; name?: string; posterUrl?: string; cast?: boolean }
+  | { at: 'person'; id: number; name: string }
   | { at: 'rate'; id: number }
 
 const TABS: Record<Tab, Screen> = {
@@ -190,13 +193,11 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
 
   const today = utcDate(new Date())
 
-  function openShow(id: number, season?: number) {
+  function openShow(id: number, season?: number, from?: Found) {
     const lists: (Show | Found)[][] = [
       library!.shows, library!.partnerShows ?? [], library!.watchlist ?? [], library!.partnerWatchlist ?? [], library!.inbox ?? [], results ?? [],
     ]
-    const hint = lists
-      .flat()
-      .find((s) => s.id === id)
+    const hint = from ?? lists.flat().find((s) => s.id === id)
     setFailed(undefined)
     nav.push({ at: 'show', id, season, name: hint?.name, posterUrl: hint?.posterUrl })
   }
@@ -279,12 +280,31 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
           goBack()
         }}
         onBack={goBack}
+        cast={screen.cast}
+        onCast={(cast) => nav.replace({ ...screen, cast })}
+        onPerson={(person) => nav.push({ at: 'person', id: person.id, name: person.name })}
       />,
     )
   }
 
+  if (screen.at === 'person') {
+    return withTabs(
+      <PersonScreen store={store} id={screen.id} name={screen.name} onPick={(s) => openShow(s.id, undefined, s)} onBack={goBack} />,
+    )
+  }
+
   if (screen.at === 'search') {
-    return withTabs(<Search store={store} results={results} onResults={setResults} onPick={(id) => openShow(id)} />)
+    const listed = new Set([...library.shows, ...(library.watchlist ?? [])].map((s) => s.id))
+    return withTabs(
+      <Search
+        store={store}
+        results={results}
+        onResults={setResults}
+        onPick={(s) => openShow(s.id, undefined, s)}
+        liked={liked(library)}
+        listed={listed}
+      />,
+    )
   }
 
   if (screen.at === 'recap') {

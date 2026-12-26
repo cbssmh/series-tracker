@@ -25,11 +25,19 @@ type Props = {
   setAsking: (episode?: number) => void
   onStart: (seen: Position[], watchedAt: string | null) => void
   onAllSeen: () => void
+  /** TMDB averages by "season/episode". */
+  ratings?: Record<string, number>
 }
+
+const Average = ({ of }: { of: number }) => (
+  <p className="average">
+    ★ {of.toFixed(1)} <small>TMDB</small>
+  </p>
+)
 
 /** One season's episodes: ticking them off, their dates and reactions. */
 export function EpisodeList({
-  show, season, library, today, store, save, listed, aired, open, setOpen, asking, setAsking, onStart, onAllSeen,
+  show, season, library, today, store, save, listed, aired, open, setOpen, asking, setAsking, onStart, onAllSeen, ratings,
 }: Props) {
   const partnerName = library.partnerName ?? 'Partner'
   const same = (x: Position & { showId: number }, episode: number) =>
@@ -145,6 +153,8 @@ export function EpisodeList({
                 aria-expanded={open === e.number}
                 onClick={() => {
                   if (!aired) return
+                  // One tap shows all there is about it, its title included.
+                  if (blurred) reveal(titleKey)
                   setOpen(open === e.number ? undefined : e.number)
                   setAsking(undefined)
                 }}
@@ -154,7 +164,7 @@ export function EpisodeList({
                 {e.name && (
                   <span
                     className={blurred ? 'title spoil' : 'title'}
-                    // A row that opens takes the tap; only one that cannot reveals on the spot.
+                    // A row that opens reveals by its own tap; one that cannot, by the title.
                     role={blurred && !aired ? 'button' : undefined}
                     aria-label={blurred && !aired ? `Show the title of E${e.number}` : undefined}
                     aria-hidden={blurred && aired ? true : undefined}
@@ -188,6 +198,7 @@ export function EpisodeList({
               {hidden && <Lock name={partnerName} />}
               {open === e.number && watched && (
                 <div className="detail">
+                  {ratings?.[key] && <Average of={ratings[key]} />}
                   <p className="when-watched">
                     {dateOf(e.number) ? `Watched ${dateOf(e.number)}` : 'No date'}
                     <button onClick={() => setChanging(e.number)}>Pick date</button>
@@ -224,14 +235,10 @@ export function EpisodeList({
               )}
               {open === e.number && !watched && aired && (
                 <div className="detail">
+                  {ratings?.[key] && <Average of={ratings[key]} />}
                   <button className="upto" onClick={() => upTo(e.number)}>
                     I watched up to E{e.number}
                   </button>
-                  {blurred && e.name && (
-                    <button className="undo" aria-label={`Show the title of E${e.number}`} onClick={() => reveal(titleKey)}>
-                      Show title
-                    </button>
-                  )}
                 </div>
               )}
               {asking === e.number && !watched && (

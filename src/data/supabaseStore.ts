@@ -2,7 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Backup, Row } from './export'
 import { recapYear } from './recap'
 import type { Providers } from './providers'
-import type { About, Emoji, Library, Position, Show, Store, Watch } from './types'
+import { ratingsOf } from './ratings'
+import type { About, Discovery, Emoji, Found, Library, Person, Position, Ratings, Show, Store, Watch } from './types'
 
 const PAGE = 1000 // PostgREST returns at most this many rows per request
 
@@ -65,7 +66,9 @@ type RemoteShow = {
   genres?: string[]
   countries?: string[]
   year?: number | null
+  rating?: number | null
 }
+type RemotePerson = { id: number; name: string; role: string | null; photoPath: string | null }
 type RemoteFound = { id: number; name: string; year: string | null; posterPath: string | null }
 
 export function supabaseStore(db: SupabaseClient, userId: string): Store {
@@ -124,8 +127,42 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       genres: show.genres,
       countries: show.countries,
       year: show.year,
+      rating: show.rating,
       seasons: show.seasons.map((s) => ({ number: s.number, posterUrl: poster(s.posterPath), episodes: s.episodes })),
     }
+  }
+
+  /** Asked once per visit; a failure is asked again. */
+  function kept<T>(load: (id: number) => Promise<T>) {
+    const held = new Map<number, Promise<T>>()
+    return (id: number) => {
+      let answer = held.get(id)
+      if (!answer) {
+        held.set(id, (answer = load(id)))
+        answer.catch(() => held.delete(id))
+      }
+      return answer
+    }
+  }
+  const toFound = ({ posterPath, ...rest }: RemoteFound): Found => ({ ...rest, posterUrl: poster(posterPath) })
+  const ratings = kept<Ratings>((id) => details(id).then(ratingsOf))
+  const cast = kept<Person[]>(async (id) =>
+    (await tmdb<RemotePerson[]>({ action: 'cast', id })).map(({ photoPath, ...rest }) => ({
+      ...rest,
+      photoUrl: photoPath ? `https://image.tmdb.org/t/p/w185${photoPath}` : undefined,
+    })),
+  )
+  const credits = kept<Found[]>(async (id) => (await tmdb<RemoteFound[]>({ action: 'credits', id })).map(toFound))
+
+  const suggestions = new Map<string, Discovery>()
+  async function discover(likedIds: number[]): Promise<Discovery> {
+    const key = likedIds.join()
+    const held = suggestions.get(key)
+    if (held) return held
+    const data = await tmdb<{ forYou: RemoteFound[]; popular: RemoteFound[] }>({ action: 'discover', ids: likedIds })
+    const answer = { forYou: data.forYou.map(toFound), popular: data.popular.map(toFound) }
+    suggestions.set(key, answer)
+    return answer
   }
 
   const known = new Map<number, About>()
@@ -184,6 +221,10 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
 
   return {
     about,
+    ratings,
+    discover,
+    cast,
+    credits,
 
     async load(): Promise<Library> {
       // Each request is a trip to the server, so whatever does not depend on another goes out together.

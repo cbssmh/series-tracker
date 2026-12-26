@@ -35,14 +35,67 @@ async function tmdb(path: string, params: Record<string, string> = {}) {
   return res.json()
 }
 
+const found = (s: any) => ({
+  id: s.id,
+  name: s.name,
+  year: s.first_air_date?.slice(0, 4) || null,
+  posterPath: s.poster_path ?? null,
+})
+
 async function search(query: string) {
   const data = await tmdb('/search/tv', { query, include_adult: 'false' })
-  return data.results.slice(0, 12).map((s: any) => ({
-    id: s.id,
-    name: s.name,
-    year: s.first_air_date?.slice(0, 4) || null,
-    posterPath: s.poster_path ?? null,
+  return data.results.slice(0, 12).map(found)
+}
+
+// TMDB rates out of 10; the app shows five stars. A handful of votes says nothing, so those are left out.
+const score = (x: any) => (x.vote_count >= 5 ? Math.round(x.vote_average * 5) / 10 : null)
+
+// Talk and news programmes crowd the lists and credits without being series anyone tracks.
+const series = (s: any) => !(s.genre_ids ?? []).some((g: number) => g === 10767 || g === 10763)
+
+// "For you" from the shows the person liked, and what is popular this week everywhere.
+async function discover(seeds: number[]) {
+  const [trending, ...lists] = await Promise.all([
+    tmdb('/trending/tv/week'),
+    // One show TMDB cannot give must not lose the rest.
+    ...seeds.map((id) => tmdb(`/tv/${id}/recommendations`).catch(() => ({ results: [] }))),
+  ])
+  // Suggested by several of them, and high on their lists, comes first.
+  const ranked = new Map<number, { show: any; points: number }>()
+  for (const list of lists) {
+    list.results.filter(series).forEach((show: any, i: number) => {
+      const entry = ranked.get(show.id) ?? { show, points: 0 }
+      entry.points += 1 - i / 40
+      ranked.set(show.id, entry)
+    })
+  }
+  return {
+    forYou: [...ranked.values()]
+      .filter((e) => !seeds.includes(e.show.id))
+      .sort((a, b) => b.points - a.points)
+      .slice(0, 40)
+      .map((e) => found(e.show)),
+    popular: trending.results.filter(series).map(found),
+  }
+}
+
+async function cast(id: number) {
+  const data = await tmdb(`/tv/${id}/aggregate_credits`)
+  return data.cast.slice(0, 24).map((p: any) => ({
+    id: p.id,
+    name: p.name,
+    role: p.roles?.[0]?.character || null,
+    photoPath: p.profile_path ?? null,
   }))
+}
+
+async function credits(person: number) {
+  const data = await tmdb(`/person/${person}/tv_credits`)
+  const shows = new Map<number, any>()
+  for (const s of data.cast) {
+    if (series(s) && !/^(self|himself|herself)\b/i.test(s.character ?? '')) shows.set(s.id, s)
+  }
+  return [...shows.values()].sort((a, b) => b.vote_count - a.vote_count).slice(0, 24).map(found)
 }
 
 async function show(id: number) {
@@ -64,6 +117,7 @@ async function show(id: number) {
           airDate: e.air_date || null,
           runtime: e.runtime || null,
           name: e.name || null,
+          rating: score(e),
         })),
       })
     }
@@ -72,6 +126,7 @@ async function show(id: number) {
     id: base.id,
     name: base.name,
     posterPath: base.poster_path ?? null,
+    rating: score(base),
     seasons,
     genres: (base.genres ?? []).map((g: any) => g.name),
     countries: base.origin_country ?? [],
@@ -81,7 +136,7 @@ async function show(id: number) {
 
 // Genre, country and first year of many shows in one call, for the year's recap.
 async function about(ids: number[]) {
-  const found = []
+  const facts = []
   for (let i = 0; i < ids.length; i += 10) {
     const some = await Promise.all(
       ids.slice(i, i + 10).map((id) =>
@@ -96,9 +151,9 @@ async function about(ids: number[]) {
         ),
       ),
     )
-    found.push(...some.filter(Boolean))
+    facts.push(...some.filter(Boolean))
   }
-  return found
+  return facts
 }
 
 // Where a season can be watched, from JustWatch through TMDB. Free and ad-paid offers count as streaming.
@@ -142,6 +197,11 @@ Deno.serve(async (req) => {
     if (body.action === 'about' && Array.isArray(body.ids) && body.ids.length <= 50 && body.ids.every(valid)) {
       return reply(await about(body.ids))
     }
+    if (body.action === 'discover' && Array.isArray(body.ids) && body.ids.length <= 8 && body.ids.every(valid)) {
+      return reply(await discover(body.ids))
+    }
+    if (body.action === 'cast' && valid(body.id)) return reply(await cast(body.id))
+    if (body.action === 'credits' && valid(body.id)) return reply(await credits(body.id))
     if (body.action === 'providers' && valid(body.id) && valid(body.season)) {
       return reply(await providers(body.id, body.season))
     }
