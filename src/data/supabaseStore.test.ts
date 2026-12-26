@@ -181,3 +181,10 @@ describe('recommendations', () => {
   })
 
 })
+
+describe('recap facts', () => {
+  it('comes in one answer, and a show the server does not know is left out', async () => {
+    remote = [{ id: 1, genres: ['Drama'], countries: ['KR'], year: 2016 }]
+    expect(await store().about([1, 2])).toEqual({ 1: { genres: ['Drama'], countries: ['KR'], year: 2016 } })
+  })
+})
