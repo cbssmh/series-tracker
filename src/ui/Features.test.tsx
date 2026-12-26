@@ -55,8 +55,9 @@ describe('dates', () => {
     // All of them can then be given one date together.
     const setDate = vi.spyOn(store, 'setDate')
     fireEvent.click(await screen.findByRole('button', { name: 'Episodes of Glass Orchard' }))
-    const row = (await screen.findByText(/3 episodes without a date/)).closest('p')!
-    fireEvent.click(within(row).getByRole('button', { name: 'Pick date' }))
+    fireEvent.click((await screen.findByText('E3')).closest('button')!)
+    tap('Pick date')
+    tap('All 3 without a date')
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(setDate).toHaveBeenCalled())
     expect(setDate.mock.calls[0][1]).toHaveLength(3)

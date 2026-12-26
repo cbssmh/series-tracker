@@ -114,12 +114,15 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
         justRestarted={justRestarted}
         onStart={() => onStart([], null)}
         onWatched={aired.length ? watched : undefined}
-        onUndoWatched={justWatched && listed && round === 1 && !added ? () => undoWatched(justWatched.wanted) : undefined}
+        justWatched={
+          justWatched && listed
+            ? { undo: round === 1 && !added ? () => undoWatched(justWatched.wanted) : undefined }
+            : undefined
+        }
         onResume={() => stop(false)}
         toRound={toRound}
       />
       <WhereToWatch store={store} showId={show.id} season={season.number} />
-      {!listed && <p className="hint">Already started? Tap the last episode u watched</p>}
       <div className="chips" aria-label="Season">
         {show.seasons.map((s) => (
           <button

@@ -220,8 +220,7 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
     return (
       <main className="screen">
         {top(`${whose}Diary`, () => onView('summary'))}
-        {!lines.length && <p className="none">Episodes checked off show up here.</p>}
-        {lines.length > 0 && <p className="none">Episodes without a date are not listed. Open one to set it.</p>}
+        {!lines.length && <p className="none">Watches with a date show up here.</p>}
         {months.map((m) => (
           <section key={m.name} className="diary-month">
             <button className="month" onClick={() => setGlance(m.name)}>

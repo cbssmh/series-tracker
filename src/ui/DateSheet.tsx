@@ -12,7 +12,7 @@ type Props = {
   /** The date it has now; today when there is none. */
   value?: string | null
   /** Others logged at the same moment, which can move along with this one. */
-  together?: { all: string; one: string; min: string | null }
+  together?: { all: string; one: string; min: string | null; onlyOne?: boolean }
   onPick: (watchedAt: string, all: boolean) => void
   /** The day is not known: nothing is made up in its place. */
   onForget?: (all: boolean) => void
@@ -26,7 +26,7 @@ export function DateSheet({ min, value, together, onPick, onForget, onClose }: P
     const d = value ? new Date(value) : new Date()
     return { y: d.getFullYear(), m: d.getMonth(), d: d.getDate() }
   })
-  const [all, setAll] = useState(!!together)
+  const [all, setAll] = useState(!!together && !together.onlyOne)
 
   const least = all && together ? together.min : min
   const first = least ? Number(least.slice(0, 4)) : 1950

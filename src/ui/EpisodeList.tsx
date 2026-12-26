@@ -56,7 +56,6 @@ export function EpisodeList({
 
   // Watched in this season with no day on it: one date can be given to all of them.
   const undated = library.mine.filter((w) => w.showId === show.id && w.season === season.number && !w.watchedAt)
-  const [datingAll, setDatingAll] = useState(false)
 
   function setDates(list: Position[], watchedAt: string | null) {
     save(
@@ -66,11 +65,26 @@ export function EpisodeList({
   }
 
   function redate(episode: number, watchedAt: string | null, all: boolean) {
+    const dated = together(episode)
     const list = all
-      ? together(episode).map((w) => ({ season: w.season, episode: w.episode }))
+      ? (dated.length ? dated : undated).map((w) => ({ season: w.season, episode: w.episode }))
       : [{ season: season.number, episode }]
     setChanging(undefined)
     setDates(list, watchedAt)
+  }
+
+  /** What the date sheet can change along with this episode. */
+  function group(episode: number) {
+    const dated = together(episode)
+    const list = dated.length ? dated : undated
+    if (list.length < 2) return undefined
+    return {
+      all: dated.length ? `All ${list.length} logged together` : `All ${list.length} without a date`,
+      one: `Only E${episode}`,
+      min: list.map((w) => airDate(w) ?? '').sort().at(-1) || null,
+      // Undated ones were not necessarily watched on one day, so only this one unless asked.
+      onlyOne: !dated.length,
+    }
   }
 
   const dateOf = (episode: number) => {
@@ -113,22 +127,6 @@ export function EpisodeList({
 
   return (
     <>
-      {undated.length > 1 && (
-        <p className="when-watched undated">
-          {undated.length} episodes without a date
-          <button onClick={() => setDatingAll(true)}>Pick date</button>
-        </p>
-      )}
-      {datingAll && (
-        <DateSheet
-          min={undated.map((w) => airDate(w) ?? '').sort().at(-1) || null}
-          onClose={() => setDatingAll(false)}
-          onPick={(watchedAt) => {
-            setDatingAll(false)
-            setDates(undated.map((w) => ({ season: w.season, episode: w.episode })), watchedAt)
-          }}
-        />
-      )}
       <ul className="episodes">
         {season.episodes.map((e) => {
           const watched = seen(e.number)
@@ -156,10 +154,12 @@ export function EpisodeList({
                 {e.name && (
                   <span
                     className={blurred ? 'title spoil' : 'title'}
-                    role={blurred ? 'button' : undefined}
-                    aria-label={blurred ? `Show the title of E${e.number}` : undefined}
+                    // A row that opens takes the tap; only one that cannot reveals on the spot.
+                    role={blurred && !aired ? 'button' : undefined}
+                    aria-label={blurred && !aired ? `Show the title of E${e.number}` : undefined}
+                    aria-hidden={blurred && aired ? true : undefined}
                     onClick={
-                      blurred
+                      blurred && !aired
                         ? (event) => {
                             event.stopPropagation()
                             setShown([...shown, key])
@@ -196,15 +196,7 @@ export function EpisodeList({
                     <DateSheet
                       min={e.airDate}
                       value={library.mine.find((x) => same(x, e.number))?.watchedAt}
-                      together={
-                        together(e.number).length > 1
-                          ? {
-                              all: `All ${together(e.number).length} logged together`,
-                              one: `Only E${e.number}`,
-                              min: together(e.number).map((w) => airDate(w) ?? '').sort().at(-1) || null,
-                            }
-                          : undefined
-                      }
+                      together={group(e.number)}
                       onClose={() => setChanging(undefined)}
                       onPick={(watchedAt, all) => redate(e.number, watchedAt, all)}
                       onForget={(all) => redate(e.number, null, all)}
@@ -235,6 +227,11 @@ export function EpisodeList({
                   <button className="watched" onClick={() => upTo(e.number)}>
                     I watched up to E{e.number}
                   </button>
+                  {blurred && e.name && (
+                    <button className="undo" aria-label={`Show the title of E${e.number}`} onClick={() => setShown([...shown, key])}>
+                      Show title
+                    </button>
+                  )}
                 </div>
               )}
               {asking === e.number && !watched && (

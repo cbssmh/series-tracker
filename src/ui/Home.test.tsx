@@ -112,11 +112,11 @@ describe('seen before', () => {
     await open(store)
     await find('salt', /Salt Road/)
     fireEvent.click(await screen.findByRole('button', { name: 'Watched' }))
-    await screen.findByText('Finished ★')
+    await screen.findByRole('button', { name: 'Watched', pressed: true })
     const logged = (await store.load()).mine.filter((w) => w.showId === 6)
     expect(logged.map((w) => w.watchedAt)).toEqual(Array(6).fill(null))
-    fireEvent.click(screen.getByRole('button', { name: 'Not watched? Undo' }))
-    await screen.findByRole('button', { name: 'Watched' })
+    fireEvent.click(screen.getByRole('button', { name: 'Watched', pressed: true }))
+    await screen.findByRole('button', { name: 'Watched', pressed: false })
     expect((await store.load()).mine.filter((w) => w.showId === 6)).toEqual([])
   })
 
@@ -126,7 +126,7 @@ describe('seen before', () => {
     await find('salt', /Salt Road/)
     fireEvent.click(await screen.findByRole('button', { name: 'Watch later' }))
     fireEvent.click(screen.getByRole('button', { name: 'Watched' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Not watched? Undo' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Watched', pressed: true }))
     await screen.findByRole('button', { name: 'Remove from watchlist' })
     await waitFor(async () => expect((await store.load()).watchlist?.map((s) => s.id)).toContain(6))
   })
@@ -179,10 +179,11 @@ describe('spoilers and dates', () => {
   it('keeps an unseen title blurred until it is tapped', async () => {
     await open()
     tap('Episodes of Harbor Lights')
+    fireEvent.click((await screen.findByText('E5')).closest('button')!)
     tap('Show the title of E5')
     expect(screen.queryByRole('button', { name: 'Show the title of E5' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Show the title of E4' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Show the title of E6' })).toBeTruthy()
+    expect(screen.getByText('E6').nextElementSibling?.className).toContain('spoil')
   })
 
   it('moves everything logged together, or only one', async () => {

@@ -49,8 +49,10 @@ Product decisions were made through use and discussion.
 ## Undated additions and the recap window
 - Shows added without a watch date never reached the other person's Activity. They now appear as "added", one line a day, using the time each watch was first stored (already in the data, so no migration).
 - The way into the year recap shows in December and January only.
-- "Watched" on the show screen takes a show seen before in one tap, with no date, and can be undone there.
+- "Watched" on the show screen takes a show seen before in one tap, with no date.
 - Larger gear on the profile; on Settings, credits became a footer and sign out a quiet button.
+- The show screen keeps one primary button; "Watched" and "Watch later" sit side by side under it, and Watched is undone by tapping it again.
+- How-to lines were removed. Tapping an aired row always opens it, with the title revealed from inside; dating all undated episodes moved into the date sheet, which defaults to the one tapped.
 
 ## Testing
 - Unit and screen tests (Vitest, Testing Library).
