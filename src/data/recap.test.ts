@@ -25,8 +25,8 @@ describe('recap', () => {
   })
 
   it('counts countries, decades, time, five-star and finished shows', () => {
-    const s = recapStats(library, [show(1, { countries: ['US'], genres: ['Drama'], year: 2016 }), show(2, { countries: ['US'], year: 1998 })], '2026-12-26')
-    expect(s.minutes).toBe(90)
+    const s = recapStats(library, [show(1, { countries: ['US'], genres: ['Drama'], year: 2016 }), show(2, { countries: ['US'], year: 1998 })], '2026-12-26', 2026)
+    expect(s.minutes).toBe(60) // the 2025 watch is left out
     expect(s.countries).toEqual([{ name: 'US', n: 2 }])
     expect(s.decades.map((d) => d.n)).toEqual([1, 0, 1, 0])
     expect(s.five.map((x) => x.id)).toEqual([1])

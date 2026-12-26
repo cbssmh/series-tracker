@@ -5,6 +5,9 @@ import type { Library, Show, Watch } from './types'
 /** December looks back on its own year; the rest of the time on the last one finished. */
 export const recapYear = (now: Date) => (now.getMonth() === 11 ? now.getFullYear() : now.getFullYear() - 1)
 
+/** A watch dated in another year is not this year's. Undated ones count: their show was picked. */
+const inYear = (year: number) => (w: Watch) => !w.watchedAt || new Date(w.watchedAt).getFullYear() === year
+
 /** Shows with something dated in that year, on this phone's clock. */
 export function datedIn(watches: Watch[], year: number): number[] {
   return [...new Set(watches.filter((w) => w.watchedAt && new Date(w.watchedAt).getFullYear() === year).map((w) => w.showId))]
@@ -16,7 +19,7 @@ function tally(values: string[]): { name: string; n: number }[] {
   return [...count].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
 }
 
-export function recapStats(library: Library, shows: Show[], today: string) {
+export function recapStats(library: Library, shows: Show[], today: string, year: number) {
   const ids = new Set(shows.map((s) => s.id))
   const watched = everMine(library).filter((w) => ids.has(w.showId))
   const seen = new Set(watched.map((w) => `${w.showId}/${w.season}/${w.episode}`))
@@ -38,7 +41,7 @@ export function recapStats(library: Library, shows: Show[], today: string) {
 
   return {
     shows: shows.length,
-    minutes: minutes(watched, shows),
+    minutes: minutes(watched.filter(inYear(year)), shows),
     countries: tally(shows.flatMap((s) => s.countries ?? [])),
     genres: tally(shows.flatMap((s) => s.genres ?? [])).slice(0, 3),
     decades: decades.length
@@ -61,7 +64,7 @@ export function together(library: Library, picks: number[], year: number) {
   const shows = [...library.shows, ...(library.partnerShows ?? [])]
   const ids = new Set(theirs)
   return {
-    minutes: minutes(everPartner(library).filter((w) => ids.has(w.showId)), shows),
+    minutes: minutes(everPartner(library).filter((w) => ids.has(w.showId) && inYear(year)(w)), shows),
     both: shows.filter((s, i) => ids.has(s.id) && picks.includes(s.id) && shows.findIndex((o) => o.id === s.id) === i),
   }
 }

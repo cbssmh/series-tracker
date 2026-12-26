@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const OWNED = ['watches', 'show_status', 'reactions', 'season_reviews', 'series_reviews', 'favorites', 'rewatches']
+const OWNED = ['watches', 'show_status', 'reactions', 'season_reviews', 'series_reviews', 'favorites', 'rewatches', 'year_picks', 'recommendations']
 
 export function restoreSql(backup, as) {
   if (backup?.app !== 'series-tracker' || backup.version !== 1) throw new Error('Not a series-tracker backup')
@@ -16,7 +16,9 @@ export function restoreSql(backup, as) {
   const tables = ['shows', 'seasons', 'episodes', ...OWNED].map((table) => {
     let rows = backup[table] ?? [] // older exports lack the newer tables
     if (OWNED.includes(table)) {
-      rows = rows.filter((r) => r.user_id === backup.me).map((r) => ({ ...r, user_id: as ?? r.user_id }))
+      // What was sent belongs to its sender; every other table names its owner user_id.
+      const owner = table === 'recommendations' ? 'from_user' : 'user_id'
+      rows = rows.filter((r) => r[owner] === backup.me).map((r) => ({ ...r, [owner]: as ?? r[owner] }))
     }
     // Exports made before rewatching have no viewing number, and the column must not be empty.
     if (table === 'watches' || table === 'show_status') rows = rows.map((r) => ({ ...r, round: r.round ?? 1 }))

@@ -363,6 +363,7 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .card .poster { transition: width 0.35s cubic-bezier(0.32, 0.72, 0, 1); }
 /* While a reaction is asked, the poster makes room so the emojis and Undo stay on screen. */
 .card:has(.ask) .poster { width: min(100%, calc(max(24dvh, min(100dvh - 600px, 40dvh)) * 2 / 3)); }
+.card:has(.rate) .poster { width: min(100%, calc(max(20dvh, min(100dvh - 660px, 34dvh)) * 2 / 3)); }
 
 .recap header { border: 0; }
 .recap .world .lit circle { r: 2.3px; }

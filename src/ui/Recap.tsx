@@ -265,7 +265,7 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
         )),
       )
     }
-    setStats(recapStats(library, full, utcDate(new Date())))
+    setStats(recapStats(library, full, utcDate(new Date()), year))
   }
 
   const close = (
