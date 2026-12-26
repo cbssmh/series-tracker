@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DateSheet } from './DateSheet'
 import { airedEpisodes, allAired, currentSeason, everMine } from '../data/progress'
 import { removed, reviewed, roundSet, setStopped, started, wanted } from '../data/optimistic'
 import type { Library, Position, Show, Store } from '../data/types'
@@ -52,13 +53,22 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
   // Set by the Watched button, to take it back; remembers whether the show was saved for later.
   const [justWatched, setJustWatched] = useState<{ wanted: boolean }>()
 
-  function watched() {
+  // Watched asks when, once, for everything that has aired.
+  const [askingAll, setAskingAll] = useState(false)
+  const latestAired = show.seasons
+    .flatMap((s) => s.episodes.filter((e) => aired.some((a) => a.season === s.number && a.episode === e.number)))
+    .map((e) => e.airDate ?? '')
+    .sort()
+    .at(-1)
+
+  function watched(watchedAt: string | null) {
+    setAskingAll(false)
     setJustWatched({ wanted: !!library.watchlist?.some((s) => s.id === show.id) })
     setOpen(undefined)
     setAsking(undefined)
     save(
-      () => store.add(show, aired, null),
-      (now) => started(now, show, aired, null),
+      () => store.add(show, aired, watchedAt),
+      (now) => started(now, show, aired, watchedAt),
     )
   }
 
@@ -113,7 +123,7 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
         round={round}
         justRestarted={justRestarted}
         onStart={() => onStart([], null)}
-        onWatched={aired.length ? watched : undefined}
+        onWatched={aired.length ? () => setAskingAll(true) : undefined}
         justWatched={
           justWatched && listed
             ? { undo: round === 1 && !added ? () => undoWatched(justWatched.wanted) : undefined }
@@ -122,6 +132,14 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
         onResume={() => stop(false)}
         toRound={toRound}
       />
+      {askingAll && (
+        <DateSheet
+          min={latestAired || null}
+          onPick={(at) => watched(at)}
+          onForget={() => watched(null)}
+          onClose={() => setAskingAll(false)}
+        />
+      )}
       <WhereToWatch store={store} showId={show.id} season={season.number} />
       <div className="chips" aria-label="Season">
         {show.seasons.map((s) => (

@@ -107,11 +107,12 @@ describe('watching', () => {
 })
 
 describe('seen before', () => {
-  it('takes a whole show in one tap with no date, stays put, and can be undone', async () => {
+  it('asks when, takes a whole show without a date, stays put, and can be undone', async () => {
     const store = sampleStore()
     await open(store)
     await find('salt', /Salt Road/)
     fireEvent.click(await screen.findByRole('button', { name: 'Watched' }))
+    tap('Don’t remember')
     await screen.findByRole('button', { name: 'Watched', pressed: true })
     const logged = (await store.load()).mine.filter((w) => w.showId === 6)
     expect(logged.map((w) => w.watchedAt)).toEqual(Array(6).fill(null))
@@ -120,12 +121,28 @@ describe('seen before', () => {
     expect((await store.load()).mine.filter((w) => w.showId === 6)).toEqual([])
   })
 
+  it('saves the picked day on every episode, and nothing when cancelled', async () => {
+    const store = sampleStore()
+    await open(store)
+    await find('salt', /Salt Road/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Watched' }))
+    tap('Cancel')
+    expect((await store.load()).mine.filter((w) => w.showId === 6)).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Watched' }))
+    tap('Save')
+    await screen.findByRole('button', { name: 'Watched', pressed: true })
+    const logged = (await store.load()).mine.filter((w) => w.showId === 6)
+    expect(logged).toHaveLength(6)
+    expect(logged.every((w) => w.watchedAt !== null)).toBe(true)
+  })
+
   it('puts a show that was saved for later back where it was', async () => {
     const store = sampleStore()
     await open(store)
     await find('salt', /Salt Road/)
     fireEvent.click(await screen.findByRole('button', { name: 'Watch later' }))
     fireEvent.click(screen.getByRole('button', { name: 'Watched' }))
+    tap('Don’t remember')
     fireEvent.click(await screen.findByRole('button', { name: 'Watched', pressed: true }))
     await screen.findByRole('button', { name: 'Remove from watchlist' })
     await waitFor(async () => expect((await store.load()).watchlist?.map((s) => s.id)).toContain(6))

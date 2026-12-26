@@ -16,7 +16,7 @@ import { Poster } from './Poster'
 import { Lock } from './Lock'
 import { stars } from './stars'
 
-export type View = 'summary' | 'finished' | 'diary' | 'watchlist'
+export type View = 'summary' | 'watching' | 'finished' | 'diary' | 'watchlist'
 
 type Props = {
   library: Library
@@ -145,30 +145,32 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
       )}
     </header>
   )
-  const section = (title: string, to: View) => (
+  const section = (title: string, to: View, count = 0) => (
     <header>
       <h1 style={{ flex: 1 }}>
         <button className="more" onClick={() => onView(to)}>
-          {title} <span>›</span>
+          {title}{' '}
+          <span>
+            {!!count && <small>{count} </small>}›
+          </span>
         </button>
       </h1>
     </header>
   )
   const whose = theirs ? `${name} · ` : ''
 
-  // The four touched last: what is on the go shows how far, what is finished shows the stars.
+  // What is on the go, the one watched last first. A show with every episode watched is under Finished.
   // A real watch date counts first. Without one, when the show was added.
   const since = (theirs ? library.partnerSince : library.since) ?? {}
   const touched = (id: number) =>
     Math.max(0, ...ever.filter((w) => w.showId === id && w.watchedAt).map((w) => Date.parse(w.watchedAt!)))
   const added = (id: number) => Date.parse(since[id] ?? '') || 0
   const stopped = (theirs ? library.partnerDropped : library.dropped) ?? []
-  const recent = shows
+  const watching = shows
     .filter((s, i) => shows.findIndex((o) => o.id === s.id) === i)
     .filter((s) => !stopped.includes(s.id) && ever.some((w) => w.showId === s.id))
     .sort((a, b) => touched(b.id) - touched(a.id) || added(b.id) - added(a.id))
-    .slice(0, 4)
-    .map((show) => {
+    .flatMap((show) => {
       const season = currentSeason(show, watches, utcDate(new Date()))
       const last = lastWatched(watches, show.id)
       const seen = season.episodes.filter((e) =>
@@ -181,8 +183,21 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
         )
       const again = ((theirs ? library.partnerPast : library.past) ?? []).some((w) => w.showId === show.id)
       const all = has(again ? watches : ever)
-      return { show, season, last, seen, done: all ? finished.find((f) => f.show.id === show.id) : undefined }
+      return all ? [] : [{ show, season, last, seen }]
     })
+  const onTheGo = (list: typeof watching, every = false) => (
+    <ul className={every ? 'row-of every' : 'row-of'}>
+      {list.map(({ show, season, last, seen }) => (
+        <li key={show.id}>
+          <button aria-label={show.name} onClick={() => open(show.id, season.number)}>
+            <Poster show={show} season={season} />
+            <progress value={seen} max={season.episodes.length || 1} />
+            <small>{last ? `S${last.season} E${last.episode}` : 'Again'}</small>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
   const watchlist = (theirs ? library.partnerWatchlist : library.watchlist) ?? []
   const later = (list: Show[]) => (
     <ul className="four done">
@@ -202,6 +217,16 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
         {top(`${whose}Watchlist`, () => onView('summary'))}
         {!watchlist.length && <p className="none">Shows saved for later show up here.</p>}
         {later(watchlist)}
+      </main>
+    )
+  }
+
+  if (view === 'watching') {
+    return (
+      <main className="screen">
+        {top(`${whose}Watching`, () => onView('summary'))}
+        {!watching.length && <p className="none">Nothing on the go.</p>}
+        {onTheGo(watching, true)}
       </main>
     )
   }
@@ -291,32 +316,14 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
           </ul>
         </>
       )}
-      <header>
-        <h1>Recent</h1>
-      </header>
-      {!recent.length && <p className="none">Nothing watched yet.</p>}
-      <ul className="row-of">
-        {recent.map(({ show, season, last, seen, done }) => (
-          <li key={show.id}>
-            <button aria-label={show.name} onClick={() => open(show.id, season.number)}>
-              <Poster show={show} season={season} />
-              {done ? (
-                <small className="rated">{done.mark}</small>
-              ) : (
-                <>
-                  <progress value={seen} max={season.episodes.length || 1} />
-                  <small>{last ? `S${last.season} E${last.episode}` : 'Again'}</small>
-                </>
-              )}
-            </button>
-            {done?.locked && <Lock name={name} />}
-          </li>
-        ))}
-      </ul>
-      {/* One line each, so the profile fits one screen. */}
-      {section(finished.length ? `Finished · ${finished.length}` : 'Finished', 'finished')}
+      {/* Two rows of posters and no more; the rest is a line each. */}
+      {section('Watching', 'watching', watching.length)}
+      {!watching.length && <p className="none">Nothing on the go.</p>}
+      {onTheGo(watching.slice(0, 4))}
+      {section('Finished', 'finished', finished.length)}
+      {grid(finished.slice(0, 4))}
+      {section('Watchlist', 'watchlist', watchlist.length)}
       {section('Diary', 'diary')}
-      {section(watchlist.length ? `Watchlist · ${watchlist.length}` : 'Watchlist', 'watchlist')}
     </main>
   )
 }

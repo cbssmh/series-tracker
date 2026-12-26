@@ -178,6 +178,7 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .done small { display: block; color: #93a1ad; font-size: 11px; }
 .screen header button.more { font: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; display: flex; justify-content: space-between; width: 100%; background: none; padding: 0; min-height: 44px; align-items: center; }
 .screen header button.more span { color: #00c46a; font-size: 18px; }
+.screen header button.more span small { color: #93a1ad; font-size: 14px; }
 .by { display: grid; place-items: center; width: 24px; height: 24px; margin-left: auto; border-radius: 50%; background: #cdb8f5; color: #231942; font-size: 12px; font-weight: 700; }
 .by + .marks { margin-left: 0; }
 .tabs button { position: relative; }
@@ -200,6 +201,7 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .row-of { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; list-style: none; padding: 0; margin: 0 0 24px; }
 .row-of li { flex: 0 0 calc((100% - 24px) / 4); text-align: center; font-size: 12px; color: #93a1ad; }
 .row-of button { background: none; padding: 0; width: 100%; }
+.row-of.every { flex-wrap: wrap; overflow: visible; row-gap: 16px; }
 .row-of .poster { width: 100%; margin: 0; box-shadow: none; display: flex; }
 .row-of .drawn { padding: 4px; text-align: center; color: #e8edf2; }
 .row-of .drawn strong { font-size: 11px; }

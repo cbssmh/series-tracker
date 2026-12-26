@@ -53,6 +53,8 @@ Product decisions were made through use and discussion.
 - Larger gear on the profile; on Settings, credits became a footer and sign out a quiet button.
 - The show screen keeps one primary button; "Watched" and "Watch later" sit side by side under it, and Watched is undone by tapping it again.
 - How-to lines were removed. Tapping an aired row always opens it, with the title revealed from inside; dating all undated episodes moved into the date sheet, which defaults to the one tapped.
+- Profile: "Recent" mixed shows in progress with finished ones, and with several on the go the finished ones never appeared. It is now two rows, Watching (four watched last) and Finished (four finished last), then Watchlist and Diary as lines. Counts sit by the arrow.
+- Watched (on a show seen before) asks for the date first. "Don't remember" saves without one; Cancel saves nothing.
 
 ## Testing
 - Unit and screen tests (Vitest, Testing Library).

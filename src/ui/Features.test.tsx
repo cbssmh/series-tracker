@@ -65,16 +65,15 @@ describe('dates', () => {
 })
 
 describe('profile', () => {
-  it('shows favorites and recent, and keeps the rest as lines', async () => {
+  it('shows two rows of posters and keeps the rest as lines', async () => {
     await open()
     nav(/^Profile/)
-    expect(screen.getByRole('heading', { name: 'Recent' })).toBeTruthy()
-    for (const line of [/^Finished/, /^Diary/, /^Watchlist/]) expect(screen.getByRole('button', { name: line })).toBeTruthy()
+    for (const line of [/^Watching/, /^Finished/, /^Diary/, /^Watchlist/]) expect(screen.getByRole('button', { name: line })).toBeTruthy()
     expect(document.querySelector('.journal')).toBeNull()
   })
 
   const names = () =>
-    within(screen.getByRole('heading', { name: 'Recent' }).closest('header')!.nextElementSibling as HTMLElement)
+    within(screen.getByRole('heading', { name: /^Watching/ }).closest('header')!.nextElementSibling as HTMLElement)
       .getAllByRole('button')
       .map((b) => b.getAttribute('aria-label'))
 
@@ -104,7 +103,7 @@ describe('profile', () => {
     render(<Home store={store} />)
     await screen.findByRole('navigation')
     nav(/^Profile/)
-    const card = screen.getByRole('heading', { name: 'Recent' }).closest('header')!.nextElementSibling as HTMLElement
+    const card = screen.getByRole('heading', { name: /^Watching/ }).closest('header')!.nextElementSibling as HTMLElement
     expect(within(card).getByRole('button', { name: show.name }).querySelector('progress')).toBeTruthy()
   })
 })
@@ -152,6 +151,6 @@ describe('year recap', () => {
     for (const [i] of cards.entries()) fireEvent.click(cards[i])
     expect(screen.getByRole('button', { name: 'Save image' })).toBeTruthy()
     tap('Close')
-    expect(await screen.findByRole('heading', { name: 'Recent' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: /^Watching/ })).toBeTruthy()
   })
 })
