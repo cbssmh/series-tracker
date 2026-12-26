@@ -5,7 +5,7 @@
   --bg: #fdf3f5; --card: #ffffff; --raised: #f8e6eb; --line: #eedae0; --edge: #aa8491;
   --text: #3d1f2b; --sub: #7c5663; --faint: #81616d;
   --track: #e5bcc8; --empty: #ad8290;
-  --mint: #8fdcc4; --on-mint: #0b3a2e; --ink: #0c6b54;
+  --mint: #8fdcc4; --on-mint: #0b3a2e; --ink: #0a7268; --mint-soft: #d9f3ec;
   --rose: #b03a64; --rose-soft: #f8dce5; --dot: #d9487a; --danger: #b3261e;
   background: var(--bg); color: var(--text);
 }
@@ -295,7 +295,7 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .dots i:nth-of-type(2) { animation-delay: 0.6s; }
 .dots i:nth-of-type(3) { animation-delay: 1.2s; }
 @keyframes splash-in { from { opacity: 0; transform: scale(0.96); } }
-@keyframes dot { 0%, 30% { opacity: 1; box-shadow: 0 0 10px rgba(12, 107, 84, 0.35); } 40%, 95% { opacity: 0.25; box-shadow: none; } }
+@keyframes dot { 0%, 30% { opacity: 1; box-shadow: 0 0 10px rgba(10, 114, 104, 0.35); } 40%, 95% { opacity: 0.25; box-shadow: none; } }
 /* Closes as the third dot lights. */
 @keyframes blink { 0%, 66% { opacity: 0; } 69%, 77% { opacity: 1; } 80%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dots i { opacity: 0.8; } }
@@ -315,7 +315,7 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .actions .send:disabled { color: var(--sub); }
 
 /* Year-end recap: one thing per screen with a big number. Movement only ever starts from hidden. */
-.recap-entry { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 52px; margin-bottom: 8px; padding: 0 16px; border-radius: 6px; background: var(--card); border: 1px solid rgb(12 107 84 / 0.35); color: var(--ink); font-weight: 700; }
+.recap-entry { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 52px; margin-bottom: 8px; padding: 0 16px; border-radius: 6px; background: var(--card); border: 1px solid rgb(10 114 104 / 0.35); color: var(--ink); font-weight: 700; }
 .recap-pick .picks button { background: none; padding: 0; width: 100%; opacity: 0.35; transition: opacity 0.2s; }
 .recap-pick .picks button[aria-pressed='true'] { opacity: 1; }
 .recap-pick .picks button[aria-pressed='true'] .poster { border: 2px solid var(--ink); }
@@ -338,7 +338,7 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .recap .world circle { fill: #e8cdd5; }
 .recap .world .lit { animation: fade 0.6s ease-out both; }
 .recap .world .lit circle { fill: var(--ink); }
-.recap .world .lit { filter: drop-shadow(0 0 2px rgb(12 107 84 / 0.4)); }
+.recap .world .lit { filter: drop-shadow(0 0 2px rgb(10 114 104 / 0.4)); }
 .recap .tally { width: 100%; max-width: 320px; margin: 8px 0 16px; }
 .recap .tally li { display: flex; align-items: center; gap: 8px; min-height: 36px; border-bottom: 1px solid var(--line); font-size: 15px; animation: rise-in 0.5s ease-out both; }
 .recap .tally li span { margin-left: auto; color: var(--sub); }
@@ -348,7 +348,7 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .recap .bars { display: flex; align-items: flex-end; justify-content: center; gap: 12px; height: 240px; margin-bottom: 24px; }
 .recap .bars li { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; }
 .recap .bars i { width: 26px; border-radius: 13px; background: var(--track); transform-origin: bottom; animation: grow 0.7s cubic-bezier(0.32, 0.72, 0, 1) both; }
-.recap .bars .top i { background: var(--ink); box-shadow: 0 0 14px rgb(12 107 84 / 0.25); }
+.recap .bars .top i { background: var(--ink); box-shadow: 0 0 14px rgb(10 114 104 / 0.25); }
 .recap .bars small { color: var(--sub); font-size: 11px; }
 .recap .shelf { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 12px 0; }
 .recap .shelf li { width: 84px; animation: rise-in 0.6s ease-out both; }
@@ -402,3 +402,6 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .cast .face { display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--sub); }
 .cast small { color: var(--sub); font-size: 11px; }
 .suggested { margin-top: 16px; }
+
+/* A second action that can be taken: soft mint, so it does not read as switched off. */
+.marks-row button:not(:disabled), .recap .watched:not(:disabled), .recap-entry { background: var(--mint-soft); color: var(--on-mint); }

@@ -33,6 +33,7 @@ Product decisions were made through use and discussion.
 | TMDB averages are grey and labelled, and hidden under five votes | Not to be taken for our own stars |
 | An episode's average and title appear on the same tap | Rows are too narrow for both, and one tap is one rule |
 | "For you" comes from TMDB's recommendations for shows rated four stars or more | No recommendation engine of our own to keep |
+| Pale pink ground; mint for what I do, pink for feelings and the other person | Asked for by the main user; colours live in variables so they stay one set |
 
 ## Problems found in use
 | Problem | Fix |

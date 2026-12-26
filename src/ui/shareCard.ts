@@ -22,7 +22,7 @@ export function shareCard(year: number, stats: Recap): Promise<File | null> {
   const scale = 960 / MAP.width
   const lit = new Set(stats.countries.map((x) => x.name))
   for (const [code, at] of Object.entries(DOTS)) {
-    c.fillStyle = lit.has(code) ? '#0c6b54' : '#e8cdd5'
+    c.fillStyle = lit.has(code) ? '#0a7268' : '#e8cdd5'
     for (let i = 0; i < at.length; i += 2) {
       c.beginPath()
       c.arc(60 + at[i] * scale, 260 + at[i + 1] * scale, 1.4 * scale, 0, 7)
@@ -37,7 +37,7 @@ export function shareCard(year: number, stats: Recap): Promise<File | null> {
     [stats.decades.length ? `${[...stats.decades].sort((a, b) => b.n - a.n)[0].year}s` : '–', 'your era'],
   ]
   facts.forEach(([value, label], i) => {
-    text(value, 860 + i * 240, 110, i === 0 ? '#0c6b54' : '#3d1f2b', 700)
+    text(value, 860 + i * 240, 110, i === 0 ? '#0a7268' : '#3d1f2b', 700)
     text(label, 925 + i * 240, 40, '#7c5663', 500)
   })
   return new Promise((resolve) =>
