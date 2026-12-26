@@ -57,6 +57,10 @@ Product decisions were made through use and discussion.
 - Watched (on a show seen before) asks for the date first. "Don't remember" saves without one; Cancel saves nothing.
 - Home: the two-part switch became one large title, "Watching ⇄", that turns over to the watchlist. The dot for a sent show sits beside it.
 - The date wheels stop at today.
+- Switching the home lists slides, the way opening a screen does.
+- Profile: Finished is a line again. Favorites and Watching are the only posters, eight at most.
+- Diary: what has no date is listed once a show at the bottom, under "A long time ago".
+- "Watched" is there for a show already started too. It fills in what has aired and is not ticked, and undo takes back only that.
 
 ## Testing
 - Unit and screen tests (Vitest, Testing Library).

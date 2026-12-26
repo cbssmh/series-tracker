@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { DateSheet } from './DateSheet'
 import { airedEpisodes, allAired, currentSeason, everMine } from '../data/progress'
-import { removed, reviewed, roundSet, setStopped, started, wanted } from '../data/optimistic'
+import { removed, reviewed, roundSet, setStopped, started, wanted, unchecked } from '../data/optimistic'
 import type { Library, Position, Show, Store } from '../data/types'
 import { EpisodeList } from './EpisodeList'
 import { Poster } from './Poster'
@@ -50,36 +50,50 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
   const [asking, setAsking] = useState<number>()
   const completed = listed && allSeen && allAired(show, today)
 
-  // Set by the Watched button, to take it back; remembers whether the show was saved for later.
-  const [justWatched, setJustWatched] = useState<{ wanted: boolean }>()
+  // What has aired and is not ticked yet: what Watched would fill in.
+  const unseen = aired.filter(
+    (a) => !library.mine.some((w) => w.showId === show.id && w.season === a.season && w.episode === a.episode),
+  )
+  // Set by the Watched button, with what it takes to put things back.
+  const [justWatched, setJustWatched] = useState<{ added: Position[]; listed: boolean; wanted: boolean; dropped: boolean }>()
 
-  // Watched asks when, once, for everything that has aired.
+  // Watched asks when, once, for everything it fills in.
   const [askingAll, setAskingAll] = useState(false)
   const latestAired = show.seasons
-    .flatMap((s) => s.episodes.filter((e) => aired.some((a) => a.season === s.number && a.episode === e.number)))
+    .flatMap((s) => s.episodes.filter((e) => unseen.some((a) => a.season === s.number && a.episode === e.number)))
     .map((e) => e.airDate ?? '')
     .sort()
     .at(-1)
 
   function watched(watchedAt: string | null) {
     setAskingAll(false)
-    setJustWatched({ wanted: !!library.watchlist?.some((s) => s.id === show.id) })
+    setJustWatched({ added: unseen, listed, wanted: !!library.watchlist?.some((s) => s.id === show.id), dropped })
     setOpen(undefined)
     setAsking(undefined)
     save(
-      () => store.add(show, aired, watchedAt),
-      (now) => started(now, show, aired, watchedAt),
+      () => store.add(show, unseen, watchedAt),
+      (now) => started(now, show, unseen, watchedAt),
     )
   }
 
-  function undoWatched(back: boolean) {
+  function undoWatched(was: NonNullable<typeof justWatched>) {
     setJustWatched(undefined)
+    // A show not on the list before goes altogether; one already there loses only what was filled in.
     save(
       async () => {
-        await store.remove(show.id)
-        if (back) await store.want(show)
+        if (!was.listed) {
+          await store.remove(show.id)
+          if (was.wanted) await store.want(show)
+          return
+        }
+        for (const at of was.added) await store.uncheck(show.id, at)
+        if (was.dropped) await store.setDropped(show.id, true)
       },
-      (now) => (back ? wanted(removed(now, show.id), show) : removed(now, show.id)),
+      (now) => {
+        if (!was.listed) return was.wanted ? wanted(removed(now, show.id), show) : removed(now, show.id)
+        const back = was.added.reduce((library, at) => unchecked(library, show.id, at), now)
+        return was.dropped ? setStopped(back, show.id, true) : back
+      },
     )
   }
 
@@ -123,10 +137,16 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
         round={round}
         justRestarted={justRestarted}
         onStart={() => onStart([], null)}
-        onWatched={aired.length ? () => setAskingAll(true) : undefined}
+        onWatched={unseen.length ? () => setAskingAll(true) : undefined}
         justWatched={
           justWatched && listed
-            ? { undo: round === 1 && !added ? () => undoWatched(justWatched.wanted) : undefined }
+            ? {
+                wasListed: justWatched.listed,
+                // Taking a show off the list would take ratings and reactions along, so not once there are any.
+                undo: (justWatched.listed ? !library.reviews.some((r) => r.mine && r.showId === show.id && r.season === 0) : round === 1 && !added)
+                  ? () => undoWatched(justWatched)
+                  : undefined,
+              }
             : undefined
         }
         onResume={() => stop(false)}

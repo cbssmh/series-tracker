@@ -1,6 +1,6 @@
 // Diary and activity lines: episodes of one show watched on one day share a line.
 import { diary, type Entry } from './progress'
-import type { Review, Show, Watch } from './types'
+import type { Position, Review, Show, Watch } from './types'
 
 export type Row = {
   day: Date
@@ -23,6 +23,14 @@ export function episodeLabel(numbers: number[]): string {
   return runs.map((r) => (r.length > 1 ? `E${r[0]}–E${r.at(-1)}` : `E${r[0]}`)).join(', ')
 }
 
+/** "S1 E1–E8 · S2 E1" */
+export function seasonsLabel(watches: Position[]): string {
+  return [...new Set(watches.map((w) => w.season))]
+    .sort((a, b) => a - b)
+    .map((s) => `S${s} ${episodeLabel(watches.filter((w) => w.season === s).map((w) => w.episode))}`)
+    .join(' · ')
+}
+
 export function rows(watches: Watch[]): Row[] {
   return diary(watches).flatMap(({ day, entries }) => {
     const groups = new Map<string, Entry[]>()
@@ -35,10 +43,7 @@ export function rows(watches: Watch[]): Row[] {
       showId: group[0].showId,
       season: group[0].season,
       again: (group[0].round ?? 1) > 1,
-      label: [...new Set(group.map((e) => e.season))]
-        .sort((a, b) => a - b)
-        .map((s) => `S${s} ${episodeLabel(group.filter((e) => e.season === s).map((e) => e.episode))}`)
-        .join(' · '),
+      label: seasonsLabel(group),
       entries: group,
     }))
   })

@@ -68,6 +68,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
   const [asking, setAsking] = useState<Asking>()
   // Fixed while Home is showing, so a card never moves away under the thumb that just tapped it.
   const order = useRef<number[] | null>(null)
+  const turned = useRef(false)
   const tapped = useRef(0)
   const { library, error, save, retry } = useLibrary(store, () => {
     order.current = null
@@ -175,6 +176,8 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
   )
 
   if (screen.at !== 'home') order.current = null
+  // Turning between the two home lists slides; arriving at Home does not.
+  if (screen.at !== 'home') turned.current = false
 
   const today = utcDate(new Date())
 
@@ -325,40 +328,45 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         <h1>
           <button
             aria-label={later ? 'Watchlist. Switch to Watching' : 'Watching. Switch to Watchlist'}
-            onClick={() => nav.replace(later ? { at: 'home' } : { at: 'home', later: true })}
+            onClick={() => {
+              turned.current = true
+              nav.replace(later ? { at: 'home' } : { at: 'home', later: true })
+            }}
           >
             {later ? 'Watchlist' : 'Watching'} <span aria-hidden="true">⇄</span>
             {!later && !!library.inbox?.length && <i className="new" aria-hidden="true" />}
           </button>
         </h1>
       </header>
-      {later ? (
-        <Watchlist
-          library={library}
-          store={store}
-          save={save}
-          revealed={revealed}
-          onReveal={(show) => setRevealed((now) => [...now, show])}
-          openShow={openShow}
-        />
-      ) : (
-        <Watching
-          library={library}
-          store={store}
-          save={save}
-          today={today}
-          asking={asking}
-          setAsking={setAsking}
-          order={order}
-          tapped={tapped}
-          openShow={openShow}
-          onAdd={() => nav.reset(TABS.add)}
-          onAllSeen={(id) => nav.push({ at: 'rate', id })}
-        />
-      )}
-      {library.greeting && library.myName && (
-        <p className="dedication">dedicated to {library.myName.toLowerCase()}</p>
-      )}
+      <div key={later ? 'later' : 'now'} className={turned.current ? (later ? 'push' : 'pull') : undefined}>
+        {later ? (
+          <Watchlist
+            library={library}
+            store={store}
+            save={save}
+            revealed={revealed}
+            onReveal={(show) => setRevealed((now) => [...now, show])}
+            openShow={openShow}
+          />
+        ) : (
+          <Watching
+            library={library}
+            store={store}
+            save={save}
+            today={today}
+            asking={asking}
+            setAsking={setAsking}
+            order={order}
+            tapped={tapped}
+            openShow={openShow}
+            onAdd={() => nav.reset(TABS.add)}
+            onAllSeen={(id) => nav.push({ at: 'rate', id })}
+          />
+        )}
+        {library.greeting && library.myName && (
+          <p className="dedication">dedicated to {library.myName.toLowerCase()}</p>
+        )}
+      </div>
     </main>,
   )
 }

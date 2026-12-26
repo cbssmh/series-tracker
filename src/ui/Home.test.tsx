@@ -225,3 +225,17 @@ describe('spoilers and dates', () => {
     expect(setDate.mock.calls[1][1]).toHaveLength(1)
   })
 })
+
+describe('finishing what is already being watched', () => {
+  it('fills in the rest with one date, and undo takes back only that', async () => {
+    const store = await open()
+    const before = (await store.load()).mine.filter((w) => w.showId === 1)
+    tap('Episodes of Harbor Lights')
+    fireEvent.click(await screen.findByRole('button', { name: 'Watched' }))
+    tap('Don’t remember')
+    await screen.findByRole('button', { name: 'Watched', pressed: true })
+    expect((await store.load()).mine.filter((w) => w.showId === 1).length).toBeGreaterThan(before.length)
+    fireEvent.click(screen.getByRole('button', { name: 'Watched', pressed: true }))
+    await waitFor(async () => expect((await store.load()).mine.filter((w) => w.showId === 1)).toEqual(before))
+  })
+})

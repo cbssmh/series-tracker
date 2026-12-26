@@ -14,10 +14,10 @@ type Props = {
   round: number
   justRestarted: boolean
   onStart: () => void
-  /** Seen before: everything aired goes in with no date. Absent when nothing has aired. */
+  /** Seen it: everything aired and not yet ticked goes in. Absent when there is nothing to fill in. */
   onWatched?: () => void
   /** Watched was just tapped: it stays lit, and tapping it again takes it back while that is safe. */
-  justWatched?: { undo?: () => void }
+  justWatched?: { undo?: () => void; wasListed: boolean }
   onResume: () => void
   toRound: (round: number) => void
 }
@@ -53,10 +53,10 @@ export function ShowActions({
             </button>
           </>
         )}
-        {(!listed || completed || justWatched) && (
-          // What is not being watched now: seen before, or for later.
+        {(!listed || completed || justWatched || onWatched) && (
+          // Seen it, or for later.
           <div className="marks-row">
-            {(justWatched || (!listed && onWatched)) && (
+            {(justWatched || (!completed && onWatched)) && (
               <button
                 aria-pressed={!!justWatched}
                 disabled={!!justWatched && !justWatched.undo}
@@ -65,15 +65,18 @@ export function ShowActions({
                 <span aria-hidden="true">✓</span> Watched
               </button>
             )}
-            <button
-              onClick={() =>
-                wanted
-                  ? save(() => store.unwant(show.id), (now) => unwanted(now, show.id))
-                  : save(() => store.want(show), (now) => wantedShow(now, show))
-              }
-            >
-              <span aria-hidden="true">{wanted ? '−' : '+'}</span> {wanted ? 'Remove from watchlist' : 'Watch later'}
-            </button>
+            {/* For later is only for what is not being watched now. */}
+            {(!listed || completed || (justWatched && !justWatched.wasListed)) && (
+              <button
+                onClick={() =>
+                  wanted
+                    ? save(() => store.unwant(show.id), (now) => unwanted(now, show.id))
+                    : save(() => store.want(show), (now) => wantedShow(now, show))
+                }
+              >
+                <span aria-hidden="true">{wanted ? '−' : '+'}</span> {wanted ? 'Remove from watchlist' : 'Watch later'}
+              </button>
+            )}
           </div>
         )}
         {library.partnerName && (sent || !theyHave) && (

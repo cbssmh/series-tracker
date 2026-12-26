@@ -10,7 +10,7 @@ import {
   utcDate,
 } from '../data/progress'
 import { recapYear } from '../data/recap'
-import { episodeLabel, rows, theirRatings, type Row } from '../data/rows'
+import { episodeLabel, rows, theirRatings, type Row, seasonsLabel } from '../data/rows'
 import type { Library, Show } from '../data/types'
 import { Poster } from './Poster'
 import { Lock } from './Lock'
@@ -86,6 +86,12 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
     if (months.at(-1)?.name === name) months.at(-1)!.lines.push(row)
     else months.push({ name, lines: [row] })
   }
+
+  // Watched, but nobody knows when: one line a show, under everything that has a day.
+  const undated = [...new Set(ever.filter((w) => !w.watchedAt).map((w) => w.showId))].flatMap((id) => {
+    const show = byId(id)
+    return show ? [{ show, watches: ever.filter((w) => w.showId === id && !w.watchedAt) }] : []
+  })
 
   function toggle(id: number) {
     const ids = favorites.map((s) => s.id)
@@ -245,7 +251,7 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
     return (
       <main className="screen">
         {top(`${whose}Diary`, () => onView('summary'))}
-        {!lines.length && <p className="none">Watches with a date show up here.</p>}
+        {!lines.length && !undated.length && <p className="none">What u watch shows up here.</p>}
         {months.map((m) => (
           <section key={m.name} className="diary-month">
             <button className="month" onClick={() => setGlance(m.name)}>
@@ -255,6 +261,24 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
             {glance === m.name && <Glance lines={m.lines} shows={shows} onClose={() => setGlance(undefined)} />}
           </section>
         ))}
+        {undated.length > 0 && (
+          <section className="diary-month">
+            <h2 className="month">A long time ago</h2>
+            <ul className="journal undated">
+              {undated.map(({ show, watches: seen }) => (
+                <li key={show.id}>
+                  <button onClick={() => open(show.id, seen[0].season)}>
+                    {poster(show)}
+                    <span className="what">
+                      <strong>{show.name}</strong>
+                      <small>{seasonsLabel(seen)}</small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </main>
     )
   }
@@ -316,12 +340,11 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
           </ul>
         </>
       )}
-      {/* Two rows of posters and no more; the rest is a line each. */}
+      {/* Favorites and Watching are the only posters here, eight at most; the rest is a line each. */}
       {section('Watching', 'watching', watching.length)}
       {!watching.length && <p className="none">Nothing on the go.</p>}
       {onTheGo(watching.slice(0, 4))}
       {section('Finished', 'finished', finished.length)}
-      {grid(finished.slice(0, 4))}
       {section('Watchlist', 'watchlist', watchlist.length)}
       {section('Diary', 'diary')}
     </main>
