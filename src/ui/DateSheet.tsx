@@ -31,10 +31,14 @@ export function DateSheet({ min, value, together, onPick, onForget, onClose }: P
   const least = all && together ? together.min : min
   const first = least ? Number(least.slice(0, 4)) : 1950
   const years = Array.from({ length: now.getFullYear() - first + 1 }, (_, i) => first + i)
-  const length = new Date(at.y, at.m + 1, 0).getDate()
+  // The wheels stop at today: nothing has been watched tomorrow.
+  const months = at.y === now.getFullYear() ? MONTHS.slice(0, now.getMonth() + 1) : MONTHS
+  const m = Math.min(at.m, months.length - 1)
+  const current = at.y === now.getFullYear() && m === now.getMonth()
+  const length = current ? now.getDate() : new Date(at.y, m + 1, 0).getDate()
   const days = Array.from({ length }, (_, i) => i + 1)
   const d = Math.min(at.d, length)
-  const chosen = day(new Date(at.y, at.m, d, 12))
+  const chosen = day(new Date(at.y, m, d, 12))
   // Outside what is possible, the nearest possible day is taken, and the button says which.
   const limited = least && chosen < least ? least : chosen > day(now) ? day(now) : chosen
   const today = limited === day(now)
@@ -62,7 +66,7 @@ export function DateSheet({ min, value, together, onPick, onForget, onClose }: P
           </div>
         )}
         <div className="wheels">
-          <Wheel label="Month" items={MONTHS} index={at.m} onIndex={(m) => setAt({ ...at, m })} />
+          <Wheel label="Month" items={months} index={m} onIndex={(m) => setAt({ ...at, m })} />
           <Wheel label="Day" items={days} index={d - 1} onIndex={(i) => setAt({ ...at, d: i + 1 })} />
           <Wheel
             label="Year"
