@@ -76,15 +76,23 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
     return library.mine.filter((w) => w.showId === show.id && w.watchedAt === own.watchedAt)
   }
 
-  function redate(episode: number, watchedAt: string, all: boolean) {
-    const list = all
-      ? together(episode).map((w) => ({ season: w.season, episode: w.episode }))
-      : [{ season: season.number, episode }]
-    setChanging(undefined)
+  // Watched in this season with no day on it: one date can be given to all of them.
+  const undated = library.mine.filter((w) => w.showId === show.id && w.season === season.number && !w.watchedAt)
+  const [datingAll, setDatingAll] = useState(false)
+
+  function setDates(list: Position[], watchedAt: string | null) {
     save(
       () => store.setDate(show.id, list, watchedAt),
       (now) => list.reduce((next, at) => dated(next, show.id, at, watchedAt), now),
     )
+  }
+
+  function redate(episode: number, watchedAt: string | null, all: boolean) {
+    const list = all
+      ? together(episode).map((w) => ({ season: w.season, episode: w.episode }))
+      : [{ season: season.number, episode }]
+    setChanging(undefined)
+    setDates(list, watchedAt)
   }
 
   const dateOf = (episode: number) => {
@@ -208,6 +216,22 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
           </button>
         ))}
       </div>
+      {undated.length > 1 && (
+        <p className="when-watched undated">
+          {undated.length} episodes without a date
+          <button onClick={() => setDatingAll(true)}>Pick date</button>
+        </p>
+      )}
+      {datingAll && (
+        <DateSheet
+          min={undated.map((w) => airDate(w) ?? '').sort().at(-1) || null}
+          onClose={() => setDatingAll(false)}
+          onPick={(watchedAt) => {
+            setDatingAll(false)
+            setDates(undated.map((w) => ({ season: w.season, episode: w.episode })), watchedAt)
+          }}
+        />
+      )}
       <ul className="episodes">
         {season.episodes.map((e) => {
           const watched = seen(e.number)
@@ -269,11 +293,7 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
                 <div className="detail">
                   <p className="when-watched">
                     {dateOf(e.number) ? `Watched ${dateOf(e.number)}` : 'No date'}
-                    <button
-                                            onClick={() => setChanging(e.number)}
-                    >
-                      Change
-                    </button>
+                    <button onClick={() => setChanging(e.number)}>Pick date</button>
                   </p>
                   {changing === e.number && (
                     <DateSheet
@@ -290,6 +310,7 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
                       }
                       onClose={() => setChanging(undefined)}
                       onPick={(watchedAt, all) => redate(e.number, watchedAt, all)}
+                      onForget={(all) => redate(e.number, null, all)}
                     />
                   )}
                   <EmojiRow
@@ -324,6 +345,7 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
                   min={latestAir(e.number)}
                   onClose={() => setAsking(undefined)}
                   onPick={(watchedAt) => mark(e.number, watchedAt)}
+                  onForget={() => mark(e.number, null)}
                 />
               )}
             </li>

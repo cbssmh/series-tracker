@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   currentSeason,
   duration,
@@ -7,10 +7,9 @@ import {
   finishedSeasons,
   lastWatched,
   minutes,
-  nextEpisode,
   utcDate,
 } from '../data/progress'
-import { episodeLabel, rows, type Row } from '../data/rows'
+import { episodeLabel, rows, theirRatings, type Row } from '../data/rows'
 import type { Library, Show } from '../data/types'
 import { Poster } from './Poster'
 import { Lock } from './Lock'
@@ -34,8 +33,13 @@ const month = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: 
 
 export function Profile({ library, theirs = false, view, onView, onOpen, onFavorites, onSettings, onBack }: Props) {
   const [editing, setEditing] = useState(false)
-  // Which month is open: the newest until one is tapped, null when all are closed.
-  const [picked, setPicked] = useState<string | null>()
+  // The month whose time is being glanced at.
+  const [glance, setGlance] = useState<string>()
+  useEffect(() => {
+    if (!glance) return
+    const timer = setTimeout(() => setGlance(undefined), 2000)
+    return () => clearTimeout(timer)
+  }, [glance])
   const name = theirs ? (library.partnerName ?? 'Partner') : 'Profile'
   const shows = theirs ? [...library.shows, ...(library.partnerShows ?? [])] : library.shows
   const watches = theirs ? library.partner : library.mine
@@ -80,7 +84,6 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
     if (months.at(-1)?.name === name) months.at(-1)!.lines.push(row)
     else months.push({ name, lines: [row] })
   }
-  const opened = picked === undefined ? months[0]?.name : picked
 
   function toggle(id: number) {
     const ids = favorites.map((s) => s.id)
@@ -93,6 +96,7 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
     const here = (k: { showId: number; season: number; episode: number }) =>
       k.showId === row.showId && row.entries.some((e) => e.season === k.season && e.episode === k.episode)
     const emojis = library.reactions.filter((r) => r.mine !== theirs && here(r)).map((r) => r.emoji)
+    const rating = theirRatings(row, lines, shows, library.reviews, !theirs)[0]?.rating
     return (
       <li key={`${row.day.getTime()}/${row.showId}/${row.entries[0].round ?? 1}`}>
         <button onClick={() => open(row.showId, row.season)}>
@@ -104,6 +108,7 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
               {row.again && <span title="Watched again">↻ </span>}
               {row.label} {emojis.join('')}
             </small>
+            {!!rating && <small className="rated">{stars(rating)}</small>}
           </span>
         </button>
         {theirs && library.locked.some(here) && <Lock name={name} />}
@@ -125,29 +130,6 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
       ))}
     </ul>
   )
-
-  const summary = ({ name, lines }: { name: string; lines: Row[] }, onClick: () => void, expanded?: boolean): ReactNode => {
-    const seen = [...new Set(lines.map((r) => r.showId))].map((id) => byId(id)!)
-    const count = lines.reduce((n, r) => n + r.entries.length, 0)
-    const time = duration(minutes(lines.flatMap((r) => r.entries), shows))
-    return (
-      <button className="month" aria-expanded={expanded} onClick={onClick}>
-        <span>
-          <strong>{name}</strong>
-          <small>
-            {count} {count === 1 ? 'episode' : 'episodes'}
-            {time && ` · ${time}`}
-          </small>
-        </span>
-        <span className="strip">
-          {seen.slice(0, 5).map((s) => (
-            <span key={s.id}>{poster(s)}</span>
-          ))}
-          {seen.length > 5 && <small>+{seen.length - 5}</small>}
-        </span>
-      </button>
-    )
-  }
 
   const top = (title: string, back?: () => void, action?: ReactNode) => (
     <header>
@@ -172,20 +154,30 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
   )
   const whose = theirs ? `${name} · ` : ''
 
-  // What they are in the middle of, most recent first.
-  const watching = shows
-    .filter((s) => !library.partnerDropped?.includes(s.id) && nextEpisode(s, watches, utcDate(new Date())))
-    .flatMap((show) => {
-      const last = lastWatched(watches, show.id)
-      if (!last) return []
+  // The four touched last: what is on the go shows how far, what is finished shows the stars.
+  const touched = (id: number) =>
+    Math.max(
+      0,
+      ...ever.filter((w) => w.showId === id && w.watchedAt).map((w) => Date.parse(w.watchedAt!)),
+    ) || (theirs ? 0 : Date.parse(library.since?.[id] ?? '') || 0)
+  const stopped = (theirs ? library.partnerDropped : library.dropped) ?? []
+  const recent = shows
+    .filter((s, i) => shows.findIndex((o) => o.id === s.id) === i)
+    .filter((s) => !stopped.includes(s.id) && ever.some((w) => w.showId === s.id))
+    .sort((a, b) => touched(b.id) - touched(a.id))
+    .slice(0, 4)
+    .map((show) => {
       const season = currentSeason(show, watches, utcDate(new Date()))
+      const last = lastWatched(watches, show.id)
       const seen = season.episodes.filter((e) =>
         watches.some((w) => w.showId === show.id && w.season === season.number && w.episode === e.number),
       ).length
-      const at = Math.max(...watches.filter((w) => w.showId === show.id).map((w) => Date.parse(w.watchedAt ?? '') || 0))
-      return [{ show, season, last, seen, at }]
+      // Every listed episode watched at some time: the stars, not a bar.
+      const all = show.seasons.every((n) =>
+        n.episodes.every((e) => ever.some((w) => w.showId === show.id && w.season === n.number && w.episode === e.number)),
+      )
+      return { show, season, last, seen, done: all ? finished.find((f) => f.show.id === show.id) : undefined }
     })
-    .sort((a, b) => b.at - a.at)
   const watchlist = (theirs ? library.partnerWatchlist : library.watchlist) ?? []
   const later = (list: Show[]) => (
     <ul className="four done">
@@ -224,20 +216,16 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
       <main className="screen">
         {top(`${whose}Diary`, () => onView('summary'))}
         {!lines.length && <p className="none">Episodes checked off show up here.</p>}
-        {duration(minutes(ever, shows)) && (
-          <p className="none">
-            All time: {ever.length} {ever.length === 1 ? 'episode' : 'episodes'} · {duration(minutes(ever, shows))}
-          </p>
-        )}
         {lines.length > 0 && <p className="none">Episodes without a date are not listed. Open one to set it.</p>}
-        <ul className="months">
-          {months.map((m) => (
-            <li key={m.name}>
-              {summary(m, () => setPicked(opened === m.name ? null : m.name), opened === m.name)}
-              {opened === m.name && <ul className="journal">{m.lines.map(line)}</ul>}
-            </li>
-          ))}
-        </ul>
+        {months.map((m) => (
+          <section key={m.name}>
+            <button className="month" onClick={() => setGlance(m.name)}>
+              {m.name}
+            </button>
+            <ul className={glance === m.name ? 'journal veiled' : 'journal'}>{m.lines.map(line)}</ul>
+            {glance === m.name && <Glance lines={m.lines} shows={shows} onClose={() => setGlance(undefined)} />}
+          </section>
+        ))}
       </main>
     )
   }
@@ -294,40 +282,46 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
           </ul>
         </>
       )}
-      {theirs && (
-        <>
-          <header>
-            <h1>Watching</h1>
-          </header>
-          {!watching.length && <p className="none">Nothing on the go.</p>}
-          <ul className="row-of">
-            {watching.map(({ show, season, last, seen }) => (
-              <li key={show.id}>
-                <button aria-label={show.name} onClick={() => open(show.id, season.number)}>
-                  <Poster show={show} season={season} />
+      <header>
+        <h1>Recent</h1>
+      </header>
+      {!recent.length && <p className="none">Nothing watched yet.</p>}
+      <ul className="row-of">
+        {recent.map(({ show, season, last, seen, done }) => (
+          <li key={show.id}>
+            <button aria-label={show.name} onClick={() => open(show.id, season.number)}>
+              <Poster show={show} season={season} />
+              {done ? (
+                <small className="rated">{done.mark}</small>
+              ) : (
+                <>
                   <progress value={seen} max={season.episodes.length || 1} />
-                  <small>
-                    S{last.season} E{last.episode}
-                  </small>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {/* Their profile has Watching too, so Finished is one line there to keep it to one screen. */}
-      {section(theirs && finished.length ? `Finished · ${finished.length}` : 'Finished', 'finished')}
-      {!theirs && (finished.length ? grid(finished.slice(0, 4)) : <p className="none">Seasons finished show up here.</p>)}
-      {/* One line only, so the profile still fits one screen. */}
-      {section(watchlist.length ? `Watchlist · ${watchlist.length}` : 'Watchlist', 'watchlist')}
+                  <small>{last ? `S${last.season} E${last.episode}` : 'Again'}</small>
+                </>
+              )}
+            </button>
+            {done?.locked && <Lock name={name} />}
+          </li>
+        ))}
+      </ul>
+      {/* One line each, so the profile fits one screen. */}
+      {section(finished.length ? `Finished · ${finished.length}` : 'Finished', 'finished')}
       {section('Diary', 'diary')}
-      {months[0] ? (
-        <ul className="months">
-          <li>{summary(months[0], () => onView('diary'))}</li>
-        </ul>
-      ) : (
-        <p className="none">Episodes checked off show up here.</p>
-      )}
+      {section(watchlist.length ? `Watchlist · ${watchlist.length}` : 'Watchlist', 'watchlist')}
     </main>
+  )
+}
+
+/** How much a month came to, over its blurred lines, for as long as a glance takes. */
+function Glance({ lines, shows, onClose }: { lines: Row[]; shows: Show[]; onClose: () => void }) {
+  const count = lines.reduce((n, r) => n + r.entries.length, 0)
+  const time = duration(minutes(lines.flatMap((r) => r.entries), shows))
+  return (
+    <div className="glance" role="status" onClick={onClose}>
+      {time && <strong>{time}</strong>}
+      <span>
+        {count} {count === 1 ? 'episode' : 'episodes'}
+      </span>
+    </div>
   )
 }

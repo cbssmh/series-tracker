@@ -45,8 +45,8 @@ export function rows(watches: Watch[]): Row[] {
 }
 
 /** The other person's ratings that belong on a line: the season it finished, and on the newest line the series. */
-export function theirRatings(row: Row, lines: Row[], shows: Show[], reviews: Review[]): Review[] {
-  const of = (season: number) => reviews.find((r) => !r.mine && r.showId === row.showId && r.season === season)
+export function theirRatings(row: Row, lines: Row[], shows: Show[], reviews: Review[], mine = false): Review[] {
+  const of = (season: number) => reviews.find((r) => r.mine === mine && r.showId === row.showId && r.season === season)
   const newest = lines.find((l) => l.showId === row.showId) === row
   return [newest ? of(0) : undefined, ...finales(row, shows).map(of)].filter((r): r is Review => !!r)
 }

@@ -64,6 +64,11 @@ export function Settings({ store, onBack, onSignOut }: Props) {
         )}
         {onSignOut && <button onClick={onSignOut}>Sign out</button>}
       </div>
+      <header>
+        <h1>Credits</h1>
+      </header>
+      <p className="credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      <p className="credit">Streaming data: JustWatch</p>
     </main>
   )
 }

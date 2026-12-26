@@ -11,6 +11,7 @@ import { Settings } from './Settings'
 import { ShowCard } from './ShowCard'
 import { ShowScreen } from './ShowScreen'
 import { Poster } from './Poster'
+import { Dots } from './Dots'
 import { Welcome } from './Welcome'
 import { useStack } from './useStack'
 
@@ -35,19 +36,6 @@ const TABS: Record<Tab, Screen> = {
 function Enter({ how, children }: { how: string; children: ReactNode }) {
   const [first] = useState(how)
   return <div className={first}>{children}</div>
-}
-
-/** Grey shapes where the content will be. */
-function Skeleton({ poster }: { poster?: boolean }) {
-  return (
-    <div className="skeleton" role="status">
-      <span className="sr">Loading…</span>
-      {poster && <div className="bone art" />}
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="bone" />
-      ))}
-    </div>
-  )
 }
 
 export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: () => void; onReady?: () => void }) {
@@ -154,7 +142,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         {error ? (
           <p className="empty">{error}</p>
         ) : retried ? (
-          <Skeleton poster />
+          <Dots />
         ) : (
           <span className="sr" role="status">
             Loading…
@@ -306,7 +294,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
               </button>
             </>
           ) : (
-            <Skeleton />
+            <Dots />
           )}
         </main>,
       )

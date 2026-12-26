@@ -155,15 +155,15 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .feed .what small { color: #93a1ad; font-size: 14px; }
 .feed .when { flex: 0 0 auto; align-self: flex-start; color: #6b7782; font-size: 13px; }
 .stars-given { color: #00c46a; }
-/* Diary by month: a summary line that opens into its days */
-.months { list-style: none; padding: 0; margin: 0; }
-.months > li { border-bottom: 1px solid #2c343c; }
-.month { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 76px; background: none; padding: 8px 0; text-align: left; }
-.month > span:first-child { display: flex; flex-direction: column; gap: 4px; }
-.strip { display: flex; align-items: center; gap: 4px; }
-.strip .poster { width: 38px; margin: 0; box-shadow: none; }
-.strip .drawn { padding: 0; }
-.strip .drawn * { display: none; }
+/* The diary: days under their month; tapping the month blurs it and shows what it came to. */
+.screen section { position: relative; }
+.screen button.month { width: 100%; min-height: 44px; padding: 0; background: none; text-align: left; color: #93a1ad; font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid #2c343c; }
+.journal { transition: filter 0.3s, opacity 0.3s; }
+.journal.veiled { filter: blur(9px); opacity: 0.45; }
+.glance { position: absolute; inset: 44px 0 0; display: flex; flex-direction: column; align-items: center; padding-top: 40px; animation: fade 0.3s ease-out; }
+.glance strong { font-size: 40px; font-weight: 600; }
+.glance span { color: #93a1ad; font-size: 14px; }
+.journal small.rated, .row-of small.rated { color: #00c46a; }
 .journal { padding-left: 8px !important; }
 .journal li:last-child { border-bottom: 0; }
 .journal button { display: flex; align-items: center; gap: 12px; width: 100%; background: none; padding: 10px 0; text-align: left; }
@@ -254,10 +254,6 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 @keyframes fade { from { opacity: 0; } }
 .check.pop { display: inline-block; animation: pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes pop { from { transform: scale(0); } 60% { transform: scale(1.7); } }
-.skeleton { max-width: 480px; margin: 0 auto; padding: 8px 24px; }
-.bone { height: 16px; margin: 18px 0; border-radius: 6px; background: linear-gradient(100deg, #1d242b 35%, #2a333c 50%, #1d242b 65%); background-size: 300% 100%; animation: shimmer 1.3s linear infinite; }
-.bone.art { width: calc(32dvh * 2 / 3); height: 32dvh; margin: 24px auto; }
-@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* The date sheet */
 .sheet-back { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; background: rgb(0 0 0 / 0.5); animation: fade 0.25s ease-out; }
@@ -279,12 +275,15 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .splash .cat { position: relative; height: 230px; filter: drop-shadow(0 0 9px rgba(120, 140, 158, 0.35)); }
 .splash .cat img { display: block; height: 100%; }
 .splash .cat .closed { position: absolute; inset: 0; opacity: 0; animation: blink 1.8s linear infinite; }
-.splash .dots { display: flex; gap: 14px; }
-.splash .dots i { width: 9px; height: 9px; border-radius: 50%; background: #00e07a; opacity: 0.25; animation: dot 1.8s linear infinite; }
-.splash .dots i:nth-child(2) { animation-delay: 0.6s; }
-.splash .dots i:nth-child(3) { animation-delay: 1.2s; }
+.dots { display: flex; justify-content: center; gap: 14px; }
+.dots.waiting { padding: 28px 0; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: #00e07a; opacity: 0.25; animation: dot 1.8s linear infinite; }
+.dots i:nth-of-type(2) { animation-delay: 0.6s; }
+.dots i:nth-of-type(3) { animation-delay: 1.2s; }
 @keyframes splash-in { from { opacity: 0; transform: scale(0.96); } }
 @keyframes dot { 0%, 30% { opacity: 1; box-shadow: 0 0 10px rgba(0, 196, 106, 0.8); } 40%, 95% { opacity: 0.25; box-shadow: none; } }
 /* Closes as the third dot lights. */
 @keyframes blink { 0%, 66% { opacity: 0; } 69%, 77% { opacity: 1; } 80%, 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .splash .dots i { opacity: 0.8; } }
+@media (prefers-reduced-motion: reduce) { .dots i { opacity: 0.8; } }
+.sheet .forget { display: block; width: 100%; min-height: 44px; margin-top: 8px; border-radius: 10px; background: #2a333c; color: #e8edf2; font-size: 15px; }
+.when-watched.undated { margin: 0 24px; font-size: 14px; }

@@ -14,11 +14,13 @@ type Props = {
   /** Others logged at the same moment, which can move along with this one. */
   together?: { all: string; one: string; min: string | null }
   onPick: (watchedAt: string, all: boolean) => void
+  /** The day is not known: nothing is made up in its place. */
+  onForget?: (all: boolean) => void
   onClose: () => void
 }
 
 /** When something was watched: a sheet from the bottom with three wheels, today already chosen. */
-export function DateSheet({ min, value, together, onPick, onClose }: Props) {
+export function DateSheet({ min, value, together, onPick, onForget, onClose }: Props) {
   const now = new Date()
   const [at, setAt] = useState(() => {
     const d = value ? new Date(value) : new Date()
@@ -72,6 +74,11 @@ export function DateSheet({ min, value, together, onPick, onClose }: Props) {
         <p className="sheet-note">
           {least && chosen < least ? `It aired on ${longDate(picked)}` : today ? 'Today' : longDate(picked)}
         </p>
+        {onForget && (
+          <button className="forget" onClick={() => onForget(all)}>
+            Don’t remember
+          </button>
+        )}
       </div>
     </div>,
     document.body,
