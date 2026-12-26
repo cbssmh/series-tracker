@@ -8,9 +8,12 @@ export const recapYear = (now: Date) => (now.getMonth() === 11 ? now.getFullYear
 /** A watch dated in another year is not this year's. Undated ones count: their show was picked. */
 const inYear = (year: number) => (w: Watch) => !w.watchedAt || new Date(w.watchedAt).getFullYear() === year
 
-/** Shows with something dated in that year, on this phone's clock. */
-export function datedIn(watches: Watch[], year: number): number[] {
-  return [...new Set(watches.filter((w) => w.watchedAt && new Date(w.watchedAt).getFullYear() === year).map((w) => w.showId))]
+/**
+ * Shows to tick for a year: anything not dated to another one. Many are added with no date
+ * at all, and ticking the odd one off is easier than ticking all of them on.
+ */
+export function watchedIn(watches: Watch[], year: number): number[] {
+  return [...new Set(watches.filter(inYear(year)).map((w) => w.showId))]
 }
 
 function tally(values: string[]): { name: string; n: number }[] {
@@ -57,14 +60,9 @@ export function recapStats(library: Library, shows: Show[], today: string, year:
 
 export type Recap = ReturnType<typeof recapStats>
 
-/** Me and the other person, side by side. `theirs` is null until there is anything of theirs to compare. */
-export function together(library: Library, picks: number[], year: number) {
-  const theirs = library.partnerPicks?.length ? library.partnerPicks : datedIn(everPartner(library), year)
-  if (!theirs.length) return null
+/** The shows we both watched that year. No times or ratings: this is not a contest. */
+export function together(library: Library, picks: number[], year: number): Show[] {
+  const theirs = new Set(library.partnerPicks?.length ? library.partnerPicks : watchedIn(everPartner(library), year))
   const shows = [...library.shows, ...(library.partnerShows ?? [])]
-  const ids = new Set(theirs)
-  return {
-    minutes: minutes(everPartner(library).filter((w) => ids.has(w.showId) && inYear(year)(w)), shows),
-    both: shows.filter((s, i) => ids.has(s.id) && picks.includes(s.id) && shows.findIndex((o) => o.id === s.id) === i),
-  }
+  return shows.filter((s, i) => theirs.has(s.id) && picks.includes(s.id) && shows.findIndex((o) => o.id === s.id) === i)
 }

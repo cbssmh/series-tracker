@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { datedIn, recapStats, recapYear, together } from './recap'
+import { recapStats, recapYear, together, watchedIn } from './recap'
 import type { Library, Show } from './types'
 
 const show = (id: number, extra: Partial<Show> = {}): Show => ({
@@ -20,8 +20,9 @@ describe('recap', () => {
     expect(recapYear(new Date(2027, 0, 5))).toBe(2026)
   })
 
-  it('offers only shows with a date in the year', () => {
-    expect(datedIn(library.mine, 2026)).toEqual([1])
+  it('ticks everything that is not dated to another year', () => {
+    expect(watchedIn(library.mine, 2026)).toEqual([1]) // show 2 is dated 2025
+    expect(watchedIn([watch(3, 1)], 2026)).toEqual([3])
   })
 
   it('counts countries, decades, time, five-star and finished shows', () => {
@@ -33,10 +34,9 @@ describe('recap', () => {
     expect(s.finished.map((x) => x.id)).toEqual([1])
   })
 
-  it('compares with what the other person picked, or else dated that year', () => {
-    expect(together(library, [1], 2026)).toBeNull()
-    const them = together({ ...library, partnerPicks: [1] }, [1, 2], 2026)!
-    expect(them.minutes).toBe(30)
-    expect(them.both.map((s) => s.id)).toEqual([1])
+  it('finds what we both watched, from their picks or their undated watches', () => {
+    expect(together(library, [1, 2], 2026).map((s) => s.id)).toEqual([1])
+    expect(together({ ...library, partnerPicks: [2] }, [1, 2], 2026).map((s) => s.id)).toEqual([2])
+    expect(together(library, [2], 2026)).toEqual([])
   })
 })

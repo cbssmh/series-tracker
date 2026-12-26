@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { duration, everMine, utcDate } from '../data/progress'
-import { datedIn, recapStats, together, type Recap as Stats } from '../data/recap'
+import { recapStats, together, watchedIn, type Recap as Stats } from '../data/recap'
 import type { Library, Show, Store } from '../data/types'
 import { DOTS, MAP } from '../data/worlddots'
 import { Dots } from './Dots'
@@ -160,43 +160,23 @@ function StarsCard({ stats }: { stats: Stats }) {
   )
 }
 
-function TogetherCard({ library, stats, picks, year }: { library: Library; stats: Stats; picks: number[]; year: number }) {
-  const them = together(library, picks, year)
-  const name = library.partnerName ?? 'Partner'
-  const total = stats.minutes + (them?.minutes ?? 0)
+function TogetherCard({ both, name, year }: { both: Show[]; name: string; year: number }) {
   return (
     <>
-      <p>{year} · together</p>
+      <p>
+        {name} &amp; you · {year}
+      </p>
       <strong className="big">
-        <Count to={total} as={(n) => duration(n) || '0m'} />
+        <Count to={both.length} />
       </strong>
-      <p>watched</p>
-      {them ? (
-        <>
-          <div className="split" aria-hidden="true">
-            <i style={{ width: `${total ? (them.minutes / total) * 100 : 50}%` }} />
-            <i style={{ width: `${total ? (stats.minutes / total) * 100 : 50}%` }} />
-          </div>
-          <div className="who">
-            <span>
-              {name} {duration(them.minutes)}
-            </span>
-            <span>You {duration(stats.minutes)}</span>
-          </div>
-          <p className="then">
-            <b>{them.both.length}</b> {them.both.length === 1 ? 'show' : 'shows'} you both watched
-          </p>
-          <ul className="tiles">
-            {them.both.slice(0, 14).map((s, i) => (
-              <li key={s.id} style={later(i, 0.1)}>
-                {small(s)}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p className="then">Nothing from {name} for {year} yet.</p>
-      )}
+      <p>{both.length === 1 ? 'show' : 'shows'} you both watched</p>
+      <ul className="shelf">
+        {both.slice(0, 9).map((s, i) => (
+          <li key={s.id} style={later(i, 0.2)}>
+            {small(s)}
+          </li>
+        ))}
+      </ul>
     </>
   )
 }
@@ -242,7 +222,7 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
   const own = [...new Set(everMine(library).map((w) => w.showId))]
   const all = library.shows.filter((s) => own.includes(s.id))
   const [picks, setPicks] = useState<number[]>(() =>
-    (library.picks?.length ? library.picks : datedIn(everMine(library), year)).filter((id) => own.includes(id)),
+    (library.picks?.length ? library.picks : watchedIn(everMine(library), year)).filter((id) => own.includes(id)),
   )
   const [stats, setStats] = useState<Stats>()
   const [busy, setBusy] = useState(false)
@@ -287,7 +267,7 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
           <Dots />
         ) : (
           <>
-            <p className="none">Tap everything u watched in {year}.</p>
+            <p className="none">Untick anything u didn’t watch in {year}.</p>
             <ul className="four picks">
               {all.map((s) => (
                 <li key={s.id}>
@@ -310,13 +290,14 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
     )
   }
 
+  const both = library.partnerName ? together(library, picks, year) : []
   const cards: [string, ReactNode][] = [
     ...(stats.countries.length ? [['map', <MapCard stats={stats} />] as [string, ReactNode]] : []),
     ...(stats.genres.length ? [['genre', <GenreCard stats={stats} />] as [string, ReactNode]] : []),
     ...(stats.decades.length ? [['era', <EraCard stats={stats} />] as [string, ReactNode]] : []),
     ['stars', <StarsCard stats={stats} />],
-    ...(library.partnerName
-      ? [['together', <TogetherCard library={library} stats={stats} picks={picks} year={year} />] as [string, ReactNode]]
+    ...(both.length
+      ? [['together', <TogetherCard both={both} name={library.partnerName ?? 'Partner'} year={year} />] as [string, ReactNode]]
       : []),
     ['share', <ShareCard year={year} stats={stats} />],
   ]
