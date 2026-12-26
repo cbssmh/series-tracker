@@ -1,16 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { homeScreenApp } from './useEdgeSwipe'
 
 /**
- * Screens as a stack kept in the browser history, so "Back" and the phone's swipe
- * do the same thing, and each screen comes back where it was scrolled to.
+ * Screens as a stack, each coming back where it was scrolled to. In a browser the stack is
+ * kept in history, so the browser's own back works; the iPhone home screen app keeps it here.
  */
 export function useStack<T extends { at: string }>(root: T) {
   const [stack, setStack] = useState<T[]>([root])
   const scrolls = useRef<number[]>([])
   // Set while history is still walking back to its first entry; holds what belongs there.
   const next = useRef<T[] | null>(null)
+  const [own] = useState(homeScreenApp)
 
   const write = (screens: T[]) => {
+    if (own) return
     history.replaceState({ stack: screens.slice(0, 1) }, '')
     for (let i = 2; i <= screens.length; i++) history.pushState({ stack: screens.slice(0, i) }, '')
   }
@@ -41,7 +44,7 @@ export function useStack<T extends { at: string }>(root: T) {
       scrolls.current[stack.length] = 0
       const screens = [...stack, screen]
       if (next.current) next.current = screens
-      else history.pushState({ stack: screens }, '')
+      else if (!own) history.pushState({ stack: screens }, '')
       setStack(screens)
     },
     /** Changes the screen on top without adding to the way back. */
@@ -51,12 +54,13 @@ export function useStack<T extends { at: string }>(root: T) {
       setStack(screens)
     },
     back() {
-      history.back()
+      if (own) setStack((now) => (now.length > 1 ? now.slice(0, -1) : now))
+      else history.back()
     },
     /** Starts over, as a tab does. */
     reset(...screens: T[]) {
       scrolls.current = []
-      const depth = (history.state?.stack?.length ?? 1) - 1
+      const depth = own ? 0 : (history.state?.stack?.length ?? 1) - 1
       if (next.current) next.current = screens
       else if (depth > 0) {
         next.current = screens

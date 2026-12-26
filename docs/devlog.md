@@ -63,6 +63,7 @@ Product decisions were made through use and discussion.
 - "Watched" is there for a show already started too. It fills in what has aired and is not ticked, and undo takes back only that.
 - A pass over every screen for consistency: "you" everywhere (not "u"), "Watched all" so it is not read as a status, one green, 6px corners on buttons, one quiet style for empty screens. "‹ Back" now moves the other way; a swipe back is left to the phone.
 - The diary holds only what has a date; the "A long time ago" list is gone. A finished show with no date at all says "No date" under its poster, on my own profile. Picking a date for an undated episode takes the season's other undated ones with it unless told otherwise. A season watched whole is written "S1", and a run of them "S1–S9".
+- In the iPhone home screen app the swipe back showed white or empty pictures of the last page. That app now keeps no browser history and reads the swipe from the left edge itself, moving like "‹ Back". Browsers keep their history as before.
 
 ## Testing
 - Unit and screen tests (Vitest, Testing Library).

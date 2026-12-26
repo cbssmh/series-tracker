@@ -18,6 +18,7 @@ import { recapOpen, recapYear } from '../data/recap'
 import { Dots } from './Dots'
 import { Welcome } from './Welcome'
 import { useStack } from './useStack'
+import { useEdgeSwipe } from './useEdgeSwipe'
 
 /** Everything a screen needs to be drawn again when coming back to it. */
 type Screen =
@@ -81,6 +82,10 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
     byButton.current = true
     nav.back()
   }
+  // A swipe back moves like the Back button does.
+  useEdgeSwipe(() => {
+    if (nav.stack.length > 1) goBack()
+  })
   useEffect(() => {
     lastDepth.current = nav.stack.length
     byButton.current = false
@@ -166,7 +171,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
     />
   )
   // A screen opened on top slides in, and back the other way from a button; a tab fades.
-  // A swipe back gets nothing added: the phone already moves it.
+  // A browser's own swipe back gets nothing added: it already moves it.
   const depth = nav.stack.length
   const enter = depth > lastDepth.current ? 'push' : depth < lastDepth.current ? (byButton.current ? 'pull' : '') : 'fade'
   const withTabs = (content: ReactNode) => (
