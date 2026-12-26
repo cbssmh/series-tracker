@@ -2,6 +2,11 @@
 
 Track where you are in a show and share reactions without spoilers. Built for two people.
 
+- One button per episode, with a reaction if you want one. The other person's stays locked until you have seen it.
+- A watchlist, and sending a show to the other person.
+- A profile with favourites, recent shows and a diary.
+- A year-end recap: countries, genres, decades, five-star shows, and what you both watched.
+
 ## Database tests
 `scripts/test-db.sh` runs the access rules against a throwaway local Postgres with pgTAP.
 
@@ -23,11 +28,18 @@ on `main`. One-time setup:
    then `DEPLOY_SUPABASE` = `true`.
 
 Cloudflare publishes the app separately and does not wait for approval. When the app needs a new column or table,
-push the migration first, approve it, then push the app change.
+push the migration first, approve it, then push the app change. A read of a missing table fails the whole load.
+
+Only one deploy job runs at a time, and one left waiting for approval holds up the next. Approve or reject each.
 
 ## App
 `npm install`, then `npm run dev`. Without `.env.local` it runs on made-up sample data; see `.env.example`.
-`npm test` runs the progress logic tests; `npm run build` type-checks and builds.
+`npm test` runs the logic, store and screen tests; `npm run build` type-checks and builds.
+
+## Where things are
+- `src/data`: the `Store` interface, its Supabase and sample versions, and the pure logic.
+- `src/ui/Home.tsx` moves between screens; `useLibrary.ts` loads and saves.
+- `supabase/migrations`, `supabase/tests/database`, `supabase/functions/tmdb`.
 
 ## Search
 `supabase/functions/tmdb` is an Edge Function that talks to TMDB. Deploy it as `tmdb` with JWT verification
@@ -38,6 +50,11 @@ This product uses the TMDB API but is not endorsed or certified by TMDB.
 ## Deploy
 Cloudflare Workers Builds, from `main`: build `npm run build`, deploy `npx wrangler deploy` (see `wrangler.jsonc`).
 Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as **build** variables, or the site runs on sample data.
+
+## Things to watch
+- A free Supabase project is paused after about a week without use; resume it from the dashboard.
+- There are no automatic backups to rely on: export one now and then.
+- `SUPABASE_ACCESS_TOKEN` expires; renew it and replace the GitHub secret.
 
 ## Backup and restore
 Settings (the gear on Home) exports a CSV to read and a JSON backup of everything the account can see. Keep them out of the repository.

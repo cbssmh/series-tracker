@@ -25,6 +25,10 @@ Product decisions were made through use and discussion.
 | Second viewings live in `rewatches`, `watches` keeps the first | Old data and the spoiler lock stay as they were, and the deployed app keeps working |
 | Migrations only add | The app and the database are not updated at the same instant |
 | Episode titles blurred until seen | A title can give away the plot |
+| A sent show waits on the watchlist, covered until tapped | A card on Home stayed in the way |
+| The recap ticks every show not dated to another year | Many are added without a date; unticking a few is easier |
+| "Together" shows only what both watched | Hours and ratings side by side invited comparison |
+| Loading goes out in two rounds | One request after another made every start and save slow |
 | A failed read fails the whole load | A partly loaded screen looks like lost records |
 
 ## Problems found in use
@@ -36,6 +40,11 @@ Product decisions were made through use and discussion.
 | A pasted function edit failed to deploy | Deploys from GitHub Actions |
 | First automated deploy could not reach the database (the runner has no IPv6) | Connect through the session pooler |
 | "Where to watch" was empty for well-known shows: TMDB often lists nothing per season | Fall back to what is listed for the whole series |
+| A larger poster pushed the reactions and Undo off the screen, the reason it had been shrunk before | The poster gives way only while a reaction is asked |
+| The recap's hours included other years, and a restore left out the new tables | Both fixed in review before release |
+| Tapping through the recap made its step bar jump back and forth | The bar ignores the scroll until the tapped card arrives |
+| A failed read of picks or sent shows was treated as "none", which could overwrite saved picks | It fails the load like any other read |
+| Splash to first screen was slow | Parallel reads; one call for the recap's show facts |
 
 ## Testing
 - Unit and screen tests (Vitest, Testing Library).
@@ -46,4 +55,5 @@ Product decisions were made through use and discussion.
 ## Known limits
 - Once a second viewing has started, the dates of the first cannot be edited.
 - The app and the database deploy separately.
-- `Home` and `ShowScreen` are large and due to be split.
+- Every save reads the whole library again. Fine at this size; it grows with the records.
+- A show can be sent once.
