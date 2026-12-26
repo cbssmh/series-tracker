@@ -23,6 +23,7 @@ type SeasonRow = { tmdb_id: number; season: number; poster_path: string | null }
 type EpisodeRow = { tmdb_id: number; season: number; episode: number; air_date: string | null; runtime?: number | null; name?: string | null }
 type StatusRow = { tmdb_id: number; status: string; updated_at: string; round?: number }
 type KeyRow = { tmdb_id: number; season: number; episode: number }
+type SentRow = { from_user: string; tmdb_id: number; created_at: string; opened_at: string | null }
 type ReactionRow = KeyRow & { user_id: string; emoji: Emoji }
 type ReviewRow = { user_id: string; tmdb_id: number; season: number; rating: number | null; body: string | null }
 type WatchRow = {
@@ -153,7 +154,13 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
               .order('updated_at', { ascending: false }).order('tmdb_id').range(a, b),
           )
         : []
-      const every = [...new Set([...ids, ...theirs.map((w) => w.tmdb_id)])]
+      // The one read that may fail alone: the app goes out before a new table is approved.
+      const sends = await all<SentRow>((a, b) =>
+        db.from('recommendations').select('*')
+          .order('created_at', { ascending: false }).order('from_user').order('tmdb_id').range(a, b),
+      ).catch(() => [] as SentRow[])
+      const unopened = sends.filter((r) => r.from_user !== userId && !r.opened_at).map((r) => r.tmdb_id)
+      const every = [...new Set([...ids, ...theirs.map((w) => w.tmdb_id), ...unopened])]
       const names = {
         myName: me.display_name,
         partnerName: other?.display_name,
@@ -161,6 +168,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         since: Object.fromEntries(watching.map((w) => [w.tmdb_id, w.updated_at])),
         partnerSince: Object.fromEntries(theirs.map((w) => [w.tmdb_id, w.updated_at])),
         partnerDropped: theirs.filter((w) => w.status === 'dropped').map((w) => w.tmdb_id),
+        sent: sends.filter((r) => r.from_user === userId).map((r) => r.tmdb_id),
       }
       const dropped = watching.filter((w) => w.status === 'dropped').map((w) => w.tmdb_id)
       const toWatch = (w: WatchRow): Watch => ({
@@ -269,6 +277,9 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         partnerFavorites,
         watchlist: saved(watching),
         partnerWatchlist: saved(theirs),
+        inbox: unopened
+          .filter((id) => byId.has(id))
+          .map((id) => ({ id, name: byId.get(id)!.name, posterUrl: poster(byId.get(id)!.poster_path), seasons: [] })),
         // Season 0 stands for the whole series (specials are never loaded).
         reviews: [...reviews, ...series.map((r) => ({ ...r, season: 0 }))].map((r) => ({
           showId: r.tmdb_id, season: r.season, rating: Number(r.rating ?? 0), body: r.body ?? '',
@@ -350,7 +361,8 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         table('favorites', ['user_id']),
         table('rewatches', ['user_id', 'tmdb_id', 'season', 'episode', 'round']),
       ])
-      const ids = [...new Set([watches, show_status, reactions, season_reviews, series_reviews].flat().map((r) => r.tmdb_id))]
+      const recommendations = await table('recommendations', ['from_user', 'tmdb_id']).catch(() => [] as Row[])
+      const ids = [...new Set([watches, show_status, reactions, season_reviews, series_reviews, recommendations].flat().map((r) => r.tmdb_id))]
       const [shows, seasons, episodes] = ids.length
         ? await Promise.all([
             table('shows', ['tmdb_id'], '*', ids),
@@ -361,7 +373,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       return {
         app: 'series-tracker', version: 1, exportedAt: new Date().toISOString(), me: userId,
         members, shows, seasons, episodes, watches, show_status, reactions, season_reviews, series_reviews, favorites,
-        rewatches,
+        rewatches, recommendations,
       } satisfies Backup
     },
 
@@ -432,6 +444,23 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       await write('show_status',
         [{ user_id: userId, tmdb_id: show.id, status: 'want', updated_at: cached_at }],
         'user_id,tmdb_id')
+    },
+
+    async recommend(show) {
+      const cached_at = new Date().toISOString()
+      await saveShow(show, cached_at)
+      await saveEpisodes(show, cached_at)
+      await write('recommendations', [{ from_user: userId, tmdb_id: show.id }], 'from_user,tmdb_id', true)
+    },
+
+    async openRecommendation(showId) {
+      // Only where there is no status yet, so a show being watched is never turned into a saved one.
+      await write('show_status',
+        [{ user_id: userId, tmdb_id: showId, status: 'want', updated_at: new Date().toISOString() }],
+        'user_id,tmdb_id', true)
+      const { error } = await db.from('recommendations').update({ opened_at: new Date().toISOString() })
+        .eq('tmdb_id', showId).neq('from_user', userId)
+      if (error) throw error
     },
 
     async unwant(showId) {

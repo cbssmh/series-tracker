@@ -19,6 +19,7 @@ export type Backup = {
   series_reviews?: Row[]
   favorites?: Row[]
   rewatches?: Row[]
+  recommendations?: Row[]
 }
 
 function cell(value: Row[string] | undefined): string {

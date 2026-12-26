@@ -1,6 +1,12 @@
 import { useRef, useState } from 'react'
-import { airedEpisodes, allAired, currentSeason, everMine } from '../data/progress'
-import { checked, dated, reacted, reviewed, roundSet, setStopped, unchecked, unwanted, wanted as wantedShow } from '../data/optimistic'
+import {
+  airedEpisodes,
+  allAired,
+  currentSeason,
+  everMine,
+  everPartner,
+} from '../data/progress'
+import { checked, dated, recommended, reacted, reviewed, roundSet, setStopped, unchecked, unwanted, wanted as wantedShow } from '../data/optimistic'
 import type { Library, Position, Show, Store } from '../data/types'
 import { EmojiRow } from './EmojiRow'
 import { Poster } from './Poster'
@@ -28,6 +34,12 @@ type Props = {
 export function ShowScreen({ show, library, today, store, startSeason, save, onBack, onRemove, onStart, onAllSeen }: Props) {
   const listed = library.shows.some((s) => s.id === show.id)
   const wanted = !!library.watchlist?.some((s) => s.id === show.id)
+  // Nothing to send if they already have it in any way.
+  const theyHave =
+    library.partnerSince?.[show.id] !== undefined ||
+    everPartner(library).some((w) => w.showId === show.id) ||
+    !!library.partnerWatchlist?.some((s) => s.id === show.id)
+  const sent = !!library.sent?.includes(show.id)
   const [removing, setRemoving] = useState(false)
   const [number, setNumber] = useState(() => startSeason ?? currentSeason(show, library.mine, today).number)
   const [open, setOpen] = useState<number>()
@@ -190,6 +202,15 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
             }
           >
             {wanted ? 'Remove from watchlist' : 'Watch later'}
+          </button>
+        )}
+        {library.partnerName && (sent || !theyHave) && (
+          <button
+            className="send"
+            disabled={sent}
+            onClick={() => save(() => store.recommend(show), (now) => recommended(now, show.id))}
+          >
+            {sent ? `Sent to ${library.partnerName} ✓` : `Recommend to ${library.partnerName}`}
           </button>
         )}
         {justRestarted && (

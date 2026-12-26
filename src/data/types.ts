@@ -48,6 +48,10 @@ export type Library = {
   /** Saved for later. Titles and posters only, so `seasons` is empty. */
   watchlist?: Show[]
   partnerWatchlist?: Show[]
+  /** Shows the other person sent that I have not opened yet, newest first. */
+  inbox?: Show[]
+  /** Shows I have sent them. */
+  sent?: number[]
 }
 
 /** The only door to user data. A Supabase version will replace the sample one. */
@@ -72,6 +76,10 @@ export interface Store {
   /** Saves a show for later; a finished one can be saved to watch again. */
   want(show: Show): Promise<void>
   unwant(showId: number): Promise<void>
+  /** Sends the other person a show. */
+  recommend(show: Show): Promise<void>
+  /** Opens one they sent: it goes on my watchlist unless the show is already on my list. */
+  openRecommendation(showId: number): Promise<void>
   search(query: string): Promise<Found[]>
   details(showId: number): Promise<Show>
   /** Where a season can be watched now. Not part of anyone's records. */

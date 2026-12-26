@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { airedEpisodes, allAired, currentSeason, utcDate, homeOrder, nextEpisode, upcomingDate } from '../data/progress'
-import { checked, reacted, removed, reviewed, started, unchecked } from '../data/optimistic'
+import {
+  checked,
+  reacted,
+  removed,
+  reviewed,
+  started,
+  unchecked,
+  openedRecommendation,
+} from '../data/optimistic'
 import type { Emoji, Found, Library, Position, Show, Store } from '../data/types'
 import { Search } from './Search'
 import { Profile, type View } from './Profile'
@@ -46,6 +54,12 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
   const nav = useStack<Screen>({ at: 'home' })
   const screen = nav.top
   const [results, setResults] = useState<Found[] | null>(null)
+  // Sent shows opened on this visit to Home keep their card until it is left.
+  const [revealed, setRevealed] = useState<Show[]>([])
+  const atHome = screen.at === 'home'
+  useEffect(() => {
+    if (!atHome) setRevealed([])
+  }, [atHome])
   // Shows looked up this time, so each is asked for only once.
   const [fetched, setFetched] = useState<Record<number, Show>>({})
   const [failed, setFailed] = useState<number>()
@@ -396,6 +410,35 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
           Watchlist
         </button>
       </header>
+      {[...revealed, ...(library.inbox ?? []).filter((s) => !revealed.some((r) => r.id === s.id))].map((s) => {
+        const open = revealed.some((r) => r.id === s.id)
+        const from = library.partnerName ?? 'Partner'
+        return (
+          <button
+            key={s.id}
+            className={open ? 'sent-card open' : 'sent-card'}
+            onClick={() => {
+              if (open) return openShow(s.id)
+              setRevealed((now) => [...now, s])
+              save(() => store.openRecommendation(s.id), (now) => openedRecommendation(now, s))
+            }}
+          >
+            <span className="art" aria-hidden="true">
+              <Poster show={s} season={{ number: 1, episodes: [] }} />
+            </span>
+            <span className="say">
+              <strong>{open ? s.name : `${from} sent u a show`}</strong>
+              <small>
+                {!open
+                  ? 'Tap to see'
+                  : library.watchlist?.some((w) => w.id === s.id)
+                    ? 'Added to your watchlist'
+                    : 'Already on your list'}
+              </small>
+            </span>
+          </button>
+        )
+      })}
       {later && (
         <>
           {!library.watchlist?.length && <p className="empty">Tap “Watch later” on a show to keep it here.</p>}

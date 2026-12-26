@@ -25,7 +25,7 @@ beforeEach(() => {
       tmdb_id: 1, season: 1, episode, air_date: '2020-01-01', runtime: 50, name: `Title ${episode}`,
     })),
     watches: [watch(me, 1), watch(me, 2), watch(them, 1)],
-    rewatches: [], reactions: [], season_reviews: [], series_reviews: [], favorites: [],
+    rewatches: [], reactions: [], season_reviews: [], series_reviews: [], favorites: [], recommendations: [],
   }
 })
 
@@ -166,5 +166,22 @@ describe('lists', () => {
     ] }] }
     await store().add(await store().details(9), [], null)
     expect(db.episodes.at(-1)).toMatchObject({ tmdb_id: 9, name: 'Pilot', runtime: 42 })
+  })
+})
+
+describe('recommendations', () => {
+  const sent = () => ({ from_user: them, tmdb_id: 1, created_at: '2026-12-26', opened_at: null })
+
+  it('never turns a show being watched into a saved one', async () => {
+    db.recommendations = [sent()]
+    expect((await store().load()).inbox?.map((s) => s.id)).toEqual([1])
+    await store().openRecommendation(1)
+    expect(mine('show_status')[0].status).toBe('watching')
+    expect((await store().load()).inbox).toEqual([])
+  })
+
+  it('still loads when the new table is not there yet', async () => {
+    broken = 'recommendations'
+    expect((await store().load()).shows).toHaveLength(1)
   })
 })

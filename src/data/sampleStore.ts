@@ -1,4 +1,4 @@
-import { checked, dated, roundSet } from './optimistic'
+import { checked, dated, openedRecommendation, recommended, roundSet } from './optimistic'
 import { everMine, utcDate } from './progress'
 import type { Library, Show, Store, Watch } from './types'
 
@@ -74,6 +74,7 @@ export function sampleStore(): Store {
     partnerWatchlist: [{ id: 5, name: 'Second Tide', seasons: [] }],
     favorites: [1, 2],
     partnerFavorites: [6, 1, 7, 2],
+    inbox: [{ id: 4, name: 'Glass Orchard', seasons: [] }],
     mine: [...upTo(1, 2, 3, 40), ...run(1, 2, 4, 4, 1), ...upTo(2, 2, 2, 2), ...run(3, 1, 7, 9, 5)],
     partner: [
       ...upTo(1, 2, 1, 40), ...run(1, 2, 2, 4, 3), ...run(2, 2, 1, 3, 1), ...upTo(2, 1, 6, 45),
@@ -119,6 +120,13 @@ export function sampleStore(): Store {
     },
     async want(show) {
       library.watchlist = [{ ...show, seasons: [] }, ...(library.watchlist ?? []).filter((s) => s.id !== show.id)]
+    },
+    async recommend(show) {
+      Object.assign(library, recommended(library, show.id))
+    },
+    async openRecommendation(showId) {
+      const show = library.inbox?.find((s) => s.id === showId)
+      if (show) Object.assign(library, openedRecommendation(library, show))
     },
     async unwant(showId) {
       library.watchlist = library.watchlist?.filter((s) => s.id !== showId)

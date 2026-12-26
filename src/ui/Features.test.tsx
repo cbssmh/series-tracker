@@ -107,3 +107,29 @@ describe('profile', () => {
     expect(within(card).getByRole('button', { name: show.name }).querySelector('progress')).toBeTruthy()
   })
 })
+
+describe('recommendations', () => {
+  it('shows a sent show covered, then adds it to the watchlist when opened', async () => {
+    const store = sampleStore()
+    const opened = vi.spyOn(store, 'openRecommendation')
+    await open(store)
+    const card = screen.getByRole('button', { name: /sent u a show/ })
+    fireEvent.click(card)
+    await screen.findByText('Added to your watchlist')
+    expect(opened).toHaveBeenCalledWith(4)
+    await waitFor(async () => expect((await store.load()).watchlist?.map((s) => s.id)).toContain(4))
+  })
+
+  it('sends a show once, and only one they do not have', async () => {
+    const store = sampleStore()
+    const send = vi.spyOn(store, 'recommend')
+    await open(store)
+    nav(/^Add/)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'glass' } })
+    fireEvent.click(await screen.findByRole('button', { name: /Glass Orchard/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Recommend to/ }))
+    const sent = await screen.findByRole('button', { name: /^Sent to/ })
+    expect((sent as HTMLButtonElement).disabled).toBe(true)
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+})

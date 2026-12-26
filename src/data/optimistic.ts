@@ -90,3 +90,16 @@ export function roundSet(library: Library, showId: number, round: number): Libra
     since: { ...library.since, [showId]: new Date().toISOString() },
   }
 }
+
+export function recommended(library: Library, showId: number): Library {
+  return { ...library, sent: [...(library.sent ?? []), showId] }
+}
+
+export function openedRecommendation(library: Library, show: Show): Library {
+  const listed = library.shows.some((s) => s.id === show.id) || !!library.watchlist?.some((s) => s.id === show.id)
+  return {
+    ...library,
+    inbox: library.inbox?.filter((s) => s.id !== show.id),
+    watchlist: listed ? library.watchlist : [{ ...show, seasons: [] }, ...(library.watchlist ?? [])],
+  }
+}
