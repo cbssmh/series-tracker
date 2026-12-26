@@ -416,6 +416,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
     const date = upcomingDate(s, library.mine, today)
     return date ? `${new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''
   }
+  const sentToMe = [...revealed, ...(library.inbox ?? []).filter((s) => !revealed.some((r) => r.id === s.id))]
   return withTabs(
     <main>
       <header className={later ? 'lists later' : 'lists'}>
@@ -424,48 +425,46 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         </button>
         <button aria-pressed={later} onClick={() => nav.replace({ at: 'home', later: true })}>
           Watchlist
+          {!!library.inbox?.length && <i className="new" aria-hidden="true" />}
         </button>
       </header>
-      {[...revealed, ...(library.inbox ?? []).filter((s) => !revealed.some((r) => r.id === s.id))].map((s) => {
-        const open = revealed.some((r) => r.id === s.id)
-        const from = library.partnerName ?? 'Partner'
-        return (
-          <button
-            key={s.id}
-            className={open ? 'sent-card open' : 'sent-card'}
-            onClick={() => {
-              if (open) return openShow(s.id)
-              setRevealed((now) => [...now, s])
-              save(() => store.openRecommendation(s.id), (now) => openedRecommendation(now, s))
-            }}
-          >
-            <span className="art" aria-hidden="true">
-              <Poster show={s} season={{ number: 1, episodes: [] }} />
-            </span>
-            <span className="say">
-              <strong>{open ? s.name : `${from} sent u a show`}</strong>
-              <small>
-                {!open
-                  ? 'Tap to see'
-                  : library.watchlist?.some((w) => w.id === s.id)
-                    ? 'Added to your watchlist'
-                    : 'Already on your list'}
-              </small>
-            </span>
-          </button>
-        )
-      })}
       {later && (
         <>
-          {!library.watchlist?.length && <p className="empty">Tap “Watch later” on a show to keep it here.</p>}
+          {!sentToMe.length && !library.watchlist?.length && (
+            <p className="empty">Tap “Watch later” on a show to keep it here.</p>
+          )}
           <ul className="four done">
-            {library.watchlist?.map((s) => (
-              <li key={s.id}>
-                <button aria-label={s.name} onClick={() => openShow(s.id)}>
-                  <Poster show={s} season={{ number: 1, episodes: [] }} />
-                </button>
-              </li>
-            ))}
+            {/* What the other person sent comes first, covered until it is tapped. */}
+            {sentToMe.map((s) => {
+              const open = revealed.some((r) => r.id === s.id)
+              const from = library.partnerName ?? 'Partner'
+              return (
+                <li key={s.id} className={open ? 'sent open' : 'sent'}>
+                  <button
+                    aria-label={open ? s.name : `${from} sent u a show`}
+                    onClick={() => {
+                      if (open) return openShow(s.id)
+                      setRevealed((now) => [...now, s])
+                      save(() => store.openRecommendation(s.id), (now) => openedRecommendation(now, s))
+                    }}
+                  >
+                    <span className="art">
+                      <Poster show={s} season={{ number: 1, episodes: [] }} />
+                    </span>
+                  </button>
+                  <small>{!open ? `${from} sent` : library.watchlist?.some((w) => w.id === s.id) ? 'Added ✓' : 'On your list'}</small>
+                </li>
+              )
+            })}
+            {library.watchlist
+              ?.filter((w) => !sentToMe.some((s) => s.id === w.id))
+              .map((s) => (
+                <li key={s.id}>
+                  <button aria-label={s.name} onClick={() => openShow(s.id)}>
+                    <Poster show={s} season={{ number: 1, episodes: [] }} />
+                  </button>
+                </li>
+              ))}
           </ul>
         </>
       )}
