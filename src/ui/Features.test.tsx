@@ -178,14 +178,14 @@ describe('diary', () => {
 })
 
 describe('goal and badges', () => {
-  it('sets a season goal and takes it away', async () => {
+  it('sets a show goal and takes it away', async () => {
     const store = await open()
     nav(/^Profile/)
     tap(/Set a \d{4} goal/)
     tap('Save')
-    await screen.findByText(/seasons in/)
+    await screen.findByText(/shows in/)
     expect((await store.load()).goal).toBe(12)
-    tap(/seasons in/)
+    tap(/shows in/)
     tap('Remove goal')
     await screen.findByText(/Set a \d{4} goal/)
   })

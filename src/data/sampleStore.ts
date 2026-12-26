@@ -132,8 +132,8 @@ export function sampleStore(): Store {
       Object.assign(library, dismissed(library, show.id))
       library.watchlist = [{ ...show, seasons: [] }, ...(library.watchlist ?? []).filter((s) => s.id !== show.id)]
     },
-    async setGoal(_year, seasons) {
-      library.goal = seasons ?? undefined
+    async setGoal(_year, shows) {
+      library.goal = shows ?? undefined
     },
     async setBadge(badge) {
       library.badge = badge ?? undefined

@@ -86,7 +86,7 @@ describe('loading', () => {
   })
 
   it('reads my goal and their badge', async () => {
-    db.goals = [{ user_id: me, year: new Date().getFullYear(), seasons: 30 }]
+    db.goals = [{ user_id: me, year: new Date().getFullYear(), shows: 30 }]
     db.worn_badges = [{ user_id: them, badge: 'critic', label: 'Critic', icon: '⭐' }]
     const library = await store().load()
     expect(library.goal).toBe(30)

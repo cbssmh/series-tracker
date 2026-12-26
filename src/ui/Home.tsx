@@ -330,8 +330,8 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         library={library}
         store={store}
         today={today}
-        onGoal={(seasons) =>
-          save(() => store.setGoal(new Date().getFullYear(), seasons), (now) => ({ ...now, goal: seasons ?? undefined }))
+        onGoal={(shows) =>
+          save(() => store.setGoal(new Date().getFullYear(), shows), (now) => ({ ...now, goal: shows ?? undefined }))
         }
         onWear={(badge) => save(() => store.setBadge(badge), (now) => ({ ...now, badge: badge ?? undefined }))}
         view={screen.view}

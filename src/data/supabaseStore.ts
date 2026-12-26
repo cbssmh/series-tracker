@@ -255,7 +255,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         all<{ user_id: string; show_ids: number[] }>((a, b) =>
           db.from('year_picks').select('*').eq('year', recapYear(new Date())).order('user_id').range(a, b),
         ),
-        optional(all<{ user_id: string; seasons: number }>((a, b) =>
+        optional(all<{ user_id: string; shows: number }>((a, b) =>
           db.from('goals').select('*').eq('year', new Date().getFullYear()).order('user_id').range(a, b),
         )),
         optional(all<{ user_id: string; badge: string; label: string; icon: string }>((a, b) =>
@@ -280,8 +280,8 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         return row && { id: row.badge, label: row.label, icon: row.icon }
       }
       const names = {
-        goal: goals.find((r) => r.user_id === userId)?.seasons,
-        partnerGoal: goals.find((r) => r.user_id === other?.user_id)?.seasons,
+        goal: goals.find((r) => r.user_id === userId)?.shows,
+        partnerGoal: goals.find((r) => r.user_id === other?.user_id)?.shows,
         badge: wornBy(userId),
         partnerBadge: wornBy(other?.user_id),
         myName: me.display_name,
@@ -582,8 +582,8 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
     setYearPicks: (year, showIds) =>
       write('year_picks', [{ user_id: userId, year, show_ids: showIds }], 'user_id,year'),
 
-    async setGoal(year, seasons) {
-      if (seasons !== null) return write('goals', [{ user_id: userId, year, seasons }], 'user_id,year')
+    async setGoal(year, shows) {
+      if (shows !== null) return write('goals', [{ user_id: userId, year, shows }], 'user_id,year')
       const { error } = await db.from('goals').delete().match({ user_id: userId, year })
       if (error) throw error
     },

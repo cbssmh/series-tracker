@@ -1,11 +1,11 @@
--- The season goal and the badge each person shows. Safe to run once, after the earlier files.
+-- The year's goal and the badge each person shows. Safe to run once, after the earlier files.
 -- Only adds things: the app that is already deployed keeps working.
 begin;
 
 create table public.goals (
   user_id uuid     not null default auth.uid() references public.allowed_users on delete cascade,
   year    smallint not null check (year between 2000 and 2100),
-  seasons smallint not null check (seasons between 1 and 500),
+  shows   smallint not null check (shows between 1 and 500),
   primary key (user_id, year)
 );
 

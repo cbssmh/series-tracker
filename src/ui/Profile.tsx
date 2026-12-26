@@ -12,7 +12,7 @@ import {
 import { recapYear } from '../data/recap'
 import { episodeLabel, rows, theirRatings, type Row } from '../data/rows'
 import type { Library, Show, Store, Worn } from '../data/types'
-import { seasonsIn } from '../data/records'
+import { showsFinishedIn } from '../data/records'
 import { BadgeIcon, BadgeList } from './Badges'
 import { GoalSheet } from './GoalSheet'
 import { useBadges } from './useBadges'
@@ -26,7 +26,7 @@ type Props = {
   library: Library
   store: Store
   today: string
-  onGoal?: (seasons: number | null) => void
+  onGoal?: (shows: number | null) => void
   onWear?: (badge: Worn | null) => void
   /** The other person's profile: the same screen, read only. */
   theirs?: boolean
@@ -150,14 +150,14 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   const worn = theirs ? library.partnerBadge : library.badge
   const year = new Date().getFullYear()
   const goal = theirs ? library.partnerGoal : library.goal
-  const done = goal ? seasonsIn(shows, ever, year) : 0
+  const done = goal ? showsFinishedIn(shows, ever, year) : 0
   const reached = goal ? (
     <>
       <span>
         <strong>
           {done} / {goal}
         </strong>{' '}
-        seasons in {year}
+        shows in {year}
       </span>
       <progress value={Math.min(done, goal)} max={goal} />
     </>
@@ -331,8 +331,8 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
         <GoalSheet
           year={year}
           value={library.goal}
-          onSave={(seasons) => {
-            onGoal?.(seasons)
+          onSave={(shows) => {
+            onGoal?.(shows)
             setSetting(false)
           }}
           onClose={() => setSetting(false)}

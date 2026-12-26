@@ -19,16 +19,16 @@ $$;
 set local role authenticated;
 
 select pg_temp.login('a');
-select lives_ok($$ insert into public.goals (year, seasons) values (2026, 30) $$, 'member sets a goal');
+select lives_ok($$ insert into public.goals (year, shows) values (2026, 30) $$, 'member sets a goal');
 select lives_ok($$ insert into public.worn_badges (badge, label, icon) values ('critic', 'Critic', '*') $$, 'and wears a badge');
-select throws_ok($$ insert into public.goals (user_id, year, seasons) values ('00000000-0000-0000-0000-00000000000b', 2026, 1) $$,
+select throws_ok($$ insert into public.goals (user_id, year, shows) values ('00000000-0000-0000-0000-00000000000b', 2026, 1) $$,
   '42501', null, 'not in the other name');
 
 select pg_temp.login('b');
 select is((select count(*)::int from public.goals) + (select count(*)::int from public.worn_badges), 2, 'the other member reads both');
-update public.goals set seasons = 1;
+update public.goals set shows = 1;
 delete from public.worn_badges;
-select is((select seasons::int from public.goals), 30, 'but cannot change the goal');
+select is((select shows::int from public.goals), 30, 'but cannot change the goal');
 select is((select count(*)::int from public.worn_badges), 1, 'or take the badge off');
 
 select pg_temp.login('c');

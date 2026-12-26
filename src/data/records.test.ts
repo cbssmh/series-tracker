@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { badges, seasonsIn } from './records'
+import { badges, showsFinishedIn } from './records'
 import type { Library, Show, Watch } from './types'
 
 const show = (id: number, episodes = 2): Show => ({
@@ -13,19 +13,28 @@ const library = (part: Partial<Library>): Library => ({
   shows: [], mine: [], partner: [], reactions: [], reviews: [], locked: [], dropped: [], ...part,
 })
 
-describe('season goal', () => {
+describe('show goal', () => {
   const shows = [show(1), show(2), show(3)]
-  it('counts whole seasons finished in that year only', () => {
+  it('counts shows finished in that year only', () => {
     const watches = [
       ...watched(1, '2026-05-01T12:00:00Z'),
       ...watched(2, '2025-05-01T12:00:00Z'),
       ...watched(3, '2026-05-01T12:00:00Z', [1]),
     ]
-    expect(seasonsIn(shows, watches, 2026)).toBe(1)
+    expect(showsFinishedIn(shows, watches, 2026)).toBe(1)
   })
-  it('leaves out a season with no date, and counts a second viewing once', () => {
+  it('leaves out a show with no date, and counts a second viewing once', () => {
     const watches = [...watched(1, null), ...watched(2, '2026-02-01T12:00:00Z'), ...watched(2, '2026-08-01T12:00:00Z', [1, 2], 2)]
-    expect(seasonsIn(shows, watches, 2026)).toBe(1)
+    expect(showsFinishedIn(shows, watches, 2026)).toBe(1)
+  })
+  it('keeps a finished show when a season starts later, but not while one is airing', () => {
+    const two = (second: (string | null)[]): Show => ({
+      ...show(1),
+      seasons: [...show(1).seasons, { number: 2, episodes: second.map((airDate, i) => ({ number: i + 1, airDate })) }],
+    })
+    const watches = watched(1, '2026-05-01T12:00:00Z')
+    expect(showsFinishedIn([two(['2026-09-01'])], watches, 2026)).toBe(1)
+    expect(showsFinishedIn([two(['2026-04-01', '2026-06-01'])], watches, 2026)).toBe(0)
   })
 })
 

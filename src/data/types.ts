@@ -74,7 +74,7 @@ export type Library = {
   /** The shows each of us chose for the year's recap. */
   picks?: number[]
   partnerPicks?: number[]
-  /** Seasons each of us means to finish this year. */
+  /** Shows each of us means to finish this year. */
   goal?: number
   partnerGoal?: number
   badge?: Worn
@@ -109,8 +109,8 @@ export interface Store {
   dismissRecommendation(showId: number): Promise<void>
   /** Keeps which shows belong to a year's recap. */
   setYearPicks(year: number, showIds: number[]): Promise<void>
-  /** Seasons to finish in a year; null takes the goal away. */
-  setGoal(year: number, seasons: number | null): Promise<void>
+  /** Shows to finish in a year; null takes the goal away. */
+  setGoal(year: number, shows: number | null): Promise<void>
   setBadge(badge: Worn | null): Promise<void>
   search(query: string): Promise<Found[]>
   details(showId: number): Promise<Show>

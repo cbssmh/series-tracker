@@ -1,25 +1,29 @@
-// The season goal and the badges. Pure, so they can be tested without a screen.
-import { airedEpisodes, everMine, everPartner, minutes } from './progress'
+// The year's goal and the badges. Pure, so they can be tested without a screen.
+import { airedEpisodes, everMine, everPartner, minutes, utcDate } from './progress'
 import type { About, Library, Person, Show, Watch } from './types'
 
 /**
- * Seasons finished in a year: every listed episode of one viewing, the last of them dated in it.
- * A season still airing waits until it is complete; one with no date at all belongs to no year.
+ * Shows finished in a year: one viewing covers every season that had started by its last date, which
+ * falls in that year. A season still airing waits until it is complete, and one that starts later
+ * takes nothing back. A viewing with no date at all belongs to no year.
  */
-export function seasonsIn(shows: Show[], watches: Watch[], year: number): number {
+export function showsFinishedIn(shows: Show[], watches: Watch[], year: number): number {
   const viewings = new Map<string, Watch[]>()
   for (const w of watches) {
-    const key = `${w.showId}/${w.season}/${w.round ?? 1}`
+    const key = `${w.showId}/${w.round ?? 1}`
     viewings.set(key, [...(viewings.get(key) ?? []), w])
   }
-  const done = new Set<string>()
-  for (const [key, list] of viewings) {
-    const { showId, season } = list[0]
-    const episodes = shows.find((s) => s.id === showId)?.seasons.find((s) => s.number === season)?.episodes
-    const seen = new Set(list.map((w) => w.episode))
-    if (!episodes?.length || !episodes.every((e) => seen.has(e.number))) continue
+  const done = new Set<number>()
+  for (const list of viewings.values()) {
     const last = Math.max(0, ...list.map((w) => (w.watchedAt ? Date.parse(w.watchedAt) : 0)))
-    if (last && new Date(last).getFullYear() === year) done.add(key.slice(0, key.lastIndexOf('/')))
+    if (!last || new Date(last).getFullYear() !== year) continue
+    const show = shows.find((s) => s.id === list[0].showId)
+    const by = utcDate(new Date(last))
+    const started = show?.seasons.filter((s) => s.episodes.some((e) => e.airDate !== null && e.airDate <= by)) ?? []
+    const seen = new Set(list.map((w) => `${w.season}/${w.episode}`))
+    if (started.length && started.every((s) => s.episodes.every((e) => seen.has(`${s.number}/${e.number}`)))) {
+      done.add(show!.id)
+    }
   }
   return done.size
 }
