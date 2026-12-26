@@ -45,6 +45,10 @@ Product decisions were made through use and discussion.
 | Tapping through the recap made its step bar jump back and forth | The bar ignores the scroll until the tapped card arrives |
 | A failed read of picks or sent shows was treated as "none", which could overwrite saved picks | It fails the load like any other read |
 | Loading made about eight requests one after another | Parallel reads and one call for the recap's show facts; not yet timed on a phone |
+| Opened episode titles blurred again after leaving the screen | Remembered on the phone |
+| Long episode titles were cut off | Up to two lines |
+| Adding a show jumped to Home | The show stays on screen; a rating request returns to it |
+| Opening a sent show put it on the watchlist by itself | It stays on top until added or dismissed |
 
 ## Undated additions and the recap window
 - Shows added without a watch date never reached the other person's Activity. They now appear as "added", one line a day, using the time each watch was first stored (already in the data, so no migration).

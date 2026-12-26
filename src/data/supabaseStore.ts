@@ -175,6 +175,13 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       'tmdb_id,season,episode')
   }
 
+  // A show the other person sent stays on top until it is added or dismissed.
+  async function dealtWith(showId: number) {
+    const { error } = await db.from('recommendations').update({ opened_at: new Date().toISOString() })
+      .eq('tmdb_id', showId).neq('from_user', userId)
+    if (error) throw error
+  }
+
   return {
     about,
 
@@ -480,6 +487,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       await write('show_status',
         [{ user_id: userId, tmdb_id: show.id, status: 'watching', updated_at: cached_at }],
         'user_id,tmdb_id')
+      await dealtWith(show.id)
     },
 
     async setDate(showId, ats, watchedAt) {
@@ -502,6 +510,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       await write('show_status',
         [{ user_id: userId, tmdb_id: show.id, status: 'want', updated_at: cached_at }],
         'user_id,tmdb_id')
+      await dealtWith(show.id)
     },
 
     setYearPicks: (year, showIds) =>
@@ -514,15 +523,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       await write('recommendations', [{ from_user: userId, tmdb_id: show.id }], 'from_user,tmdb_id', true)
     },
 
-    async openRecommendation(showId) {
-      // Only where there is no status yet, so a show being watched is never turned into a saved one.
-      await write('show_status',
-        [{ user_id: userId, tmdb_id: showId, status: 'want', updated_at: new Date().toISOString() }],
-        'user_id,tmdb_id', true)
-      const { error } = await db.from('recommendations').update({ opened_at: new Date().toISOString() })
-        .eq('tmdb_id', showId).neq('from_user', userId)
-      if (error) throw error
-    },
+    dismissRecommendation: (showId) => dealtWith(showId),
 
     async unwant(showId) {
       const key = { user_id: userId, tmdb_id: showId, status: 'want' }

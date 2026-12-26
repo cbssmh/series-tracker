@@ -9,7 +9,10 @@ import { Home } from './Home'
 beforeEach(() => {
   window.scrollTo = () => {}
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+})
 
 const tap = (name: string | RegExp) => fireEvent.click(screen.getAllByRole('button', { name })[0])
 const confirm = () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }))
@@ -84,6 +87,9 @@ describe('watching', () => {
     fireEvent.click((await screen.findByText('E3')).closest('button')!)
     tap('I watched up to E3')
     confirm()
+    // Adding a show stays on it; Home is a tap away.
+    await screen.findByRole('button', { name: 'Stop watching this show' })
+    fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: /^Home/ }))
     await screen.findByRole('button', { name: 'Episodes of Glass Orchard' })
     await waitFor(() => expect(add).toHaveBeenCalled())
     expect(add.mock.calls[0][1]).toHaveLength(3)
@@ -211,6 +217,9 @@ describe('spoilers and dates', () => {
     fireEvent.click((await screen.findByText('E3')).closest('button')!)
     tap('I watched up to E3')
     confirm()
+    // Adding a show stays on it; Home is a tap away.
+    await screen.findByRole('button', { name: 'Stop watching this show' })
+    fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: /^Home/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Episodes of Glass Orchard' }))
     fireEvent.click((await screen.findByText('E3')).closest('button')!)
     tap('Pick date')

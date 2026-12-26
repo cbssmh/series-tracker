@@ -10,6 +10,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  localStorage.clear()
 })
 
 const tap = (name: string | RegExp) => fireEvent.click(screen.getAllByRole('button', { name })[0])
@@ -54,6 +55,9 @@ describe('dates', () => {
 
     // All of them can then be given one date together.
     const setDate = vi.spyOn(store, 'setDate')
+    // Adding a show stays on it; Home is a tap away.
+    await screen.findByRole('button', { name: 'Stop watching this show' })
+    fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: /^Home/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Episodes of Glass Orchard' }))
     fireEvent.click((await screen.findByText('E3')).closest('button')!)
     tap('Pick date')
@@ -109,15 +113,19 @@ describe('profile', () => {
 })
 
 describe('recommendations', () => {
-  it('shows a sent show covered, then adds it to the watchlist when opened', async () => {
+  it('shows a sent show covered, and adds it only when asked', async () => {
     const store = sampleStore()
-    const opened = vi.spyOn(store, 'openRecommendation')
-    await open(store)
+        await open(store)
     expect(screen.queryByRole('button', { name: /sent you a show/ })).toBeNull()
     tap(/Switch to Watchlist/)
     fireEvent.click(await screen.findByRole('button', { name: /sent you a show/ }))
-    await screen.findByText('Added ✓')
-    expect(opened).toHaveBeenCalledWith(4)
+    expect((await store.load()).watchlist?.map((s) => s.id) ?? []).not.toContain(4)
+    // Uncovered, it stays on top across visits, then opens to be added.
+    tap(/Switch to Watching/)
+    tap(/Switch to Watchlist/)
+    expect(screen.queryByRole('button', { name: /sent you a show/ })).toBeNull()
+    fireEvent.click((await screen.findByRole('button', { name: /^Dismiss / })).previousElementSibling as HTMLElement)
+    fireEvent.click(await screen.findByRole('button', { name: 'Watch later' }))
     await waitFor(async () => expect((await store.load()).watchlist?.map((s) => s.id)).toContain(4))
   })
 

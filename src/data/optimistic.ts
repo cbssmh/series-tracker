@@ -34,6 +34,7 @@ export function started(library: Library, show: Show, seen: Position[], watchedA
       shows: [show, ...library.shows.filter((s) => s.id !== show.id)],
       partnerShows: rest(library.partnerShows),
       watchlist: rest(library.watchlist),
+      inbox: rest(library.inbox),
       dropped: library.dropped.filter((id) => id !== show.id),
       since: { ...library.since, [show.id]: new Date().toISOString() },
     },
@@ -45,7 +46,7 @@ export function started(library: Library, show: Show, seen: Position[], watchedA
 
 export function wanted(library: Library, show: Show): Library {
   const others = (library.watchlist ?? []).filter((s) => s.id !== show.id)
-  return { ...library, watchlist: [{ ...show, seasons: [] }, ...others] }
+  return dismissed({ ...library, watchlist: [{ ...show, seasons: [] }, ...others] }, show.id)
 }
 
 export function unwanted(library: Library, showId: number): Library {
@@ -95,11 +96,7 @@ export function recommended(library: Library, showId: number): Library {
   return { ...library, sent: [...(library.sent ?? []), showId] }
 }
 
-export function openedRecommendation(library: Library, show: Show): Library {
-  const listed = library.shows.some((s) => s.id === show.id) || !!library.watchlist?.some((s) => s.id === show.id)
-  return {
-    ...library,
-    inbox: library.inbox?.filter((s) => s.id !== show.id),
-    watchlist: listed ? library.watchlist : [{ ...show, seasons: [] }, ...(library.watchlist ?? [])],
-  }
+/** A sent show that was dealt with: it leaves the top of the watchlist. */
+export function dismissed(library: Library, showId: number): Library {
+  return { ...library, inbox: library.inbox?.filter((s) => s.id !== showId) }
 }

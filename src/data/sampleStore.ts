@@ -1,4 +1,4 @@
-import { checked, dated, openedRecommendation, recommended, roundSet } from './optimistic'
+import { checked, dated, dismissed, recommended, roundSet } from './optimistic'
 import { everMine, utcDate } from './progress'
 import type { Library, Show, Store, Watch } from './types'
 
@@ -127,6 +127,7 @@ export function sampleStore(): Store {
       for (const at of ats) Object.assign(library, dated(library, showId, at, watchedAt))
     },
     async want(show) {
+      Object.assign(library, dismissed(library, show.id))
       library.watchlist = [{ ...show, seasons: [] }, ...(library.watchlist ?? []).filter((s) => s.id !== show.id)]
     },
     async setYearPicks(_year, showIds) {
@@ -135,9 +136,8 @@ export function sampleStore(): Store {
     async recommend(show) {
       Object.assign(library, recommended(library, show.id))
     },
-    async openRecommendation(showId) {
-      const show = library.inbox?.find((s) => s.id === showId)
-      if (show) Object.assign(library, openedRecommendation(library, show))
+    async dismissRecommendation(showId) {
+      Object.assign(library, dismissed(library, showId))
     },
     async unwant(showId) {
       library.watchlist = library.watchlist?.filter((s) => s.id !== showId)
@@ -208,6 +208,7 @@ export function sampleStore(): Store {
       return false
     },
     async add(show, seen, watchedAt) {
+      Object.assign(library, dismissed(library, show.id))
       library.watchlist = library.watchlist?.filter((s) => s.id !== show.id)
       library.dropped = library.dropped.filter((id) => id !== show.id)
       library.shows = [show, ...library.shows.filter((s) => s.id !== show.id)]

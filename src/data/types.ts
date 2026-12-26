@@ -93,7 +93,7 @@ export interface Store {
   /** Sends the other person a show. */
   recommend(show: Show): Promise<void>
   /** Opens one they sent: it goes on my watchlist unless the show is already on my list. */
-  openRecommendation(showId: number): Promise<void>
+  dismissRecommendation(showId: number): Promise<void>
   /** Keeps which shows belong to a year's recap. */
   setYearPicks(year: number, showIds: number[]): Promise<void>
   search(query: string): Promise<Found[]>

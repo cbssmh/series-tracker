@@ -6,6 +6,7 @@ import { DateSheet, longDate } from './DateSheet'
 import { EmojiRow } from './EmojiRow'
 import { Lock } from './Lock'
 import type { Save } from './useLibrary'
+import { useRemembered } from './useRemembered'
 
 type Props = {
   show: Show
@@ -40,7 +41,7 @@ export function EpisodeList({
   const [changing, setChanging] = useState<number>()
 
   // Titles of episodes not seen yet that were tapped to be read.
-  const [shown, setShown] = useState<string[]>([])
+  const [shown, reveal] = useRemembered('shown-titles')
   // Ticks already there when the screen opened do not pop again.
   const before = useRef(new Set(library.mine.filter((w) => w.showId === show.id).map((w) => `${w.season}/${w.episode}`)))
 
@@ -133,8 +134,9 @@ export function EpisodeList({
           const theirs = library.reactions.find((r) => !r.mine && same(r, e.number))
           const hidden = library.locked.some((k) => same(k, e.number))
           const key = `${season.number}/${e.number}`
+          const titleKey = `${show.id}/${key}`
           // A title can give things away, so it stays blurred until seen or asked for.
-          const blurred = !ever.some((w) => same(w, e.number)) && !shown.includes(key)
+          const blurred = !ever.some((w) => same(w, e.number)) && !shown.has(titleKey)
           return (
             <li key={e.number} className={watched ? 'seen' : undefined}>
               <button
@@ -160,7 +162,7 @@ export function EpisodeList({
                       blurred && !aired
                         ? (event) => {
                             event.stopPropagation()
-                            setShown([...shown, key])
+                            reveal(titleKey)
                           }
                         : undefined
                     }
@@ -222,11 +224,11 @@ export function EpisodeList({
               )}
               {open === e.number && !watched && aired && (
                 <div className="detail">
-                  <button className="watched" onClick={() => upTo(e.number)}>
+                  <button className="upto" onClick={() => upTo(e.number)}>
                     I watched up to E{e.number}
                   </button>
                   {blurred && e.name && (
-                    <button className="undo" aria-label={`Show the title of E${e.number}`} onClick={() => setShown([...shown, key])}>
+                    <button className="undo" aria-label={`Show the title of E${e.number}`} onClick={() => reveal(titleKey)}>
                       Show title
                     </button>
                   )}

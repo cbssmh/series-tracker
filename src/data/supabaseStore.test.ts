@@ -175,7 +175,7 @@ describe('recommendations', () => {
   it('never turns a show being watched into a saved one', async () => {
     db.recommendations = [sent()]
     expect((await store().load()).inbox?.map((s) => s.id)).toEqual([1])
-    await store().openRecommendation(1)
+    await store().dismissRecommendation(1)
     expect(mine('show_status')[0].status).toBe('watching')
     expect((await store().load()).inbox).toEqual([])
   })

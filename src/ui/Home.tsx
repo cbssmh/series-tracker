@@ -19,6 +19,7 @@ import { Dots } from './Dots'
 import { Welcome } from './Welcome'
 import { useStack } from './useStack'
 import { useEdgeSwipe } from './useEdgeSwipe'
+import { useRemembered } from './useRemembered'
 
 /** Everything a screen needs to be drawn again when coming back to it. */
 type Screen =
@@ -50,12 +51,8 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
   const nav = useStack<Screen>({ at: 'home' })
   const screen = nav.top
   const [results, setResults] = useState<Found[] | null>(null)
-  // Sent shows opened on this visit to Home keep their card until it is left.
-  const [revealed, setRevealed] = useState<Show[]>([])
-  const atHome = screen.at === 'home'
-  useEffect(() => {
-    if (!atHome) setRevealed([])
-  }, [atHome])
+  // Sent shows uncovered on this phone.
+  const [uncovered, uncover] = useRemembered('opened-sent')
   // Shows looked up this time, so each is asked for only once.
   const [fetched, setFetched] = useState<Record<number, Show>>({})
   const [failed, setFailed] = useState<number>()
@@ -195,7 +192,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
 
   function openShow(id: number, season?: number) {
     const lists: (Show | Found)[][] = [
-      library!.shows, library!.partnerShows ?? [], library!.watchlist ?? [], library!.partnerWatchlist ?? [], results ?? [],
+      library!.shows, library!.partnerShows ?? [], library!.watchlist ?? [], library!.partnerWatchlist ?? [], library!.inbox ?? [], results ?? [],
     ]
     const hint = lists
       .flat()
@@ -211,8 +208,8 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
     )
     setAsking(undefined)
     const complete = allAired(show, today) && seen.length === airedEpisodes(show, today).length
-    if (complete) nav.reset({ at: 'home' }, { at: 'rate', id: show.id })
-    else nav.reset({ at: 'home' })
+    // Stay on the show; finishing it asks for a rating and then comes back here.
+    if (complete) nav.push({ at: 'rate', id: show.id })
   }
 
   if (screen.at === 'rate') {
@@ -346,7 +343,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
             }}
           >
             {later ? 'Watchlist' : 'Watching'} <span aria-hidden="true">⇄</span>
-            {!later && !!library.inbox?.length && <i className="new" aria-hidden="true" />}
+            {!later && library.inbox?.some((s) => !uncovered.has(String(s.id))) && <i className="new" aria-hidden="true" />}
           </button>
         </h1>
       </header>
@@ -356,8 +353,8 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
             library={library}
             store={store}
             save={save}
-            revealed={revealed}
-            onReveal={(show) => setRevealed((now) => [...now, show])}
+            uncovered={uncovered}
+            onUncover={(id) => uncover(String(id))}
             openShow={openShow}
           />
         ) : (
