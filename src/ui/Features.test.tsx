@@ -133,3 +133,23 @@ describe('recommendations', () => {
     expect(send).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('year recap', () => {
+  it('asks which shows belong to the year, keeps them, and draws the cards', async () => {
+    const store = sampleStore()
+    const save = vi.spyOn(store, 'setYearPicks')
+    await open(store)
+    nav(/^Profile/)
+    tap(/^Your \d{4}/)
+    tap('Harbor Lights')
+    tap('Harbor Lights')
+    tap(/^Show my/)
+    await screen.findByText('countries', {}, { timeout: 3000 })
+    expect(save.mock.calls[0][1].length).toBeGreaterThan(0)
+    const cards = screen.getAllByRole('button', { name: /^Card \d/ })
+    for (const [i] of cards.entries()) fireEvent.click(cards[i])
+    expect(screen.getByRole('button', { name: 'Save image' })).toBeTruthy()
+    tap('Close')
+    expect(await screen.findByRole('heading', { name: 'Recent' })).toBeTruthy()
+  })
+})

@@ -3,7 +3,16 @@ import type { Providers } from './providers'
 
 export type Episode = { number: number; airDate: string | null; runtime?: number | null; name?: string | null }
 export type Season = { number: number; posterUrl?: string; episodes: Episode[] }
-export type Show = { id: number; name: string; posterUrl?: string; seasons: Season[] }
+export type Show = {
+  id: number
+  name: string
+  posterUrl?: string
+  seasons: Season[]
+  /** Only on a freshly fetched show, for the recap: nothing stores these. */
+  genres?: string[]
+  countries?: string[]
+  year?: number | null
+}
 export type Position = { season: number; episode: number }
 /** `round` is the viewing it belongs to: 1 the first time, 2 and up when watched again. */
 export type Watch = Position & { showId: number; watchedAt: string | null; round?: number }
@@ -52,6 +61,9 @@ export type Library = {
   inbox?: Show[]
   /** Shows I have sent them. */
   sent?: number[]
+  /** The shows each of us chose for the year's recap. */
+  picks?: number[]
+  partnerPicks?: number[]
 }
 
 /** The only door to user data. A Supabase version will replace the sample one. */
@@ -80,6 +92,8 @@ export interface Store {
   recommend(show: Show): Promise<void>
   /** Opens one they sent: it goes on my watchlist unless the show is already on my list. */
   openRecommendation(showId: number): Promise<void>
+  /** Keeps which shows belong to a year's recap. */
+  setYearPicks(year: number, showIds: number[]): Promise<void>
   search(query: string): Promise<Found[]>
   details(showId: number): Promise<Show>
   /** Where a season can be watched now. Not part of anyone's records. */

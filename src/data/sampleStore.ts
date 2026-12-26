@@ -54,6 +54,14 @@ const catalog: Show[] = [
   { id: 5, name: 'Second Tide', seasons: [season(1, 10), season(2, 10), season(3, 10)] },
 ]
 
+const about: Record<number, Pick<Show, 'genres' | 'countries' | 'year'>> = {
+  1: { genres: ['Drama', 'Mystery'], countries: ['US'], year: 2018 },
+  2: { genres: ['Mystery', 'Crime'], countries: ['GB'], year: 2021 },
+  3: { genres: ['Drama'], countries: ['KR'], year: 2016 },
+  4: { genres: ['Drama'], countries: ['DE'], year: 2023 },
+  5: { genres: ['Comedy'], countries: ['US'], year: 2009 },
+}
+
 export function sampleStore(): Store {
   const library: Library = {
     reactions: [
@@ -121,6 +129,9 @@ export function sampleStore(): Store {
     async want(show) {
       library.watchlist = [{ ...show, seasons: [] }, ...(library.watchlist ?? []).filter((s) => s.id !== show.id)]
     },
+    async setYearPicks(_year, showIds) {
+      library.picks = showIds
+    },
     async recommend(show) {
       Object.assign(library, recommended(library, show.id))
     },
@@ -183,7 +194,8 @@ export function sampleStore(): Store {
         .map((s) => ({ id: s.id, name: s.name, year: null }))
     },
     async details(showId) {
-      return [...shows, ...extra, ...catalog].find((s) => s.id === showId)!
+      const found = [...shows, ...extra, ...catalog].find((s) => s.id === showId)!
+      return { ...found, ...about[showId] }
     },
     async providers() {
       const at = { stream: ['Netflix', 'Netflix Standard with Ads', 'TVING'], rent: ['Apple TV'] }

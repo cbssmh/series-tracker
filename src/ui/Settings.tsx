@@ -1,26 +1,9 @@
 import { useEffect, useState } from 'react'
 import { toCsv, type Backup } from '../data/export'
 import type { Store } from '../data/types'
+import { saveFile } from './saveFile'
 
 type Props = { store: Store; onBack: () => void; onSignOut?: () => void }
-
-/** The share sheet where the phone has one (a home-screen app cannot download well), else a download. */
-async function save(name: string, type: string, text: string) {
-  const file = new File([text], name, { type })
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] })
-      return
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') return // closed the sheet
-    }
-  }
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(file)
-  link.download = name
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
-}
 
 export function Settings({ store, onBack, onSignOut }: Props) {
   // Read on opening: iPhone only allows sharing right after a tap, with no waiting in between.
@@ -44,7 +27,7 @@ export function Settings({ store, onBack, onSignOut }: Props) {
       <div className="settings">
         <button
           disabled={!backup}
-          onClick={() => backup && save(`series-tracker-${day}.csv`, 'text/csv', toCsv(backup))}
+          onClick={() => backup && saveFile(new File([toCsv(backup)], `series-tracker-${day}.csv`, { type: 'text/csv' }))}
         >
           Export CSV <small>to read</small>
         </button>
@@ -52,7 +35,7 @@ export function Settings({ store, onBack, onSignOut }: Props) {
           disabled={!backup}
           onClick={() =>
             backup &&
-            save(`series-tracker-${day}.backup.json`, 'application/json', JSON.stringify(backup, null, 2))
+            saveFile(new File([JSON.stringify(backup, null, 2)], `series-tracker-${day}.backup.json`, { type: 'application/json' }))
           }
         >
           Export JSON <small>full backup</small>

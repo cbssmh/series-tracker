@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Backup, Row } from './export'
+import { recapYear } from './recap'
 import type { Providers } from './providers'
 import type { Emoji, Library, Position, Show, Store, Watch } from './types'
 
@@ -46,6 +47,9 @@ type RemoteShow = {
   name: string
   posterPath: string | null
   seasons: { number: number; posterPath: string | null; episodes: Show['seasons'][number]['episodes'] }[]
+  genres?: string[]
+  countries?: string[]
+  year?: number | null
 }
 type RemoteFound = { id: number; name: string; year: string | null; posterPath: string | null }
 
@@ -102,6 +106,9 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       id: show.id,
       name: show.name,
       posterUrl: poster(show.posterPath),
+      genres: show.genres,
+      countries: show.countries,
+      year: show.year,
       seasons: show.seasons.map((s) => ({ number: s.number, posterUrl: poster(s.posterPath), episodes: s.episodes })),
     }
   }
@@ -187,6 +194,10 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         favoritesOf(userId),
         other ? favoritesOf(other.user_id) : ([] as number[]),
       ])
+      // The year follows the same rule as the recap screen; a missing table only means no picks yet.
+      const picks = await all<{ user_id: string; show_ids: number[] }>((a, b) =>
+        db.from('year_picks').select('*').eq('year', recapYear(new Date())).order('user_id').range(a, b),
+      ).catch(() => [])
       const none = {
         shows: [], partnerShows: [], mine: [], partner: [], reactions: [], reviews: [], locked: [],
         dropped, favorites, partnerFavorites, watchlist: [], partnerWatchlist: [],
@@ -275,6 +286,8 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         })),
         favorites,
         partnerFavorites,
+        picks: picks.find((r) => r.user_id === userId)?.show_ids ?? [],
+        partnerPicks: picks.find((r) => r.user_id !== userId)?.show_ids ?? [],
         watchlist: saved(watching),
         partnerWatchlist: saved(theirs),
         inbox: unopened
@@ -362,6 +375,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         table('rewatches', ['user_id', 'tmdb_id', 'season', 'episode', 'round']),
       ])
       const recommendations = await table('recommendations', ['from_user', 'tmdb_id']).catch(() => [] as Row[])
+      const year_picks = await table('year_picks', ['user_id', 'year']).catch(() => [] as Row[])
       const ids = [...new Set([watches, show_status, reactions, season_reviews, series_reviews, recommendations].flat().map((r) => r.tmdb_id))]
       const [shows, seasons, episodes] = ids.length
         ? await Promise.all([
@@ -373,7 +387,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       return {
         app: 'series-tracker', version: 1, exportedAt: new Date().toISOString(), me: userId,
         members, shows, seasons, episodes, watches, show_status, reactions, season_reviews, series_reviews, favorites,
-        rewatches, recommendations,
+        rewatches, recommendations, year_picks,
       } satisfies Backup
     },
 
@@ -445,6 +459,9 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         [{ user_id: userId, tmdb_id: show.id, status: 'want', updated_at: cached_at }],
         'user_id,tmdb_id')
     },
+
+    setYearPicks: (year, showIds) =>
+      write('year_picks', [{ user_id: userId, year, show_ids: showIds }], 'user_id,year'),
 
     async recommend(show) {
       const cached_at = new Date().toISOString()

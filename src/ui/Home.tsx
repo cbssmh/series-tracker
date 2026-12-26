@@ -19,6 +19,8 @@ import { Settings } from './Settings'
 import { ShowCard } from './ShowCard'
 import { ShowScreen } from './ShowScreen'
 import { Poster } from './Poster'
+import { Recap } from './Recap'
+import { recapYear } from '../data/recap'
 import { Dots } from './Dots'
 import { Welcome } from './Welcome'
 import { useStack } from './useStack'
@@ -30,6 +32,7 @@ type Screen =
   | { at: 'activity' }
   | { at: 'profile'; theirs: boolean; view: View }
   | { at: 'settings' }
+  | { at: 'recap' }
   | { at: 'show'; id: number; season?: number; name?: string; posterUrl?: string }
   | { at: 'rate'; id: number }
 
@@ -340,6 +343,18 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
     return withTabs(<Search store={store} results={results} onResults={setResults} onPick={(id) => openShow(id)} />)
   }
 
+  if (screen.at === 'recap') {
+    return (
+      <Recap
+        store={store}
+        library={library}
+        year={recapYear(new Date())}
+        onPicked={(ids) => save(() => store.setYearPicks(recapYear(new Date()), ids), (now) => ({ ...now, picks: ids }))}
+        onClose={nav.back}
+      />
+    )
+  }
+
   if (screen.at === 'settings') {
     return withTabs(<Settings store={store} onBack={nav.back} onSignOut={onSignOut} />)
   }
@@ -354,6 +369,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         onOpen={openShow}
         onBack={screen.theirs ? nav.back : undefined}
         onSettings={() => nav.push({ at: 'settings' })}
+        onRecap={() => nav.push({ at: 'recap' })}
         onFavorites={(ids) => save(() => store.setFavorites(ids), (now) => ({ ...now, favorites: ids }))}
       />,
     )

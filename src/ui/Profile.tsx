@@ -9,6 +9,7 @@ import {
   minutes,
   utcDate,
 } from '../data/progress'
+import { recapYear } from '../data/recap'
 import { episodeLabel, rows, theirRatings, type Row } from '../data/rows'
 import type { Library, Show } from '../data/types'
 import { Poster } from './Poster'
@@ -27,11 +28,12 @@ type Props = {
   onFavorites?: (ids: number[]) => void
   onSettings?: () => void
   onBack?: () => void
+  onRecap?: () => void
 }
 
 const month = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 
-export function Profile({ library, theirs = false, view, onView, onOpen, onFavorites, onSettings, onBack }: Props) {
+export function Profile({ library, theirs = false, view, onView, onOpen, onFavorites, onSettings, onBack, onRecap }: Props) {
   const [editing, setEditing] = useState(false)
   // The month whose time is being glanced at.
   const [glance, setGlance] = useState<string>()
@@ -241,6 +243,11 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
         <button className="back" aria-label="Settings" onClick={onSettings}>
           ⚙︎
         </button>,
+      )}
+      {!theirs && onRecap && (
+        <button className="recap-entry" onClick={onRecap}>
+          Your {recapYear(new Date())} <span>›</span>
+        </button>
       )}
       <header>
         <h1>Favorites</h1>

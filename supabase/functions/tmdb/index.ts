@@ -68,7 +68,15 @@ async function show(id: number) {
       })
     }
   }
-  return { id: base.id, name: base.name, posterPath: base.poster_path ?? null, seasons }
+  return {
+    id: base.id,
+    name: base.name,
+    posterPath: base.poster_path ?? null,
+    seasons,
+    genres: (base.genres ?? []).map((g: any) => g.name),
+    countries: base.origin_country ?? [],
+    year: Number(base.first_air_date?.slice(0, 4)) || null,
+  }
 }
 
 // Where a season can be watched, from JustWatch through TMDB. Free and ad-paid offers count as streaming.

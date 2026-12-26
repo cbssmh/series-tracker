@@ -25,7 +25,7 @@ beforeEach(() => {
       tmdb_id: 1, season: 1, episode, air_date: '2020-01-01', runtime: 50, name: `Title ${episode}`,
     })),
     watches: [watch(me, 1), watch(me, 2), watch(them, 1)],
-    rewatches: [], reactions: [], season_reviews: [], series_reviews: [], favorites: [], recommendations: [],
+    rewatches: [], reactions: [], season_reviews: [], series_reviews: [], favorites: [], recommendations: [], year_picks: [],
   }
 })
 
