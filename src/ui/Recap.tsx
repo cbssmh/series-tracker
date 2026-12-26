@@ -248,6 +248,8 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
   const [busy, setBusy] = useState(false)
   const [at, setAt] = useState(0)
   const track = useRef<HTMLDivElement>(null)
+  // The card a tap is gliding to. Until it arrives, the scroll passes others that must not light up.
+  const heading = useRef<number | null>(null)
 
   async function show() {
     setBusy(true)
@@ -320,6 +322,8 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
   ]
   const go = (i: number) => {
     const to = Math.max(0, Math.min(cards.length - 1, i))
+    if (to === at) return
+    heading.current = to
     setAt(to)
     track.current?.scrollTo?.({ left: to * track.current.clientWidth, behavior: still() ? 'auto' : 'smooth' })
   }
@@ -339,12 +343,24 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
         ref={track}
         onScroll={(e) => {
           const { scrollLeft, clientWidth } = e.currentTarget
-          if (clientWidth) setAt(Math.round(scrollLeft / clientWidth))
+          if (!clientWidth) return
+          if (heading.current === null) setAt(Math.round(scrollLeft / clientWidth))
+          else if (Math.abs(scrollLeft - heading.current * clientWidth) < 2) heading.current = null
         }}
+        // A finger takes over from the glide.
+        onTouchStart={() => (heading.current = null)}
       >
         {cards.map(([key, card], i) => (
           // A card is drawn only while on screen, so its movement plays when it arrives.
-          <section key={key} onClick={(e) => !(e.target as HTMLElement).closest('button') && go(i + 1)}>
+          // As in stories: the left third goes back, the rest goes on.
+          <section
+            key={key}
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest('button')) return
+              const { left, width } = e.currentTarget.getBoundingClientRect()
+              go(e.clientX - left < width / 3 ? i - 1 : i + 1)
+            }}
+          >
             {i === at && card}
           </section>
         ))}
