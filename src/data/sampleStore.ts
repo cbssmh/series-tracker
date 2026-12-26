@@ -54,7 +54,7 @@ const catalog: Show[] = [
   { id: 5, name: 'Second Tide', seasons: [season(1, 10), season(2, 10), season(3, 10)] },
 ]
 
-const about: Record<number, Pick<Show, 'genres' | 'countries' | 'year'>> = {
+const facts: Record<number, Pick<Show, 'genres' | 'countries' | 'year'>> = {
   1: { genres: ['Drama', 'Mystery'], countries: ['US'], year: 2018 },
   2: { genres: ['Mystery', 'Crime'], countries: ['GB'], year: 2021 },
   3: { genres: ['Drama'], countries: ['KR'], year: 2016 },
@@ -193,9 +193,12 @@ export function sampleStore(): Store {
         .filter((s) => s.name.toLowerCase().includes(q))
         .map((s) => ({ id: s.id, name: s.name, year: null }))
     },
+    async about(showIds) {
+      return Object.fromEntries(showIds.flatMap((id) => (facts[id] ? [[id, facts[id]]] : [])))
+    },
     async details(showId) {
       const found = [...shows, ...extra, ...catalog].find((s) => s.id === showId)!
-      return { ...found, ...about[showId] }
+      return { ...found, ...facts[showId] }
     },
     async providers() {
       const at = { stream: ['Netflix', 'Netflix Standard with Ads', 'TVING'], rent: ['Apple TV'] }

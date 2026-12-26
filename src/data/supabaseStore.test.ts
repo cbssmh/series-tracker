@@ -83,7 +83,7 @@ describe('loading', () => {
     expect(library.shows[0].seasons[0].episodes[0]).toMatchObject({ name: 'Title 1', runtime: 50 })
   })
 
-  it.each(['watches', 'rewatches', 'series_reviews', 'favorites', 'rpc/partner_reacted'])(
+  it.each(['watches', 'rewatches', 'series_reviews', 'favorites', 'recommendations', 'year_picks', 'rpc/partner_reacted'])(
     'fails as a whole when %s cannot be read',
     async (table) => {
       broken = table
@@ -180,8 +180,4 @@ describe('recommendations', () => {
     expect((await store().load()).inbox).toEqual([])
   })
 
-  it('still loads when the new table is not there yet', async () => {
-    broken = 'recommendations'
-    expect((await store().load()).shows).toHaveLength(1)
-  })
 })

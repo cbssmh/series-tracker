@@ -79,6 +79,28 @@ async function show(id: number) {
   }
 }
 
+// Genre, country and first year of many shows in one call, for the year's recap.
+async function about(ids: number[]) {
+  const found = []
+  for (let i = 0; i < ids.length; i += 10) {
+    const some = await Promise.all(
+      ids.slice(i, i + 10).map((id) =>
+        tmdb(`/tv/${id}`).then(
+          (s) => ({
+            id,
+            genres: (s.genres ?? []).map((g: any) => g.name),
+            countries: s.origin_country ?? [],
+            year: Number(s.first_air_date?.slice(0, 4)) || null,
+          }),
+          () => null, // one show TMDB cannot give must not lose the rest
+        ),
+      ),
+    )
+    found.push(...some.filter(Boolean))
+  }
+  return found
+}
+
 // Where a season can be watched, from JustWatch through TMDB. Free and ad-paid offers count as streaming.
 // TMDB often has nothing per season, so a country without it gets what is listed for the whole series.
 async function providers(id: number, season: number) {
@@ -117,6 +139,9 @@ Deno.serve(async (req) => {
       return reply(await show(body.id))
     }
     const valid = (n: unknown) => Number.isInteger(n) && (n as number) > 0
+    if (body.action === 'about' && Array.isArray(body.ids) && body.ids.length <= 50 && body.ids.every(valid)) {
+      return reply(await about(body.ids))
+    }
     if (body.action === 'providers' && valid(body.id) && valid(body.season)) {
       return reply(await providers(body.id, body.season))
     }

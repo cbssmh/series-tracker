@@ -235,18 +235,9 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
     setBusy(true)
     onPicked(picks)
     const chosen = all.filter((s) => picks.includes(s.id))
-    const full: Show[] = []
-    // A few at a time: each one is a trip to the show database.
-    for (let i = 0; i < chosen.length; i += 4) {
-      full.push(
-        ...(await Promise.all(
-          chosen.slice(i, i + 4).map((s) =>
-            // Without the details the show still counts, only not on the map or the rings.
-            store.details(s.id).then((d) => ({ ...s, genres: d.genres, countries: d.countries, year: d.year }), () => s),
-          ),
-        )),
-      )
-    }
+    // Without the details a show still counts, only not on the map or the rings.
+    const facts = await store.about(picks).catch(() => ({}) as Record<number, never>)
+    const full = chosen.map((s) => ({ ...s, ...facts[s.id] }))
     setStats(recapStats(library, full, utcDate(new Date()), year))
   }
 

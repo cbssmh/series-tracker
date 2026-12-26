@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Backup, Row } from './export'
 import { recapYear } from './recap'
 import type { Providers } from './providers'
-import type { Emoji, Library, Position, Show, Store, Watch } from './types'
+import type { About, Emoji, Library, Position, Show, Store, Watch } from './types'
 
 const PAGE = 1000 // PostgREST returns at most this many rows per request
 
@@ -17,6 +17,20 @@ async function all<Row>(
     rows.push(...batch)
     if (batch.length < PAGE) return rows
   }
+}
+
+function inGroups<T>(list: T[], size: number): T[][] {
+  return Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size))
+}
+
+function groupBy<T>(rows: T[], key: (row: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>()
+  for (const row of rows) {
+    const list = groups.get(key(row))
+    if (list) list.push(row)
+    else groups.set(key(row), [row])
+  }
+  return groups
 }
 
 type ShowRow = { tmdb_id: number; name: string; poster_path: string | null }
@@ -113,6 +127,28 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
     }
   }
 
+  const known = new Map<number, About>()
+  async function about(showIds: number[]) {
+    const missing = showIds.filter((id) => !known.has(id))
+    for (const group of inGroups(missing, 50)) {
+      try {
+        for (const { id, ...rest } of await tmdb<(About & { id: number })[]>({ action: 'about', ids: group })) {
+          known.set(id, rest)
+        }
+      } catch {
+        // The app goes out before the function is approved: ask show by show, as before.
+        for (const few of inGroups(group, 6)) {
+          await Promise.all(
+            few.map((id) =>
+              details(id).then((d) => known.set(id, { genres: d.genres, countries: d.countries, year: d.year }), () => {}),
+            ),
+          )
+        }
+      }
+    }
+    return Object.fromEntries(showIds.flatMap((id) => (known.has(id) ? [[id, known.get(id)!]] : [])))
+  }
+
   const saveShow = (show: Show, cached_at: string) =>
     write('shows',
       [{ tmdb_id: show.id, name: show.name, poster_path: posterPath(show.posterUrl), cached_at }],
@@ -139,35 +175,44 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
   }
 
   return {
+    about,
+
     async load(): Promise<Library> {
-      // `*` so the app keeps working before the greeting column exists.
-      const members = await all<{ user_id: string; display_name: string; greeting?: string | null }>((a, b) =>
-        db.from('allowed_users').select('*').order('user_id').range(a, b),
-      )
+      // Each request is a trip to the server, so whatever does not depend on another goes out together.
+      const [members, statuses, sends, favoriteRows, picks] = await Promise.all([
+        // `*` so the app keeps working before the greeting column exists.
+        all<{ user_id: string; display_name: string; greeting?: string | null }>((a, b) =>
+          db.from('allowed_users').select('*').order('user_id').range(a, b),
+        ),
+        all<StatusRow & { user_id: string }>((a, b) =>
+          db.from('show_status').select('*').in('status', ['watching', 'dropped', 'want'])
+            .order('updated_at', { ascending: false }).order('tmdb_id').order('user_id').range(a, b),
+        ),
+        all<SentRow>((a, b) =>
+          db.from('recommendations').select('*')
+            .order('created_at', { ascending: false }).order('from_user').order('tmdb_id').range(a, b),
+        ),
+        all<{ user_id: string; show_ids: number[] }>((a, b) =>
+          db.from('favorites').select('*').order('user_id').range(a, b),
+        ),
+        // The year follows the same rule as the recap screen.
+        all<{ user_id: string; show_ids: number[] }>((a, b) =>
+          db.from('year_picks').select('*').eq('year', recapYear(new Date())).order('user_id').range(a, b),
+        ),
+      ])
       const me = members.find((m) => m.user_id === userId)
       if (!me) throw new Error('not-allowed')
       const other = members.find((m) => m.user_id !== userId)
 
-      const watching = await all<StatusRow>((a, b) =>
-        db.from('show_status').select('*').eq('user_id', userId).in('status', ['watching', 'dropped', 'want'])
-          .order('updated_at', { ascending: false }).order('tmdb_id').range(a, b),
-      )
-      const ids = watching.map((w) => w.tmdb_id)
-
+      const watching = statuses.filter((w) => w.user_id === userId)
       // Stopped shows count too: what was watched of them stays in the other person's activity.
-      const theirs = other
-        ? await all<StatusRow>((a, b) =>
-            db.from('show_status').select('*').eq('user_id', other.user_id).in('status', ['watching', 'dropped', 'want'])
-              .order('updated_at', { ascending: false }).order('tmdb_id').range(a, b),
-          )
-        : []
-      // The one read that may fail alone: the app goes out before a new table is approved.
-      const sends = await all<SentRow>((a, b) =>
-        db.from('recommendations').select('*')
-          .order('created_at', { ascending: false }).order('from_user').order('tmdb_id').range(a, b),
-      ).catch(() => [] as SentRow[])
+      const theirs = other ? statuses.filter((w) => w.user_id === other.user_id) : []
+      const ids = watching.map((w) => w.tmdb_id)
       const unopened = sends.filter((r) => r.from_user !== userId && !r.opened_at).map((r) => r.tmdb_id)
       const every = [...new Set([...ids, ...theirs.map((w) => w.tmdb_id), ...unopened])]
+      const favoritesOf = (id?: string) => favoriteRows.find((r) => r.user_id === id)?.show_ids ?? []
+      const favorites = favoritesOf(userId)
+      const partnerFavorites = favoritesOf(other?.user_id)
       const names = {
         myName: me.display_name,
         partnerName: other?.display_name,
@@ -186,40 +231,35 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         Object.fromEntries(rows.filter((w) => (w.round ?? 1) > 1).map((w) => [w.tmdb_id, w.round!]))
       const myRounds = rounds(watching)
       const theirRounds = rounds(theirs)
-      // A failed read fails the whole load: showing part of the records would look like they were lost.
-      const favoritesOf = (id: string) =>
-        all<{ show_ids: number[] }>((a, b) => db.from('favorites').select('show_ids').eq('user_id', id).range(a, b))
-          .then((rows) => rows[0]?.show_ids ?? [])
-      const [favorites, partnerFavorites] = await Promise.all([
-        favoritesOf(userId),
-        other ? favoritesOf(other.user_id) : ([] as number[]),
-      ])
-      // The year follows the same rule as the recap screen; a missing table only means no picks yet.
-      const picks = await all<{ user_id: string; show_ids: number[] }>((a, b) =>
-        db.from('year_picks').select('*').eq('year', recapYear(new Date())).order('user_id').range(a, b),
-      ).catch(() => [])
       const none = {
         shows: [], partnerShows: [], mine: [], partner: [], reactions: [], reviews: [], locked: [],
         dropped, favorites, partnerFavorites, watchlist: [], partnerWatchlist: [],
       }
       if (!every.length) return { ...none, ...names }
 
-      const [shows, seasons, episodes, watches] = await Promise.all([
+      // Episodes and watches run to thousands of rows, which come a page at a time: a few shows per
+      // request, side by side, instead of page after page. Sorted, so rows keep their order.
+      const groups = inGroups([...every].sort((a, b) => a - b), 12)
+      const byGroup = <T,>(read: (group: number[]) => Promise<T[]>) => Promise.all(groups.map(read)).then((r) => r.flat())
+
+      // A failed read fails the whole load: showing part of the records would look like they were lost.
+      const [shows, seasons, episodes, watches, reactions, reviews, announced, series, rewatches] = await Promise.all([
         all<ShowRow>((a, b) => db.from('shows').select('*').in('tmdb_id', every).order('tmdb_id').range(a, b)),
         all<SeasonRow>((a, b) =>
           db.from('seasons').select('*').in('tmdb_id', every).order('tmdb_id').order('season').range(a, b),
         ),
-        all<EpisodeRow>((a, b) =>
-          db.from('episodes').select('*').in('tmdb_id', every)
-            .order('tmdb_id').order('season').order('episode').range(a, b),
+        byGroup((group) =>
+          all<EpisodeRow>((a, b) =>
+            db.from('episodes').select('*').in('tmdb_id', group)
+              .order('tmdb_id').order('season').order('episode').range(a, b),
+          ),
         ),
-        all<WatchRow>((a, b) =>
-          db.from('watches').select('*').in('tmdb_id', every)
-            .order('user_id').order('tmdb_id').order('season').order('episode').range(a, b),
+        byGroup((group) =>
+          all<WatchRow>((a, b) =>
+            db.from('watches').select('*').in('tmdb_id', group)
+              .order('user_id').order('tmdb_id').order('season').order('episode').range(a, b),
+          ),
         ),
-      ])
-
-      const [reactions, reviews, announced, series, rewatches] = await Promise.all([
         all<ReactionRow>((a, b) =>
           db.from('reactions').select('*').in('tmdb_id', every)
             .order('user_id').order('tmdb_id').order('season').order('episode').range(a, b),
@@ -242,21 +282,21 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       )
 
       const byId = new Map(shows.map((s) => [s.tmdb_id, s]))
+      const seasonsOf = groupBy(seasons, (s) => `${s.tmdb_id}`)
+      const episodesOf = groupBy(episodes, (e) => `${e.tmdb_id}/${e.season}`)
       const toShow = (id: number): Show => {
         const show = byId.get(id)!
         return {
           id,
           name: show.name,
           posterUrl: poster(show.poster_path),
-          seasons: seasons
-            .filter((s) => s.tmdb_id === id)
-            .map((s) => ({
-              number: s.season,
-              posterUrl: poster(s.poster_path),
-              episodes: episodes
-                .filter((e) => e.tmdb_id === id && e.season === s.season)
-                .map((e) => ({ number: e.episode, airDate: e.air_date, runtime: e.runtime, name: e.name })),
+          seasons: (seasonsOf.get(`${id}`) ?? []).map((s) => ({
+            number: s.season,
+            posterUrl: poster(s.poster_path),
+            episodes: (episodesOf.get(`${id}/${s.season}`) ?? []).map((e) => ({
+              number: e.episode, airDate: e.air_date, runtime: e.runtime, name: e.name,
             })),
+          })),
         }
       }
       // Progress follows the viewing each person is on; the others are history.
@@ -374,8 +414,10 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         table('favorites', ['user_id']),
         table('rewatches', ['user_id', 'tmdb_id', 'season', 'episode', 'round']),
       ])
-      const recommendations = await table('recommendations', ['from_user', 'tmdb_id']).catch(() => [] as Row[])
-      const year_picks = await table('year_picks', ['user_id', 'year']).catch(() => [] as Row[])
+      const [recommendations, year_picks] = await Promise.all([
+        table('recommendations', ['from_user', 'tmdb_id']),
+        table('year_picks', ['user_id', 'year']),
+      ])
       const ids = [...new Set([watches, show_status, reactions, season_reviews, series_reviews, recommendations].flat().map((r) => r.tmdb_id))]
       const [shows, seasons, episodes] = ids.length
         ? await Promise.all([

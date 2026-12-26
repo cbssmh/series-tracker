@@ -13,6 +13,8 @@ export type Show = {
   countries?: string[]
   year?: number | null
 }
+/** What the year's recap needs to know about a show beyond its episodes. */
+export type About = Pick<Show, 'genres' | 'countries' | 'year'>
 export type Position = { season: number; episode: number }
 /** `round` is the viewing it belongs to: 1 the first time, 2 and up when watched again. */
 export type Watch = Position & { showId: number; watchedAt: string | null; round?: number }
@@ -96,6 +98,8 @@ export interface Store {
   setYearPicks(year: number, showIds: number[]): Promise<void>
   search(query: string): Promise<Found[]>
   details(showId: number): Promise<Show>
+  /** Genre, country and first year of several shows at once. One that cannot be found is left out. */
+  about(showIds: number[]): Promise<Record<number, About>>
   /** Where a season can be watched now. Not part of anyone's records. */
   providers(showId: number, season: number): Promise<Providers>
   /** Re-reads outdated show data so new episodes appear. True if anything was saved. */
