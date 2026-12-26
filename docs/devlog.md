@@ -35,6 +35,7 @@ Product decisions were made through use and discussion.
 | "For you" comes from TMDB's recommendations for shows rated four stars or more | No recommendation engine of our own to keep |
 | Pale pink ground; mint for what I do, pink for feelings and the other person | Asked for by the main user; colours live in variables so they stay one set |
 | Show screen: show things at the top, season things under the season switch, episode things in the episode | Ratings sat below the episode list and season dates hid inside an episode |
+| A slightly deeper pink, a tighter poster shadow, no glass; only the poster of the next show peeks in | Glass had nothing behind it to show; the next show's button looked like a stray block |
 
 ## Problems found in use
 | Problem | Fix |

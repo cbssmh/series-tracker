@@ -3,8 +3,8 @@
   "short_name": "Kiki Drama",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fdf3f5",
-  "theme_color": "#fdf3f5",
+  "background_color": "#fbe8ee",
+  "theme_color": "#fbe8ee",
   "icons": [
     { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }

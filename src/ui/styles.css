@@ -2,11 +2,11 @@
   color-scheme: light;
   font-family: -apple-system, system-ui, sans-serif;
   /* Pink is the ground, and marks feelings and the other person. Mint is what I do and have done. */
-  --bg: #fdf3f5; --card: #ffffff; --raised: #f8e6eb; --line: #eedae0; --edge: #aa8491;
-  --text: #3d1f2b; --sub: #7c5663; --faint: #81616d;
-  --track: #e5bcc8; --empty: #ad8290;
+  --bg: #fbe8ee; --card: #ffffff; --raised: #f7dce4; --line: #f0d2dc; --edge: #aa8491;
+  --text: #3d1f2b; --sub: #744758; --faint: #775663;
+  --track: #e8b6c5; --empty: #ad8290;
   --mint: #8fdcc4; --on-mint: #0b3a2e; --ink: #0a7268; --mint-soft: #d9f3ec;
-  --rose: #b03a64; --rose-soft: #f8dce5; --dot: #d9487a; --danger: #b3261e;
+  --rose: #b03a64; --rose-soft: #f6d0dd; --dot: #d9487a; --danger: #b3261e;
   background: var(--bg); color: var(--text);
 }
 * { box-sizing: border-box; }
@@ -39,7 +39,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action
 .signout { margin-bottom: calc(env(safe-area-inset-bottom) + 72px); }
 /* Poster-first look: hairline frames and quiet, spaced section titles */
 h1 { text-transform: uppercase; letter-spacing: 0.1em; font-size: 12px; font-weight: 500; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-.poster { border: 1px solid rgb(61 31 43 / 0.1); border-radius: 6px; box-shadow: 0 8px 24px rgb(61 31 43 / 0.16); }
+.poster { border: 1px solid rgb(61 31 43 / 0.08); border-radius: 6px; box-shadow: 0 1px 2px rgb(61 31 43 / 0.14), 0 10px 20px -10px rgb(61 31 43 / 0.3); }
 .watched { border-radius: 6px; font-size: 16px; text-transform: uppercase; letter-spacing: 0.06em; }
 .login input, .toast { border-radius: 6px; }
 .card img.poster, .picker img.poster { display: block; }
@@ -58,7 +58,7 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .picker .poster { width: calc(24dvh * 2 / 3); margin: 0 auto 12px; }
 .credit { margin-top: 32px; font-size: 11px; color: var(--sub); text-align: center; }
 .undo { display: block; margin: 4px auto 0; background: none; color: var(--sub); min-height: 44px; padding: 0 16px; font-size: 14px; }
-.tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #fff8fa; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .tabs button { flex: 1; min-height: 56px; background: none; color: var(--sub); font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; }
 .tabs button[aria-current='page'] { color: var(--ink); font-weight: 700; }
 .toast { bottom: calc(env(safe-area-inset-bottom) + 68px); }
@@ -410,3 +410,13 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .sheet .review { margin-top: 4px; }
 .sheet .review textarea { background: var(--bg); }
 .note { display: block; margin: 4px auto; min-height: 44px; background: none; color: var(--sub); font-size: 14px; }
+
+/* The show beside the one in the middle is only a poster peeking in: its words and buttons stay out of sight. */
+@supports (animation-timeline: view()) {
+  .card { view-timeline: --card inline; }
+  .card > * { animation: beside linear both; animation-timeline: --card; }
+  .card > .open { animation-name: peek; }
+  /* filter, not opacity, so a switched-off button still looks switched off */
+  @keyframes beside { 0%, 8% { filter: opacity(0); } 40%, 60% { filter: none; } 92%, 100% { filter: opacity(0); } }
+  @keyframes peek { 0% { transform: translateX(-90px); } 40%, 60% { transform: none; } 100% { transform: translateX(90px); } }
+}

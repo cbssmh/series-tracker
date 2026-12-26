@@ -15,9 +15,9 @@ export function shareCard(year: number, stats: Recap): Promise<File | null> {
     c.textAlign = 'center'
     c.fillText(value, 540, y, 960)
   }
-  c.fillStyle = '#fdf3f5'
+  c.fillStyle = '#fbe8ee'
   c.fillRect(0, 0, 1080, 1920)
-  text(`my ${year} in shows`, 190, 48, '#7c5663')
+  text(`my ${year} in shows`, 190, 48, '#744758')
 
   const scale = 960 / MAP.width
   const lit = new Set(stats.countries.map((x) => x.name))
@@ -38,7 +38,7 @@ export function shareCard(year: number, stats: Recap): Promise<File | null> {
   ]
   facts.forEach(([value, label], i) => {
     text(value, 860 + i * 240, 110, i === 0 ? '#0a7268' : '#3d1f2b', 700)
-    text(label, 925 + i * 240, 40, '#7c5663', 500)
+    text(label, 925 + i * 240, 40, '#744758', 500)
   })
   return new Promise((resolve) =>
     canvas.toBlob((blob) => resolve(blob && new File([blob], `${year}-shows.png`, { type: 'image/png' })), 'image/png'),
