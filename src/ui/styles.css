@@ -391,4 +391,4 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .cast img, .cast .face { width: 56px; height: 56px; margin-bottom: 6px; border-radius: 50%; object-fit: cover; background: #2a333c; }
 .cast .face { display: flex; align-items: center; justify-content: center; font-size: 18px; color: #93a1ad; }
 .cast small { color: #93a1ad; font-size: 11px; }
-.suggested h2 { margin: 20px 0 10px; font-size: 15px; font-weight: 600; text-transform: none; letter-spacing: 0; color: #e8edf2; }
+.suggested { margin-top: 16px; }

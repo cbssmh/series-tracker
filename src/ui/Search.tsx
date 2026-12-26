@@ -86,7 +86,7 @@ export function Search({ store, results, onResults, onPick, liked, listed }: Pro
       </header>
       {error && <p role="alert">{error}</p>}
       <form className="find" onSubmit={submit}>
-        <input name="query" type="search" placeholder="Show title" aria-label="Show title" enterKeyHint="search" autoFocus={!results} onChange={(e) => type(e.target.value)} />
+        <input name="query" type="search" placeholder="Show title" aria-label="Show title" enterKeyHint="search" onChange={(e) => type(e.target.value)} />
       </form>
       {busy && <Dots />}
       {!results &&
@@ -96,7 +96,9 @@ export function Search({ store, results, onResults, onPick, liked, listed }: Pro
           (row) =>
             !!row.shows.length && (
               <section key={row.title} className="suggested">
-                <h2>{row.title}</h2>
+                <header>
+                  <h1>{row.title}</h1>
+                </header>
                 <PosterList shows={row.shows} onPick={onPick} />
               </section>
             ),
