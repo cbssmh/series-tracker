@@ -106,6 +106,32 @@ describe('watching', () => {
   })
 })
 
+describe('seen before', () => {
+  it('takes a whole show in one tap with no date, stays put, and can be undone', async () => {
+    const store = sampleStore()
+    await open(store)
+    await find('salt', /Salt Road/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Watched' }))
+    await screen.findByText('Finished ★')
+    const logged = (await store.load()).mine.filter((w) => w.showId === 6)
+    expect(logged.map((w) => w.watchedAt)).toEqual(Array(6).fill(null))
+    fireEvent.click(screen.getByRole('button', { name: 'Not watched? Undo' }))
+    await screen.findByRole('button', { name: 'Watched' })
+    expect((await store.load()).mine.filter((w) => w.showId === 6)).toEqual([])
+  })
+
+  it('puts a show that was saved for later back where it was', async () => {
+    const store = sampleStore()
+    await open(store)
+    await find('salt', /Salt Road/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Watch later' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Watched' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Not watched? Undo' }))
+    await screen.findByRole('button', { name: 'Remove from watchlist' })
+    await waitFor(async () => expect((await store.load()).watchlist?.map((s) => s.id)).toContain(6))
+  })
+})
+
 describe('watching again', () => {
   const finish = async () => {
     fireEvent.click((await screen.findByText('E10')).closest('button')!)

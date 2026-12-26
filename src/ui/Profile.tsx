@@ -240,7 +240,7 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
       {top(
         name,
         onBack,
-        <button className="back" aria-label="Settings" onClick={onSettings}>
+        <button className="back gear" aria-label="Settings" onClick={onSettings}>
           ⚙︎
         </button>,
       )}

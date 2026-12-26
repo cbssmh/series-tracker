@@ -45,13 +45,16 @@ export function Settings({ store, onBack, onSignOut }: Props) {
             Could not read your data. <button onClick={load}>Try again</button>
           </p>
         )}
-        {onSignOut && <button onClick={onSignOut}>Sign out</button>}
       </div>
-      <header>
-        <h1>Credits</h1>
-      </header>
-      <p className="credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-      <p className="credit">Streaming data: JustWatch</p>
+      {onSignOut && (
+        <button className="drop" onClick={onSignOut}>
+          Sign out
+        </button>
+      )}
+      <footer className="credits">
+        <p className="credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        <p className="credit">Streaming data: JustWatch</p>
+      </footer>
     </main>
   )
 }

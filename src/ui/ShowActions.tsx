@@ -14,13 +14,17 @@ type Props = {
   round: number
   justRestarted: boolean
   onStart: () => void
+  /** Seen before: everything aired goes in with no date. Absent when nothing has aired. */
+  onWatched?: () => void
+  /** Takes back a Watched just tapped. */
+  onUndoWatched?: () => void
   onResume: () => void
   toRound: (round: number) => void
 }
 
 /** The buttons under the poster: what can be done with this show right now. */
 export function ShowActions({
-  show, library, store, save, listed, completed, dropped, round, justRestarted, onStart, onResume, toRound,
+  show, library, store, save, listed, completed, dropped, round, justRestarted, onStart, onWatched, onUndoWatched, onResume, toRound,
 }: Props) {
   const wanted = !!library.watchlist?.some((s) => s.id === show.id)
   // Nothing to send if they already have it in any way.
@@ -34,6 +38,11 @@ export function ShowActions({
         {!listed && (
           <button className="watched" onClick={onStart}>
             Start watching
+          </button>
+        )}
+        {!listed && onWatched && (
+          <button className="outline" onClick={onWatched}>
+            Watched
           </button>
         )}
         {dropped && !completed && (
@@ -68,6 +77,11 @@ export function ShowActions({
             onClick={() => save(() => store.recommend(show), (now) => recommended(now, show.id))}
           >
             {sent ? `Sent to ${library.partnerName} ✓` : `Recommend to ${library.partnerName}`}
+          </button>
+        )}
+        {onUndoWatched && (
+          <button className="outline" onClick={onUndoWatched}>
+            Not watched? Undo
           </button>
         )}
         {justRestarted && (

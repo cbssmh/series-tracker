@@ -366,3 +366,6 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 /* A long list of added shows stays on one line. */
 .feed .names { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .feed .what { min-width: 0; }
+/* A full-size target for the gear, drawn large enough to be seen. */
+.back.gear { min-width: 44px; font-size: 24px; text-align: right; padding-right: 0; }
+.credits { margin-top: 40px; }

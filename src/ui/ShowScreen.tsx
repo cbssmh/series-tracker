@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { airedEpisodes, allAired, currentSeason, everMine } from '../data/progress'
-import { reviewed, roundSet, setStopped } from '../data/optimistic'
+import { removed, reviewed, roundSet, setStopped, started, wanted } from '../data/optimistic'
 import type { Library, Position, Show, Store } from '../data/types'
 import { EpisodeList } from './EpisodeList'
 import { Poster } from './Poster'
@@ -49,6 +49,33 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
   const [asking, setAsking] = useState<number>()
   const completed = listed && allSeen && allAired(show, today)
 
+  // Set by the Watched button, to take it back; remembers whether the show was saved for later.
+  const [justWatched, setJustWatched] = useState<{ wanted: boolean }>()
+
+  function watched() {
+    setJustWatched({ wanted: !!library.watchlist?.some((s) => s.id === show.id) })
+    setOpen(undefined)
+    setAsking(undefined)
+    save(
+      () => store.add(show, aired, null),
+      (now) => started(now, show, aired, null),
+    )
+  }
+
+  function undoWatched(back: boolean) {
+    setJustWatched(undefined)
+    save(
+      async () => {
+        await store.remove(show.id)
+        if (back) await store.want(show)
+      },
+      (now) => (back ? wanted(removed(now, show.id), show) : removed(now, show.id)),
+    )
+  }
+
+  // Removing would take these along, so once there are any, the way back is the usual one.
+  const added = [...library.reviews, ...library.reactions].some((r) => r.mine && r.showId === show.id)
+
   function stop(stopped: boolean) {
     save(() => store.setDropped(show.id, stopped), (now) => setStopped(now, show.id, stopped))
   }
@@ -86,6 +113,8 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
         round={round}
         justRestarted={justRestarted}
         onStart={() => onStart([], null)}
+        onWatched={aired.length ? watched : undefined}
+        onUndoWatched={justWatched && listed && round === 1 && !added ? () => undoWatched(justWatched.wanted) : undefined}
         onResume={() => stop(false)}
         toRound={toRound}
       />
