@@ -216,9 +216,12 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .episodes li { position: relative; }
 .episodes li > .lock { position: absolute; right: 0; top: 2px; }
 .episodes li > .row { padding-right: 48px; }
-.lists { gap: 20px; justify-content: flex-start; }
-.lists button { background: none; padding: 0; min-height: 44px; color: #5f6e7c; font: inherit; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; }
-.lists button[aria-pressed="true"] { color: #e8edf2; border-bottom: 2px solid #00c46a; }
+/* A segmented control as on iPhone: two equal halves and a thumb that slides between them. */
+.lists { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border: 0; border-radius: 11px; background: #232b33; }
+.lists::before { content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 8px; background: #00c46a; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
+.lists.later::before { transform: translateX(100%); }
+.lists button { position: relative; min-height: 36px; padding: 0; background: none; color: #93a1ad; font-size: 14px; font-weight: 600; }
+.lists button[aria-pressed="true"] { color: #06210f; }
 .finished { margin: 0; text-align: center; color: #00c46a; font-weight: 700; }
 .lists ~ .four.done { padding: 0 24px; }
 .detail.ask { scroll-margin-bottom: calc(90px + env(safe-area-inset-bottom)); }
@@ -269,3 +272,19 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .segmented button[aria-pressed="true"] { background: #3a454f; color: #e8edf2; font-weight: 600; }
 .wheels { background: linear-gradient(transparent 80px, #2a333c 80px, #2a333c 120px, transparent 120px); border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* The cat shown while the first data is on its way. One 1.8s beat drives the dots and the blink. */
+.splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; background: #14181c; animation: splash-in 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
+.splash.leaving { opacity: 0; transform: scale(0.98); pointer-events: none; transition: opacity 0.28s, transform 0.28s; }
+.splash .cat { position: relative; height: 230px; filter: drop-shadow(0 0 9px rgba(120, 140, 158, 0.35)); }
+.splash .cat img { display: block; height: 100%; }
+.splash .cat .closed { position: absolute; inset: 0; opacity: 0; animation: blink 1.8s linear infinite; }
+.splash .dots { display: flex; gap: 14px; }
+.splash .dots i { width: 9px; height: 9px; border-radius: 50%; background: #00e07a; opacity: 0.25; animation: dot 1.8s linear infinite; }
+.splash .dots i:nth-child(2) { animation-delay: 0.6s; }
+.splash .dots i:nth-child(3) { animation-delay: 1.2s; }
+@keyframes splash-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes dot { 0%, 30% { opacity: 1; box-shadow: 0 0 10px rgba(0, 196, 106, 0.8); } 40%, 95% { opacity: 0.25; box-shadow: none; } }
+/* Closes as the third dot lights. */
+@keyframes blink { 0%, 66% { opacity: 0; } 69%, 77% { opacity: 1; } 80%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .splash .dots i { opacity: 0.8; } }

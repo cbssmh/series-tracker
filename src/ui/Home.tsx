@@ -50,9 +50,11 @@ function Skeleton({ poster }: { poster?: boolean }) {
   )
 }
 
-export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => void }) {
+export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: () => void; onReady?: () => void }) {
   const [library, setLibrary] = useState<Library | null>(null)
   const [error, setError] = useState('')
+  // The first load is covered by the splash; a retry is not.
+  const [retried, setRetried] = useState(false)
   const nav = useStack<Screen>({ at: 'home' })
   const screen = nav.top
   const [results, setResults] = useState<Found[] | null>(null)
@@ -129,6 +131,11 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
     )
   }, [missing, failed])
 
+  const settled = !!library || !!error
+  useEffect(() => {
+    if (settled) onReady?.()
+  }, [settled, onReady])
+
   const activity = screen.at === 'activity'
   const newest = library?.partner.reduce((max, w) => (w.watchedAt && w.watchedAt > max ? w.watchedAt : max), '') ?? ''
   useEffect(() => {
@@ -144,12 +151,21 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   if (!library) {
     return (
       <main>
-        {error ? <p className="empty">{error}</p> : <Skeleton poster />}
+        {error ? (
+          <p className="empty">{error}</p>
+        ) : retried ? (
+          <Skeleton poster />
+        ) : (
+          <span className="sr" role="status">
+            Loading…
+          </span>
+        )}
         {error && (
           <button
             className="drop"
             onClick={() => {
               setError('')
+              setRetried(true)
               reload()
                 .then(refresh)
                 .catch(() => setError('Could not load your shows.'))
@@ -384,7 +400,7 @@ export function Home({ store, onSignOut }: { store: Store; onSignOut?: () => voi
   }
   return withTabs(
     <main>
-      <header className="lists">
+      <header className={later ? 'lists later' : 'lists'}>
         <button aria-pressed={!later} onClick={() => nav.replace({ at: 'home' })}>
           Watching
         </button>
