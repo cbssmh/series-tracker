@@ -217,12 +217,11 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .episodes li { position: relative; }
 .episodes li > .lock { position: absolute; right: 0; top: 2px; }
 .episodes li > .row { padding-right: 48px; }
-/* A segmented control as on iPhone: two equal halves and a thumb that slides between them. */
-.lists { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border: 0; border-radius: 11px; background: #232b33; }
-.lists::before { content: ''; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 8px; background: #00c46a; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1); }
-.lists.later::before { transform: translateX(100%); }
-.lists button { position: relative; min-height: 36px; padding: 0; background: none; color: #93a1ad; font-size: 14px; font-weight: 600; }
-.lists button[aria-pressed="true"] { color: #06210f; }
+/* The home title: large, and itself the switch between the two lists. */
+.lists { display: flex; justify-content: center; border: 0; }
+.lists h1 { margin: 0; font: inherit; text-transform: none; letter-spacing: 0; }
+.lists button { position: relative; min-height: 44px; padding: 0 16px; background: none; color: #e8edf2; font-size: 22px; font-weight: 700; }
+.lists button span { margin-left: 4px; color: #00c46a; font-size: 18px; }
 .finished { margin: 0; text-align: center; color: #00c46a; font-weight: 700; }
 .lists ~ .four.done { padding: 0 24px; }
 .detail.ask { scroll-margin-bottom: calc(90px + env(safe-area-inset-bottom)); }

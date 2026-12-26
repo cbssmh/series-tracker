@@ -114,7 +114,7 @@ describe('recommendations', () => {
     const opened = vi.spyOn(store, 'openRecommendation')
     await open(store)
     expect(screen.queryByRole('button', { name: /sent u a show/ })).toBeNull()
-    tap(/^Watchlist/)
+    tap(/Switch to Watchlist/)
     fireEvent.click(await screen.findByRole('button', { name: /sent u a show/ }))
     await screen.findByText('Added ✓')
     expect(opened).toHaveBeenCalledWith(4)

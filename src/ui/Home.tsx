@@ -320,14 +320,17 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
   const later = screen.at === 'home' && !!screen.later
   return withTabs(
     <main>
-      <header className={later ? 'lists later' : 'lists'}>
-        <button aria-pressed={!later} onClick={() => nav.replace({ at: 'home' })}>
-          Watching
-        </button>
-        <button aria-pressed={later} onClick={() => nav.replace({ at: 'home', later: true })}>
-          Watchlist
-          {!!library.inbox?.length && <i className="new" aria-hidden="true" />}
-        </button>
+      {/* One title that turns over: it names this list, and a tap shows the other. */}
+      <header className="lists">
+        <h1>
+          <button
+            aria-label={later ? 'Watchlist. Switch to Watching' : 'Watching. Switch to Watchlist'}
+            onClick={() => nav.replace(later ? { at: 'home' } : { at: 'home', later: true })}
+          >
+            {later ? 'Watchlist' : 'Watching'} <span aria-hidden="true">⇄</span>
+            {!later && !!library.inbox?.length && <i className="new" aria-hidden="true" />}
+          </button>
+        </h1>
       </header>
       {later ? (
         <Watchlist

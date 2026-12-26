@@ -55,6 +55,8 @@ Product decisions were made through use and discussion.
 - How-to lines were removed. Tapping an aired row always opens it, with the title revealed from inside; dating all undated episodes moved into the date sheet, which defaults to the one tapped.
 - Profile: "Recent" mixed shows in progress with finished ones, and with several on the go the finished ones never appeared. It is now two rows, Watching (four watched last) and Finished (four finished last), then Watchlist and Diary as lines. Counts sit by the arrow.
 - Watched (on a show seen before) asks for the date first. "Don't remember" saves without one; Cancel saves nothing.
+- Home: the two-part switch became one large title, "Watching ⇄", that turns over to the watchlist. The dot for a sent show sits beside it.
+- The date wheels stop at today.
 
 ## Testing
 - Unit and screen tests (Vitest, Testing Library).
