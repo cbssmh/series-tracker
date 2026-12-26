@@ -1,22 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { airedEpisodes, allAired, currentSeason, utcDate, homeOrder, nextEpisode, upcomingDate } from '../data/progress'
-import {
-  checked,
-  reacted,
-  removed,
-  reviewed,
-  started,
-  unchecked,
-  openedRecommendation,
-} from '../data/optimistic'
-import type { Emoji, Found, Library, Position, Show, Store } from '../data/types'
+import { airedEpisodes, allAired, utcDate } from '../data/progress'
+import { removed, reviewed, started } from '../data/optimistic'
+import type { Found, Position, Show, Store } from '../data/types'
+import { useLibrary } from './useLibrary'
+import { Watching, type Asking } from './Watching'
+import { Watchlist } from './Watchlist'
 import { Search } from './Search'
 import { Profile, type View } from './Profile'
 import { Rate } from './Rate'
 import { Activity } from './Activity'
 import { Tabs, type Tab } from './Tabs'
 import { Settings } from './Settings'
-import { ShowCard } from './ShowCard'
 import { ShowScreen } from './ShowScreen'
 import { Poster } from './Poster'
 import { Recap } from './Recap'
@@ -50,8 +44,6 @@ function Enter({ how, children }: { how: string; children: ReactNode }) {
 }
 
 export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: () => void; onReady?: () => void }) {
-  const [library, setLibrary] = useState<Library | null>(null)
-  const [error, setError] = useState('')
   // The first load is covered by the splash; a retry is not.
   const [retried, setRetried] = useState(false)
   const nav = useStack<Screen>({ at: 'home' })
@@ -73,56 +65,19 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
       return ''
     }
   })
-  const [asking, setAsking] = useState<Position & { showId: number }>()
+  const [asking, setAsking] = useState<Asking>()
   // Fixed while Home is showing, so a card never moves away under the thumb that just tapped it.
   const order = useRef<number[] | null>(null)
-  // Saves run one after another; `pending` counts the ones not finished yet.
-  const queue = useRef(Promise.resolve())
-  const pending = useRef(0)
   const tapped = useRef(0)
+  const { library, error, save, retry } = useLibrary(store, () => {
+    order.current = null
+  })
 
-  const latest = useRef(0)
   // How deep the stack was when last drawn, to tell going in from coming back.
   const lastDepth = useRef(1)
-  const reload = () => {
-    const turn = ++latest.current
-    // A slower, older answer must not overwrite a newer one.
-    return store.load().then((next) => {
-      // While something is still being saved, the screen is ahead of the server.
-      if (turn === latest.current && !pending.current) setLibrary(next)
-    })
-  }
-  const refreshing = useRef(false)
-  // Runs behind the screen; a failure just leaves what is already shown.
-  async function refresh() {
-    if (refreshing.current) return
-    refreshing.current = true
-    try {
-      if (await store.refresh()) await reload()
-    } catch {
-      /* try again next time */
-    }
-    refreshing.current = false
-  }
   useEffect(() => {
     lastDepth.current = nav.stack.length
   }, [nav.stack.length])
-
-  useEffect(() => {
-    reload()
-      .then(refresh)
-      .catch((e) =>
-        setError(e?.message === 'not-allowed' ? 'This account is not on the allowed list.' : 'Could not load your shows.'),
-      )
-    // A home-screen app stays open for days, so catch up whenever it comes back.
-    const resume = () => {
-      if (document.visibilityState !== 'visible') return
-      order.current = null
-      reload().then(refresh).catch(() => {})
-    }
-    document.addEventListener('visibilitychange', resume)
-    return () => document.removeEventListener('visibilitychange', resume)
-  }, [store])
 
   // The show screen opens at once; what is not on the phone yet is fetched behind it.
   const known = (id: number) =>
@@ -169,11 +124,8 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
           <button
             className="drop"
             onClick={() => {
-              setError('')
               setRetried(true)
-              reload()
-                .then(refresh)
-                .catch(() => setError('Could not load your shows.'))
+              retry()
             }}
           >
             Try again
@@ -219,30 +171,6 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
   )
 
   if (screen.at !== 'home') order.current = null
-
-  /** The screen shows the change at once; saving follows behind. */
-  function save(work: () => Promise<void>, change: (now: Library) => Library) {
-    if (!pending.current) setError('')
-    pending.current++
-    setLibrary((now) => now && change(now))
-    queue.current = queue.current.then(async () => {
-      let notSaved = false
-      try {
-        await work()
-      } catch {
-        notSaved = true
-      }
-      pending.current--
-      if (notSaved) setError('Could not save. Try again.')
-      if (pending.current) return
-      // Also puts the screen right again after a failed save.
-      try {
-        await reload()
-      } catch {
-        setError('Could not load your shows.')
-      }
-    })
-  }
 
   const today = utcDate(new Date())
 
@@ -386,37 +314,6 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
   }
 
   const later = screen.at === 'home' && !!screen.later
-  const theirList = library.partnerShows?.filter((s) => !library.partnerDropped?.includes(s.id)) ?? []
-  const hasNext = (s: Show) => nextEpisode(s, library.mine, today) !== null
-  order.current ??= homeOrder(library.shows.filter(hasNext), library.mine, library.since ?? {}, today)
-  const place = (id: number) => order.current!.indexOf(id) // a show not in the list yet goes first
-  // A card finished just now stays until Home is left, so Undo and the reaction stay in reach.
-  const stays = (s: Show) => hasNext(s) || order.current!.includes(s.id)
-  const watching = library.shows
-    .filter((s) => !library.dropped.includes(s.id) && stays(s))
-    .sort((a, b) => place(a.id) - place(b.id))
-  const caughtUp = library.shows.filter((s) => !library.dropped.includes(s.id) && !stays(s))
-  // Only the ones with more to come; finished shows are on the profile.
-  const coming = caughtUp.filter(
-    (s) =>
-      upcomingDate(s, library.mine, today) ||
-      !s.seasons.every((n) =>
-        n.episodes.every((e) => library.mine.some((w) => w.showId === s.id && w.season === n.number && w.episode === e.number)),
-      ),
-  )
-  const stopped = library.shows.filter(
-    (s) =>
-      library.dropped.includes(s.id) &&
-      // Watched to the end counts as finished, whatever was tapped before.
-      !s.seasons.every((n) =>
-        n.episodes.every((e) => library.mine.some((w) => w.showId === s.id && w.season === n.number && w.episode === e.number)),
-      ),
-  )
-  const due = (s: Show) => {
-    const date = upcomingDate(s, library.mine, today)
-    return date ? `${new Date(`${date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''
-  }
-  const sentToMe = [...revealed, ...(library.inbox ?? []).filter((s) => !revealed.some((r) => r.id === s.id))]
   return withTabs(
     <main>
       <header className={later ? 'lists later' : 'lists'}>
@@ -428,137 +325,29 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
           {!!library.inbox?.length && <i className="new" aria-hidden="true" />}
         </button>
       </header>
-      {later && (
-        <>
-          {!sentToMe.length && !library.watchlist?.length && (
-            <p className="empty">Tap “Watch later” on a show to keep it here.</p>
-          )}
-          <ul className="four done">
-            {/* What the other person sent comes first, covered until it is tapped. */}
-            {sentToMe.map((s) => {
-              const open = revealed.some((r) => r.id === s.id)
-              const from = library.partnerName ?? 'Partner'
-              return (
-                <li key={s.id} className={open ? 'sent open' : 'sent'}>
-                  <button
-                    aria-label={open ? s.name : `${from} sent u a show`}
-                    onClick={() => {
-                      if (open) return openShow(s.id)
-                      setRevealed((now) => [...now, s])
-                      save(() => store.openRecommendation(s.id), (now) => openedRecommendation(now, s))
-                    }}
-                  >
-                    <span className="art">
-                      <Poster show={s} season={{ number: 1, episodes: [] }} />
-                    </span>
-                  </button>
-                  <small>{!open ? `${from} sent` : library.watchlist?.some((w) => w.id === s.id) ? 'Added ✓' : 'On your list'}</small>
-                </li>
-              )
-            })}
-            {library.watchlist
-              ?.filter((w) => !sentToMe.some((s) => s.id === w.id))
-              .map((s) => (
-                <li key={s.id}>
-                  <button aria-label={s.name} onClick={() => openShow(s.id)}>
-                    <Poster show={s} season={{ number: 1, episodes: [] }} />
-                  </button>
-                </li>
-              ))}
-          </ul>
-        </>
-      )}
-      {!later && (
-        <>
-      {!watching.length && !!caughtUp.length && <p className="empty">All caught up</p>}
-      {!watching.length && !caughtUp.length && (
-        <section className="start">
-          <h2>What are u watching?</h2>
-          <button className="watched" onClick={() => nav.reset(TABS.add)}>
-            + Add show
-          </button>
-          {!!theirList.length && (
-            <>
-              <h3>{library.partnerName} is watching</h3>
-              <ul className="results">
-                {theirList.map((s) => (
-                  <li key={s.id}>
-                    <button onClick={() => openShow(s.id)}>
-                      <Poster show={s} season={s.seasons[0]} />
-                      <span>{s.name}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
-      )}
-      <div className="carousel">
-        {watching.map((show) => (
-          <ShowCard
-            key={show.id}
-            show={show}
-            library={library}
-            today={today}
-            onOpen={(season) => openShow(show.id, season)}
-            asking={asking?.showId === show.id ? asking : undefined}
-            onReact={(at: Position, emoji: Emoji) => {
-              setAsking(undefined)
-              save(() => store.react(show.id, at, emoji), (now) => reacted(now, show.id, at, emoji))
-            }}
-            onCheck={(at) => {
-              // The button changes at once, so a double tap would check two episodes.
-              if (Date.now() - tapped.current < 600) return
-              tapped.current = Date.now()
-              setAsking({ showId: show.id, ...at })
-              // The last episode of all: go straight to the rating.
-              const done = airedEpisodes(show, today).every(
-                (e) =>
-                  (e.season === at.season && e.episode === at.episode) ||
-                  library.mine.some((w) => w.showId === show.id && w.season === e.season && w.episode === e.episode),
-              )
-              if (done && allAired(show, today) && !library.reviews.some((r) => r.mine && r.showId === show.id && r.season === 0)) {
-                nav.push({ at: 'rate', id: show.id })
-              }
-              save(
-                () => store.check(show.id, at),
-                (now) => checked(now, show.id, [at], new Date().toISOString()),
-              )
-            }}
-            onUndo={(at) => {
-              setAsking(undefined)
-              save(() => store.uncheck(show.id, at), (now) => unchecked(now, show.id, at))
-            }}
-          />
-        ))}
-      </div>
-      {coming.length > 0 && (
-        <section className="caught">
-          <h3>Coming up</h3>
-          <ul className="row-of">
-            {coming.map((s) => (
-              <li key={s.id}>
-                <button aria-label={s.name} onClick={() => openShow(s.id)}>
-                  <Poster show={s} season={currentSeason(s, library.mine, today)} />
-                  <small>{due(s)}</small>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {stopped.length > 0 && (
-        <p className="stopped">
-          Stopped:{' '}
-          {stopped.map((s) => (
-            <button key={s.id} onClick={() => openShow(s.id)}>
-              {s.name}
-            </button>
-          ))}
-        </p>
-      )}
-        </>
+      {later ? (
+        <Watchlist
+          library={library}
+          store={store}
+          save={save}
+          revealed={revealed}
+          onReveal={(show) => setRevealed((now) => [...now, show])}
+          openShow={openShow}
+        />
+      ) : (
+        <Watching
+          library={library}
+          store={store}
+          save={save}
+          today={today}
+          asking={asking}
+          setAsking={setAsking}
+          order={order}
+          tapped={tapped}
+          openShow={openShow}
+          onAdd={() => nav.reset(TABS.add)}
+          onAllSeen={(id) => nav.push({ at: 'rate', id })}
+        />
       )}
       {library.greeting && library.myName && (
         <p className="dedication">dedicated to {library.myName.toLowerCase()}</p>
