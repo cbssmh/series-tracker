@@ -30,12 +30,14 @@ export function WhereToWatch({ store, showId, season }: { store: Store; showId: 
   const streams = [...new Set(found?.flatMap((c) => data![c].stream))]
   const rents = [...new Set(found?.flatMap((c) => data![c].rent))]
 
+  const line = streams.length ? brief(streams) : `Rent/Buy ${brief(rents)}`
+
   return (
     <div className="watch-at">
       {found?.length === 0 && <p>No streaming info</p>}
       {!!found?.length && (
-        <button className="glass" aria-label="Where to watch" onClick={() => setOpen(true)}>
-          <span>{streams.length ? brief(streams) : `Rent/Buy ${brief(rents)}`}</span> <i aria-hidden="true">›</i>
+        <button className="glass" aria-label={`Where to watch: ${line}`} onClick={() => setOpen(true)}>
+          <span>{line}</span> <i aria-hidden="true">›</i>
         </button>
       )}
       {open &&
@@ -57,13 +59,13 @@ export function WhereToWatch({ store, showId, season }: { store: Store; showId: 
                     stream.length > 0 && (
                       <div key={`${country}-stream`}>
                         <dt>{label}Stream</dt>
-                        <dd>{brief(stream)}</dd>
+                        <dd>{brief(stream, Infinity)}</dd>
                       </div>
                     ),
                     rent.length > 0 && (
                       <div key={`${country}-rent`}>
                         <dt>{label}Rent/Buy</dt>
-                        <dd>{brief(rent)}</dd>
+                        <dd>{brief(rent, Infinity)}</dd>
                       </div>
                     ),
                   ]

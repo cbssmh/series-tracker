@@ -40,15 +40,20 @@ export function BadgeList({ badges, failed, onRetry, worn, onWear }: Props) {
     )
   }
   if (!badges) return <Dots />
-  const open = badges.find((b) => b.id === openId)
+  // Badges are counted afresh, so a worn one can stop being earned. It stays listed to be taken off.
+  const all =
+    worn && !badges.some((b) => b.id === worn.id)
+      ? [...badges, { id: worn.id, name: worn.label, icon: worn.icon, how: 'Earned earlier', have: 0, need: 1 }]
+      : badges
+  const open = all.find((b) => b.id === openId)
   const wearing = !!open && worn?.id === open.id
   return (
     <>
       <ul className="badges">
         {/* Earned ones first; the order within each half stays put. */}
-        {[...badges].sort((a, b) => Number(earned(b)) - Number(earned(a))).map((b) => (
+        {[...all].sort((a, b) => Number(earned(b)) - Number(earned(a))).map((b) => (
           <li key={b.id} className={earned(b) ? undefined : 'locked'}>
-            <button onClick={() => setOpenId(b.id)}>
+            <button aria-description={earned(b) ? 'Earned' : 'Locked'} onClick={() => setOpenId(b.id)}>
               <span className="medal">
                 <BadgeIcon icon={b.icon} />
               </span>
@@ -77,7 +82,7 @@ export function BadgeList({ badges, failed, onRetry, worn, onWear }: Props) {
                 {open.how}
                 {!earned(open) && open.need > 1 && ` · ${progress(open)}`}
               </p>
-              {earned(open) && (
+              {(earned(open) || wearing) && (
                 <button
                   className="forget"
                   onClick={() => {

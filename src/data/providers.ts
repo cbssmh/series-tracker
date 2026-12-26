@@ -10,9 +10,9 @@ export function countries(timeZone = Intl.DateTimeFormat().resolvedOptions().tim
   return ['KR', 'DE']
 }
 
-/** One service once, however many plans it sells; three names at most. */
-export function brief(names: string[]): string {
+/** One service once, however many plans it sells; three names at most unless asked for more. */
+export function brief(names: string[], max = 3): string {
   const own = names.filter((name) => !names.some((other) => name !== other && name.startsWith(`${other} `)))
-  const more = own.length - 3
-  return own.slice(0, 3).join(' · ') + (more > 0 ? ` +${more}` : '')
+  const more = own.length - max
+  return own.slice(0, max).join(' · ') + (more > 0 ? ` +${more}` : '')
 }

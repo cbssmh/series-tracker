@@ -3,9 +3,9 @@ import { airedEpisodes, everMine, everPartner, minutes, utcDate } from './progre
 import type { About, Library, Person, Show, Watch } from './types'
 
 /**
- * Shows finished in a year: one viewing covers every season that had started by its last date, which
- * falls in that year. A season still airing waits until it is complete, and one that starts later
- * takes nothing back. A viewing with no date at all belongs to no year.
+ * Shows finished in a year: at one of that year's dates, a viewing covered every season that had
+ * started by then. So a season still airing waits until it is complete, and one that starts later
+ * takes nothing back, even once it is begun. A viewing with no date at all belongs to no year.
  */
 export function showsFinishedIn(shows: Show[], watches: Watch[], year: number): number {
   const viewings = new Map<string, Watch[]>()
@@ -15,15 +15,20 @@ export function showsFinishedIn(shows: Show[], watches: Watch[], year: number): 
   }
   const done = new Set<number>()
   for (const list of viewings.values()) {
-    const last = Math.max(0, ...list.map((w) => (w.watchedAt ? Date.parse(w.watchedAt) : 0)))
-    if (!last || new Date(last).getFullYear() !== year) continue
     const show = shows.find((s) => s.id === list[0].showId)
-    const by = utcDate(new Date(last))
-    const started = show?.seasons.filter((s) => s.episodes.some((e) => e.airDate !== null && e.airDate <= by)) ?? []
-    const seen = new Set(list.map((w) => `${w.season}/${w.episode}`))
-    if (started.length && started.every((s) => s.episodes.every((e) => seen.has(`${s.number}/${e.number}`)))) {
-      done.add(show!.id)
+    if (!show || done.has(show.id)) continue
+    const at = (w: Watch) => (w.watchedAt ? Date.parse(w.watchedAt) : 0)
+    const dates = [...new Set(list.map(at))].filter((t) => t && new Date(t).getFullYear() === year)
+    const finishedBy = (time: number) => {
+      const by = utcDate(new Date(time))
+      // A listed episode with no air date cannot be watched yet, so it holds nothing up.
+      const started = show.seasons
+        .filter((s) => s.episodes.some((e) => e.airDate !== null && e.airDate <= by))
+        .map((s) => ({ number: s.number, episodes: s.episodes.filter((e) => e.airDate !== null) }))
+      const seen = new Set(list.filter((w) => at(w) <= time).map((w) => `${w.season}/${w.episode}`))
+      return started.length > 0 && started.every((s) => s.episodes.every((e) => seen.has(`${s.number}/${e.number}`)))
     }
+    if (dates.some(finishedBy)) done.add(show.id)
   }
   return done.size
 }

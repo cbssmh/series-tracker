@@ -36,8 +36,9 @@ Product decisions were made through use and discussion.
 | Pale pink ground; mint for what I do, pink for feelings and the other person | Asked for by the main user; colours live in variables so they stay one set |
 | Show screen: show things at the top, season things under the season switch, episode things in the episode | Ratings sat below the episode list and season dates hid inside an episode |
 | A slightly deeper pink, a tighter poster shadow, glass on the tab bar, sheets and large posters; only the poster of the next show peeks in | Asked for by the owner; the floating pill looked forced; the next show's button looked like a stray block |
-| The year's goal counts shows finished, judged on the day last watched | Asked for by the owner; a later season takes nothing back |
+| The year's goal counts shows finished, judged at each date watched that year | Asked for by the owner; a later season takes nothing back, even once begun |
 | Badges are counted on the phone; only the one worn is stored | Nothing to keep in step, and the other person sees it without their locked ratings being counted |
+| The goal lives in Awards, mine only; where to watch is one capsule with a sheet; back and settings are round glass buttons | The first layout looked cluttered to the owner, and the recap entry leaving in February must not move anything |
 
 ## Problems found in use
 | Problem | Fix |

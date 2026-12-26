@@ -38,6 +38,27 @@ describe('show goal', () => {
   })
 })
 
+describe('show goal across seasons', () => {
+  const two: Show = {
+    ...show(1),
+    seasons: [
+      ...show(1).seasons,
+      { number: 2, episodes: [{ number: 1, airDate: '2026-09-01' }, { number: 2, airDate: '2026-09-08' }] },
+    ],
+  }
+  it('takes nothing back when the next season is begun the same year', () => {
+    const watches = [...watched(1, '2026-03-01T12:00:00Z'), { showId: 1, season: 2, episode: 1, watchedAt: '2026-09-02T12:00:00Z' }]
+    expect(showsFinishedIn([two], watches, 2026)).toBe(1)
+  })
+  it('is not held up by an episode with no air date', () => {
+    const listed: Show = {
+      ...show(1),
+      seasons: [{ number: 1, episodes: [...show(1).seasons[0].episodes, { number: 3, airDate: null }] }],
+    }
+    expect(showsFinishedIn([listed], watched(1, '2026-03-01T12:00:00Z'), 2026)).toBe(1)
+  })
+})
+
 describe('badges', () => {
   const shows = [1, 2, 3, 4, 5].map((id) => show(id))
   const mine = shows.flatMap((s) => watched(s.id, null))
