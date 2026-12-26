@@ -15,7 +15,7 @@ export function Rate({ show, partnerName, onSave, onLater }: Props) {
     <main className="screen">
       <header>
         <h1>All watched</h1>
-        <button className="back" onClick={onLater}>
+        <button className="glass" onClick={onLater}>
           Later
         </button>
       </header>

@@ -14,6 +14,7 @@ import { SeasonDate } from './SeasonDate'
 import { Seasons } from './Seasons'
 import type { Save } from './useLibrary'
 import { WhereToWatch } from './WhereToWatch'
+import { BackButton } from './BackButton'
 
 type Props = {
   show: Show
@@ -137,9 +138,7 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
     <main className="screen">
       <header>
         <h1>{show.name}</h1>
-        <button className="back" onClick={onBack}>
-          ‹ Back
-        </button>
+        <BackButton onClick={onBack} />
       </header>
       <div className={cast ? 'record small' : 'record'}>
         <button aria-label={cast ? 'Back to your record' : `Cast of ${show.name}`} onClick={() => onCast(!cast)}>

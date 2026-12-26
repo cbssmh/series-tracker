@@ -74,9 +74,8 @@ export type Library = {
   /** The shows each of us chose for the year's recap. */
   picks?: number[]
   partnerPicks?: number[]
-  /** Shows each of us means to finish this year. */
+  /** Shows I mean to finish this year. */
   goal?: number
-  partnerGoal?: number
   badge?: Worn
   partnerBadge?: Worn
 }

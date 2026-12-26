@@ -281,7 +281,6 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       }
       const names = {
         goal: goals.find((r) => r.user_id === userId)?.shows,
-        partnerGoal: goals.find((r) => r.user_id === other?.user_id)?.shows,
         badge: wornBy(userId),
         partnerBadge: wornBy(other?.user_id),
         myName: me.display_name,

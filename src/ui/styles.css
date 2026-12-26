@@ -114,10 +114,8 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .ask { margin: 14px 0 0; font-size: 14px; color: var(--sub); }
 .ask + .emojis { margin-top: 4px; }
 /* Keeps its height while loading, so what is below does not jump. */
+/* The episode line on a Home card */
 .where { min-height: 40px; text-align: center; font-size: 13px; line-height: 20px; color: var(--sub); }
-.where p { margin: 0; }
-.where b { font-weight: 600; margin-right: 6px; }
-/* TMDB requires naming where the streaming data comes from. */
 .credit { margin: 8px 0 0; text-align: center; font-size: 11px; color: var(--sub); }
 .numbers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 4px 0; }
 .numbers button { min-height: 48px; border-radius: 6px; background: var(--raised); font-size: 16px; }
@@ -305,7 +303,6 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .actions .send:disabled { color: var(--sub); }
 
 /* Year-end recap: one thing per screen with a big number. Movement only ever starts from hidden. */
-.recap-entry { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 52px; margin-bottom: 8px; padding: 0 16px; border-radius: 6px; background: var(--card); border: 1px solid rgb(10 114 104 / 0.35); color: var(--ink); font-weight: 700; }
 .recap-pick .picks button { background: none; padding: 0; width: 100%; opacity: 0.35; transition: opacity 0.2s; }
 .recap-pick .picks button[aria-pressed='true'] { opacity: 1; }
 .recap-pick .picks button[aria-pressed='true'] .poster { border: 2px solid var(--ink); }
@@ -357,7 +354,7 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 @keyframes grow-x { from { transform: scaleX(0); } }
 
 /* List rows do not shrink when pressed: iPhone could keep one shrunk after coming back to it. */
-.screen header button.more:active:not(:disabled), .recap-entry:active:not(:disabled) { transform: none; opacity: 1; }
+.screen header button.more:active:not(:disabled) { transform: none; opacity: 1; }
 
 /* Home: the poster takes the height left over once the title and the button under it have theirs. */
 .card > .open { width: min(100%, calc(max(32dvh, min(100dvh - 500px, 48dvh)) * 2 / 3)); }
@@ -372,7 +369,6 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .feed .names { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .feed .what { min-width: 0; }
 /* A full-size target for the gear, drawn large enough to be seen. */
-.back.gear { min-width: 44px; font-size: 24px; text-align: right; padding-right: 0; }
 .credits { margin-top: 40px; }
 /* Seen before, or for later: side by side and quieter than starting. */
 .marks-row { display: flex; gap: 8px; }
@@ -394,7 +390,7 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .suggested { margin-top: 16px; }
 
 /* A second action that can be taken: soft mint, so it does not read as switched off. */
-.marks-row button:not(:disabled), .recap .watched:not(:disabled), .recap-entry { background: var(--mint-soft); color: var(--on-mint); }
+.marks-row button:not(:disabled), .recap .watched:not(:disabled) { background: var(--mint-soft); color: var(--on-mint); }
 
 /* Seasons: one track with a light tile that slides, as iOS does. More than fit are swiped, with no bar. */
 .seasons { overflow-x: auto; margin: 16px 0 4px; border-radius: 10px; background: var(--raised); scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -431,29 +427,48 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.36), inset 0 1.5px 0 rgb(255 255 255 / 0.6), inset 0 -1px 0 rgb(255 255 255 / 0.18);
 }
 
-/* Goal and badges */
-.worn { display: inline-flex; align-items: center; gap: 4px; max-width: 200px; margin-left: 10px; padding: 0 10px; border-radius: 999px; background: var(--rose-soft); color: var(--text); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; line-height: 26px; vertical-align: middle; }
+/* Glass: the buttons that float over a screen, as on a current iPhone */
+.glass { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 4px; min-width: 40px; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: linear-gradient(180deg, rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.42)); -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 0.5px rgb(255 255 255 / 0.9), 0 4px 14px rgb(61 31 43 / 0.09), 0 0 0 0.5px rgb(61 31 43 / 0.07); color: var(--ink); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; line-height: 1; }
+.glass.round { width: 40px; padding: 0; font-size: 22px; }
+.glass.gear { font-size: 19px; }
+.tools { display: flex; gap: 8px; }
+.screen header { border-bottom: 0; min-height: 44px; }
+
+/* Where to watch */
+.watch-at { min-height: 40px; margin: 8px 0 4px; text-align: center; font-size: 13px; color: var(--sub); }
+.watch-at p { margin: 0; line-height: 40px; }
+.watch-at .glass { max-width: 100%; color: var(--sub); font-size: 13px; font-weight: 500; }
+.watch-at .glass span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.watch-at .glass i { color: var(--ink); font-style: normal; font-size: 16px; }
+.offers { margin: 8px 0 0; }
+.offers div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.offers dt { flex: none; font-weight: 600; }
+.offers dd { margin: 0; text-align: right; color: var(--sub); }
+
+/* Goal and awards */
+.worn { display: inline-flex; align-items: center; gap: 4px; max-width: 150px; margin-left: 10px; color: var(--sub); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; vertical-align: middle; }
 .worn > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .badge-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; }
 img.badge-icon { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; }
-.records { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
-.goal { display: block; flex: 1; min-width: 0; min-height: 44px; padding: 0; background: none; text-align: left; font-size: 14px; color: var(--sub); }
-div.goal { margin-bottom: 16px; }
-.goal strong { color: var(--text); }
-.goal progress, .badges progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 6px; margin-top: 6px; border: 0; border-radius: 3px; overflow: hidden; background: var(--track); }
-.goal progress::-webkit-progress-bar, .badges progress::-webkit-progress-bar { background: var(--track); }
-.goal progress::-webkit-progress-value, .badges progress::-webkit-progress-value { background: var(--ink); }
-.goal progress::-moz-progress-bar, .badges progress::-moz-progress-bar { background: var(--ink); }
-.badge-link { flex: none; min-height: 44px; padding: 0; background: none; color: var(--sub); font-size: 14px; }
-.badge-link span { color: var(--ink); font-size: 18px; }
-.badges { list-style: none; margin: 0; padding: 0; }
-.badges li { display: flex; align-items: center; gap: 12px; min-height: 64px; border-bottom: 1px solid var(--line); }
-.badges .medal { display: flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--rose-soft); font-size: 22px; overflow: hidden; }
-.badges .medal img { width: 100%; height: 100%; }
-.badges .what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 0; }
-.badges .what small { color: var(--sub); }
-.badges li.locked .medal { background: var(--raised); filter: grayscale(1); opacity: 0.55; }
-.badges li.locked strong { color: var(--sub); }
-.badges button { flex: none; min-height: 44px; min-width: 72px; padding: 0 8px; background: none; color: var(--ink); font-size: 14px; font-weight: 700; }
-.badges button[aria-pressed="true"] { color: var(--rose); }
-.records + .recap-entry { margin-top: 0; }
+.goal { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; margin: 4px 0 28px; padding: 0; background: none; color: var(--sub); }
+.goal > small { font-size: 13px; }
+.ring { display: grid; place-items: center; width: 148px; height: 148px; border-radius: 50%; background: conic-gradient(var(--ink) var(--done), rgb(61 31 43 / 0.08) 0); }
+.ring > span { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 124px; height: 124px; border-radius: 50%; background: var(--bg); }
+.ring strong { color: var(--text); font-size: 34px; letter-spacing: -0.02em; }
+.ring small { font-size: 12px; }
+.badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 10px; margin: 0 0 24px; padding: 0; list-style: none; }
+.badges button { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding: 0; background: none; color: var(--text); text-align: center; }
+.badges strong { font-size: 12px; font-weight: 600; }
+.badges small { color: var(--sub); font-size: 11px; }
+.badges small.on { color: var(--rose); font-weight: 700; }
+.medal { display: flex; flex: none; align-items: center; justify-content: center; width: 72px; height: 72px; border-radius: 50%; overflow: hidden; background: linear-gradient(180deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.45)); box-shadow: inset 0 1px 0 #fff, 0 6px 18px rgb(61 31 43 / 0.1), 0 0 0 0.5px rgb(61 31 43 / 0.08); font-size: 32px; }
+.medal img.badge-icon { width: 100%; height: 100%; }
+.badges .locked .medal, .medal.locked { background: rgb(255 255 255 / 0.35); box-shadow: none; }
+.badges .locked .medal > *, .medal.locked > * { filter: grayscale(1); opacity: 0.45; }
+.badges .locked strong { color: var(--sub); }
+.sheet.award { text-align: center; }
+.sheet.award .medal { margin: 0 auto 12px; width: 96px; height: 96px; font-size: 44px; }
+/* Back sits where an iPhone puts it */
+header { justify-content: flex-start; gap: 12px; }
+header .round[aria-label="Back"] { order: -1; margin-left: -6px; }
+header .tools, header > button:last-child:not([aria-label="Back"]) { margin-left: auto; }

@@ -42,7 +42,7 @@ describe('screens', () => {
     tap(/^Salt Road/)
     await screen.findByRole('button', { name: 'Start watching' })
     expect(title()).toBe('Salt Road')
-    tap('‹ Back')
+    tap('Back')
     await waitFor(() => expect(title()).toBe('Activity'))
   })
 
@@ -182,7 +182,7 @@ describe('watching again', () => {
     tap('Episodes of Paper Kingdom')
     await finish()
     tap('Start watching')
-    tap('‹ Back')
+    tap('Back')
     fireEvent.click(await screen.findByRole('button', { name: 'Watched E1' }))
     await waitFor(async () => {
       const library = await store.load()

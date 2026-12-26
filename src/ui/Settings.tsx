@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { toCsv, type Backup } from '../data/export'
 import type { Store } from '../data/types'
 import { saveFile } from './saveFile'
+import { BackButton } from './BackButton'
 
 type Props = { store: Store; onBack: () => void; onSignOut?: () => void }
 
@@ -20,9 +21,7 @@ export function Settings({ store, onBack, onSignOut }: Props) {
     <main className="screen">
       <header>
         <h1>Settings</h1>
-        <button className="back" onClick={onBack}>
-          ‹ Back
-        </button>
+        <BackButton onClick={onBack} />
       </header>
       <div className="settings">
         <button

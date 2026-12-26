@@ -22,6 +22,7 @@ import { useEdgeSwipe } from './useEdgeSwipe'
 import { useRemembered } from './useRemembered'
 import { PersonScreen } from './PersonScreen'
 import { liked } from '../data/liked'
+import { BackButton } from './BackButton'
 
 /** Everything a screen needs to be drawn again when coming back to it. */
 type Screen =
@@ -241,9 +242,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         <main className="screen">
           <header>
             <h1>{screen.name}</h1>
-            <button className="back" onClick={goBack}>
-              ‹ Back
-            </button>
+            <BackButton onClick={goBack} />
           </header>
           <div className="record">
             <Poster show={placeholder} season={{ number: 1, episodes: [] }} />

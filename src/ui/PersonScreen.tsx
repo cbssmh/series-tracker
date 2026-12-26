@@ -2,6 +2,7 @@ import type { Found, Store } from '../data/types'
 import { Dots } from './Dots'
 import { PosterList } from './PosterList'
 import { useAsked } from './useAsked'
+import { BackButton } from './BackButton'
 
 type Props = { store: Store; id: number; name: string; onPick: (show: Found) => void; onBack: () => void }
 
@@ -11,9 +12,7 @@ export function PersonScreen({ store, id, name, onPick, onBack }: Props) {
     <main className="screen">
       <header>
         <h1>{name}</h1>
-        <button className="back" onClick={onBack}>
-          ‹ Back
-        </button>
+        <BackButton onClick={onBack} />
       </header>
       {failed ? (
         <>

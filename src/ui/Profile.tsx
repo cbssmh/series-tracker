@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   currentSeason,
   duration,
@@ -19,6 +19,7 @@ import { useBadges } from './useBadges'
 import { Poster } from './Poster'
 import { Lock } from './Lock'
 import { stars } from './stars'
+import { BackButton } from './BackButton'
 
 export type View = 'summary' | 'watching' | 'finished' | 'diary' | 'watchlist' | 'badges'
 
@@ -149,19 +150,8 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
 
   const worn = theirs ? library.partnerBadge : library.badge
   const year = new Date().getFullYear()
-  const goal = theirs ? library.partnerGoal : library.goal
+  const goal = library.goal
   const done = goal ? showsFinishedIn(shows, ever, year) : 0
-  const reached = goal ? (
-    <>
-      <span>
-        <strong>
-          {done} / {goal}
-        </strong>{' '}
-        shows in {year}
-      </span>
-      <progress value={Math.min(done, goal)} max={goal} />
-    </>
-  ) : null
   const top = (title: string, back?: () => void, action?: ReactNode, badge?: Worn) => (
     <header>
       <h1>
@@ -174,9 +164,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
         )}
       </h1>
       {back ? (
-        <button className="back" onClick={back}>
-          ‹ Back
-        </button>
+        <BackButton onClick={back} />
       ) : (
         action
       )}
@@ -251,7 +239,36 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   if (view === 'badges') {
     return (
       <main className="screen">
-        {top('Badges', () => onView('summary'))}
+        {top('Awards', () => onView('summary'))}
+        <button className="goal" onClick={() => setSetting(true)}>
+          {/* The ring fills with the shows finished this year. */}
+          <span className="ring" style={{ '--done': `${goal ? Math.min(done / goal, 1) * 100 : 0}%` } as CSSProperties}>
+            <span>
+              {goal ? (
+                <>
+                  <strong>{done}</strong>
+                  <small>
+                    of {goal} {goal === 1 ? 'show' : 'shows'}
+                  </small>
+                </>
+              ) : (
+                <strong>+</strong>
+              )}
+            </span>
+          </span>
+          <small>{goal ? `${year} goal` : `Set a ${year} goal`}</small>
+        </button>
+        {setting && (
+          <GoalSheet
+            year={year}
+            value={goal}
+            onSave={(shows) => {
+              onGoal?.(shows)
+              setSetting(false)
+            }}
+            onClose={() => setSetting(false)}
+          />
+        )}
         <BadgeList badges={badges.value} failed={badges.failed} onRetry={badges.retry} worn={library.badge} onWear={onWear} />
       </main>
     )
@@ -310,38 +327,18 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
       {top(
         name,
         onBack,
-        <button className="back gear" aria-label="Settings" onClick={onSettings}>
-          ⚙︎
-        </button>,
+        <span className="tools">
+          {/* Only December and January, up here so that nothing moves when it goes. */}
+          {!theirs && onRecap && (
+            <button className="glass" aria-label={`Your ${recapYear(new Date())}`} onClick={onRecap}>
+              ✦ {recapYear(new Date())}
+            </button>
+          )}
+          <button className="glass round gear" aria-label="Settings" onClick={onSettings}>
+            ⚙︎
+          </button>
+        </span>,
         worn,
-      )}
-      {theirs ? (
-        reached && <div className="goal">{reached}</div>
-      ) : (
-        <div className="records">
-          <button className="goal" onClick={() => setSetting(true)}>
-            {reached ?? <span>Set a {year} goal</span>}
-          </button>
-          <button className="badge-link" onClick={() => onView('badges')}>
-            Badges {badges.value?.filter((b) => b.have >= b.need).length || ''} <span>›</span>
-          </button>
-        </div>
-      )}
-      {setting && (
-        <GoalSheet
-          year={year}
-          value={library.goal}
-          onSave={(shows) => {
-            onGoal?.(shows)
-            setSetting(false)
-          }}
-          onClose={() => setSetting(false)}
-        />
-      )}
-      {!theirs && onRecap && (
-        <button className="recap-entry" onClick={onRecap}>
-          Your {recapYear(new Date())} <span>›</span>
-        </button>
       )}
       <header>
         <h1>Favorites</h1>
@@ -393,6 +390,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
       {section('Finished', 'finished', finished.length)}
       {section('Watchlist', 'watchlist', watchlist.length)}
       {section('Diary', 'diary')}
+      {!theirs && section('Awards', 'badges', badges.value?.filter((b) => b.have >= b.need).length)}
     </main>
   )
 }

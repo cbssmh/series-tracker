@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { Badge } from '../data/records'
 import type { Worn } from '../data/types'
 import { Dots } from './Dots'
@@ -21,7 +23,12 @@ type Props = {
   onWear?: (badge: Worn | null) => void
 }
 
+const earned = (b: Badge) => b.have >= b.need
+const progress = (b: Badge) => `${b.have.toLocaleString('en-US')} / ${b.need.toLocaleString('en-US')}`
+
+/** Medals three across; what each takes is behind a tap. */
 export function BadgeList({ badges, failed, onRetry, worn, onWear }: Props) {
+  const [openId, setOpenId] = useState<string>()
   if (failed) {
     return (
       <>
@@ -33,34 +40,58 @@ export function BadgeList({ badges, failed, onRetry, worn, onWear }: Props) {
     )
   }
   if (!badges) return <Dots />
-  const earned = (b: Badge) => b.have >= b.need
+  const open = badges.find((b) => b.id === openId)
+  const wearing = !!open && worn?.id === open.id
   return (
-    <ul className="badges">
-      {/* Earned ones first; the order within each half stays put. */}
-      {[...badges].sort((a, b) => Number(earned(b)) - Number(earned(a))).map((b) => (
-        <li key={b.id} className={earned(b) ? undefined : 'locked'}>
-          <span className="medal">
-            <BadgeIcon icon={b.icon} />
-          </span>
-          <span className="what">
-            <strong>{b.name}</strong>
-            <small>
-              {b.how}
-              {!earned(b) && b.need > 1 && ` · ${b.have.toLocaleString('en-US')} / ${b.need.toLocaleString('en-US')}`}
-            </small>
-            {!earned(b) && <progress value={b.have} max={b.need} />}
-          </span>
-          {earned(b) && (
-            <button
-              aria-label={`${worn?.id === b.id ? 'Take off' : 'Wear'} ${b.name}`}
-              aria-pressed={worn?.id === b.id}
-              onClick={() => onWear?.(worn?.id === b.id ? null : { id: b.id, label: b.name, icon: b.icon })}
-            >
-              {worn?.id === b.id ? 'Wearing' : 'Wear'}
+    <>
+      <ul className="badges">
+        {/* Earned ones first; the order within each half stays put. */}
+        {[...badges].sort((a, b) => Number(earned(b)) - Number(earned(a))).map((b) => (
+          <li key={b.id} className={earned(b) ? undefined : 'locked'}>
+            <button onClick={() => setOpenId(b.id)}>
+              <span className="medal">
+                <BadgeIcon icon={b.icon} />
+              </span>
+              <strong>{b.name}</strong>
+              {worn?.id === b.id ? <small className="on">Wearing</small> : !earned(b) && b.need > 1 && <small>{progress(b)}</small>}
             </button>
-          )}
-        </li>
-      ))}
-    </ul>
+          </li>
+        ))}
+      </ul>
+      {open &&
+        createPortal(
+          <div className="sheet-back" onClick={() => setOpenId(undefined)}>
+            <div className="sheet award" role="dialog" aria-label={open.name} onClick={(e) => e.stopPropagation()}>
+              <div className="sheet-top">
+                <span />
+                <span />
+                <button className="confirm" onClick={() => setOpenId(undefined)}>
+                  Done
+                </button>
+              </div>
+              <span className={earned(open) ? 'medal' : 'medal locked'}>
+                <BadgeIcon icon={open.icon} />
+              </span>
+              <strong>{open.name}</strong>
+              <p className="sheet-note">
+                {open.how}
+                {!earned(open) && open.need > 1 && ` · ${progress(open)}`}
+              </p>
+              {earned(open) && (
+                <button
+                  className="forget"
+                  onClick={() => {
+                    onWear?.(wearing ? null : { id: open.id, label: open.name, icon: open.icon })
+                    setOpenId(undefined)
+                  }}
+                >
+                  {wearing ? 'Take off' : 'Wear on profile'}
+                </button>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
   )
 }

@@ -81,7 +81,6 @@ export function sampleStore(): Store {
     partnerShows: [...extra],
     partnerWatchlist: [{ id: 5, name: 'Second Tide', seasons: [] }],
     favorites: [1, 2],
-    partnerGoal: 20,
     partnerBadge: { id: 'kdrama', label: 'Kdrama Lover', icon: '🇰🇷' },
     partnerFavorites: [6, 1, 7, 2],
     inbox: [{ id: 4, name: 'Glass Orchard', seasons: [] }],

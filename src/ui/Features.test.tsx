@@ -177,15 +177,16 @@ describe('diary', () => {
   })
 })
 
-describe('goal and badges', () => {
+describe('awards', () => {
   it('sets a show goal and takes it away', async () => {
     const store = await open()
     nav(/^Profile/)
+    tap(/^Awards/)
     tap(/Set a \d{4} goal/)
     tap('Save')
-    await screen.findByText(/shows in/)
+    await screen.findByText(/of 12 shows/)
     expect((await store.load()).goal).toBe(12)
-    tap(/shows in/)
+    tap(/of 12 shows/)
     tap('Remove goal')
     await screen.findByText(/Set a \d{4} goal/)
   })
@@ -193,10 +194,11 @@ describe('goal and badges', () => {
   it('wears an earned badge next to the name', async () => {
     const store = await open()
     nav(/^Profile/)
-    tap(/^Badges/)
-    tap(await screen.findByRole('button', { name: /^Wear / }).then((b) => b.getAttribute('aria-label')!))
+    tap(/^Awards/)
+    fireEvent.click((await screen.findByText('1,000 Minutes')).closest('button')!)
+    tap('Wear on profile')
     await waitFor(async () => expect((await store.load()).badge).toBeDefined())
-    tap('‹ Back')
+    tap('Back')
     await waitFor(() => expect(document.querySelector('.worn')).not.toBeNull())
   })
 })

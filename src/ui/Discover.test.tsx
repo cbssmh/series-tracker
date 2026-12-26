@@ -36,7 +36,7 @@ it('turns the poster into the cast, and comes back to it from a person', async (
   tap('Cast of Harbor Lights')
   fireEvent.click(await screen.findByRole('button', { name: /Mina Park/ }))
   expect(title()).toBe('Mina Park')
-  tap('‹ Back')
+  tap('Back')
   await screen.findByRole('button', { name: /Mina Park/ })
   tap('Back to your record')
   expect(screen.queryByRole('button', { name: /Mina Park/ })).toBeNull()

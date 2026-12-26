@@ -242,7 +242,7 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
   }
 
   const close = (
-    <button className="back" onClick={onClose}>
+    <button className="glass" onClick={onClose}>
       Close
     </button>
   )
