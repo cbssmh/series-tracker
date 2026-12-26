@@ -57,5 +57,5 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as **build** variabl
 - `SUPABASE_ACCESS_TOKEN` expires; renew it and replace the GitHub secret.
 
 ## Backup and restore
-Settings (the gear on Home) exports a CSV to read and a JSON backup of everything the account can see. Keep them out of the repository.
+Settings (the gear on Profile) exports a CSV to read and a JSON backup of everything the account can see. Keep them out of the repository.
 To put your records back, run `node scripts/restore.mjs your.backup.json > restore.sql` and run `restore.sql` in the Supabase SQL editor. It only adds what is missing and writes only the exporting account's records (`--as <user id>` for a new project).

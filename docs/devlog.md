@@ -44,7 +44,7 @@ Product decisions were made through use and discussion.
 | The recap's hours included other years, and a restore left out the new tables | Both fixed in review before release |
 | Tapping through the recap made its step bar jump back and forth | The bar ignores the scroll until the tapped card arrives |
 | A failed read of picks or sent shows was treated as "none", which could overwrite saved picks | It fails the load like any other read |
-| Splash to first screen was slow | Parallel reads; one call for the recap's show facts |
+| Loading made about eight requests one after another | Parallel reads and one call for the recap's show facts; not yet timed on a phone |
 
 ## Testing
 - Unit and screen tests (Vitest, Testing Library).
