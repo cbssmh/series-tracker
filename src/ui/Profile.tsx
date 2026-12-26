@@ -251,7 +251,7 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
     return (
       <main className="screen">
         {top(`${whose}Diary`, () => onView('summary'))}
-        {!lines.length && !undated.length && <p className="none">What u watch shows up here.</p>}
+        {!lines.length && !undated.length && <p className="none">What you watch shows up here.</p>}
         {months.map((m) => (
           <section key={m.name} className="diary-month">
             <button className="month" onClick={() => setGlance(m.name)}>

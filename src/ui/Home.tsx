@@ -76,8 +76,14 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
 
   // How deep the stack was when last drawn, to tell going in from coming back.
   const lastDepth = useRef(1)
+  const byButton = useRef(false)
+  const goBack = () => {
+    byButton.current = true
+    nav.back()
+  }
   useEffect(() => {
     lastDepth.current = nav.stack.length
+    byButton.current = false
   }, [nav.stack.length])
 
   // The show screen opens at once; what is not on the phone yet is fetched behind it.
@@ -159,9 +165,10 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
       }}
     />
   )
-  // A screen opened on top slides in; a tab fades. Going back is left to the phone's own swipe.
+  // A screen opened on top slides in, and back the other way from a button; a tab fades.
+  // A swipe back gets nothing added: the phone already moves it.
   const depth = nav.stack.length
-  const enter = depth > lastDepth.current ? 'push' : depth < lastDepth.current ? '' : 'fade'
+  const enter = depth > lastDepth.current ? 'push' : depth < lastDepth.current ? (byButton.current ? 'pull' : '') : 'fade'
   const withTabs = (content: ReactNode) => (
     <>
       <Enter key={`${depth}/${screen.at}`} how={enter}>
@@ -210,13 +217,13 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         <Rate
           show={done}
           partnerName={library.partnerName ?? 'Partner'}
-          onLater={nav.back}
+          onLater={goBack}
           onSave={(rating, body) => {
             save(
               () => store.review(done.id, 0, rating, body),
               (now) => reviewed(now, done.id, 0, rating, body),
             )
-            nav.back()
+            goBack()
           }}
         />,
       )
@@ -231,7 +238,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         <main className="screen">
           <header>
             <h1>{screen.name}</h1>
-            <button className="back" onClick={nav.back}>
+            <button className="back" onClick={goBack}>
               ‹ Back
             </button>
           </header>
@@ -267,9 +274,9 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
             () => store.remove(found.id),
             (now) => removed(now, found.id),
           )
-          nav.back()
+          goBack()
         }}
-        onBack={nav.back}
+        onBack={goBack}
       />,
     )
   }
@@ -285,13 +292,13 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         library={library}
         year={recapYear(new Date())}
         onPicked={(ids) => save(() => store.setYearPicks(recapYear(new Date()), ids), (now) => ({ ...now, picks: ids }))}
-        onClose={nav.back}
+        onClose={goBack}
       />
     )
   }
 
   if (screen.at === 'settings') {
-    return withTabs(<Settings store={store} onBack={nav.back} onSignOut={onSignOut} />)
+    return withTabs(<Settings store={store} onBack={goBack} onSignOut={onSignOut} />)
   }
 
   if (screen.at === 'profile') {
@@ -300,9 +307,9 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         theirs={screen.theirs}
         library={library}
         view={screen.view}
-        onView={(view) => (view === 'summary' ? nav.back() : nav.push({ ...screen, view }))}
+        onView={(view) => (view === 'summary' ? goBack() : nav.push({ ...screen, view }))}
         onOpen={openShow}
-        onBack={screen.theirs ? nav.back : undefined}
+        onBack={screen.theirs ? goBack : undefined}
         onSettings={() => nav.push({ at: 'settings' })}
         onRecap={recapOpen(new Date()) ? () => nav.push({ at: 'recap' }) : undefined}
         onFavorites={(ids) => save(() => store.setFavorites(ids), (now) => ({ ...now, favorites: ids }))}

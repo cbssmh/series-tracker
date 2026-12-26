@@ -62,7 +62,7 @@ export function ShowActions({
                 disabled={!!justWatched && !justWatched.undo}
                 onClick={justWatched ? justWatched.undo : onWatched}
               >
-                <span aria-hidden="true">✓</span> Watched
+                <span aria-hidden="true">✓</span> Watched all
               </button>
             )}
             {/* For later is only for what is not being watched now. */}

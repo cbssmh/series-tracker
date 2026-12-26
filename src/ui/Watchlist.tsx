@@ -28,7 +28,7 @@ export function Watchlist({ library, store, save, revealed, onReveal, openShow }
               return (
                 <li key={s.id} className={open ? 'sent open' : 'sent'}>
                   <button
-                    aria-label={open ? s.name : `${from} sent u a show`}
+                    aria-label={open ? s.name : `${from} sent you a show`}
                     onClick={() => {
                       if (open) return openShow(s.id)
                       onReveal(s)

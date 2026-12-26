@@ -76,7 +76,7 @@ function MapCard({ stats }: { stats: Stats }) {
   )
 }
 
-const RINGS = ['#00e07a', '#3fb98a', '#8fa9a0']
+const RINGS = ['#00c46a', '#3fb98a', '#8fa9a0']
 
 function GenreCard({ stats }: { stats: Stats }) {
   return (
@@ -258,7 +258,7 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
           <Dots />
         ) : (
           <>
-            <p className="none">Untick anything u didn’t watch in {year}.</p>
+            <p className="none">Untick anything you didn’t watch in {year}.</p>
             <ul className="four picks">
               {all.map((s) => (
                 <li key={s.id}>

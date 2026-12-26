@@ -210,7 +210,7 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
         <>
       {removing ? (
         <div className="remove">
-          <p>Delete everything u logged for {show.name}? This can’t be undone.</p>
+          <p>Delete everything you logged for {show.name}? This can’t be undone.</p>
           <button onClick={onRemove}>
             Delete
           </button>

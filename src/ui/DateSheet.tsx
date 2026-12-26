@@ -47,10 +47,10 @@ export function DateSheet({ min, value, together, onPick, onForget, onClose }: P
 
   return createPortal(
     <div className="sheet-back" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-label="When did u watch?" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet" role="dialog" aria-label="When did you watch?" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-top">
           <button onClick={onClose}>Cancel</button>
-          <strong>When did u watch?</strong>
+          <strong>When did you watch?</strong>
           <button className="confirm" onClick={() => onPick(picked.toISOString(), all)}>
             Save
           </button>

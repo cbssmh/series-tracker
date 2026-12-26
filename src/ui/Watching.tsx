@@ -61,7 +61,7 @@ export function Watching({ library, store, save, today, asking, setAsking, order
       {!watching.length && !!caughtUp.length && <p className="empty">All caught up</p>}
       {!watching.length && !caughtUp.length && (
         <section className="start">
-          <h2>What are u watching?</h2>
+          <h2>What are you watching?</h2>
           <button className="watched" onClick={onAdd}>
             + Add show
           </button>

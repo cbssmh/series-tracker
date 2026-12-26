@@ -61,6 +61,7 @@ Product decisions were made through use and discussion.
 - Profile: Finished is a line again. Favorites and Watching are the only posters, eight at most.
 - Diary: what has no date is listed once a show at the bottom, under "A long time ago".
 - "Watched" is there for a show already started too. It fills in what has aired and is not ticked, and undo takes back only that.
+- A pass over every screen for consistency: "you" everywhere (not "u"), "Watched all" so it is not read as a status, one green, 6px corners on buttons, one quiet style for empty screens. "‹ Back" now moves the other way; a swipe back is left to the phone.
 
 ## Testing
 - Unit and screen tests (Vitest, Testing Library).
