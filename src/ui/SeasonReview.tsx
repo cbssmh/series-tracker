@@ -15,10 +15,12 @@ type Props = {
 export function SeasonReview({ title = 'Your season rating', mine, theirs, partnerName, busy, onSave }: Props) {
   const [rating, setRating] = useState(mine?.rating ?? 0)
   const [body, setBody] = useState(mine?.body ?? '')
+  // Words are optional, so their box stays folded until asked for.
+  const [writing, setWriting] = useState(!!mine?.body)
   const changed = rating !== (mine?.rating ?? 0) || body !== (mine?.body ?? '')
   return (
     <section className="review">
-      <h3>{title}</h3>
+      {title && <h3>{title}</h3>}
       <div className="stars">
         {[1, 2, 3, 4, 5].map((n) => (
           <span key={n} className="star" data-fill={rating >= n ? 'full' : rating >= n - 0.5 ? 'half' : 'none'}>
@@ -28,13 +30,19 @@ export function SeasonReview({ title = 'Your season rating', mine, theirs, partn
           </span>
         ))}
       </div>
-      <textarea
-        aria-label="Your thoughts"
-        placeholder="A few words (optional)"
-        rows={3}
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-      />
+      {writing ? (
+        <textarea
+          aria-label="Your thoughts"
+          placeholder="A few words (optional)"
+          rows={3}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+        />
+      ) : (
+        <button className="note" onClick={() => setWriting(true)}>
+          Add a note
+        </button>
+      )}
       <button className="watched" disabled={busy || !rating || !changed} onClick={() => onSave(rating, body.trim())}>
         {mine && !changed ? 'Saved' : 'Save'}
       </button>

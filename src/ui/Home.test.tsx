@@ -207,7 +207,7 @@ describe('spoilers and dates', () => {
     expect(screen.getByText('E6').nextElementSibling?.className).toContain('spoil')
   })
 
-  it('moves everything logged together, or only one', async () => {
+  it('moves a season logged at once from its line, and one episode from its row', async () => {
     const store = sampleStore()
     const setDate = vi.spyOn(store, 'setDate')
     await open(store)
@@ -219,14 +219,12 @@ describe('spoilers and dates', () => {
     await screen.findByRole('button', { name: 'Stop watching this show' })
     fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: /^Home/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Episodes of Glass Orchard' }))
-    fireEvent.click((await screen.findByText('E3')).closest('button')!)
-    tap('Pick date')
-    tap('All 3 logged together')
+    tap(/^Season date:/)
     confirm()
     await waitFor(() => expect(setDate).toHaveBeenCalled())
     expect(setDate.mock.calls[0][1]).toHaveLength(3)
+    fireEvent.click((await screen.findByText('E3')).closest('button')!)
     tap('Pick date')
-    tap('Only E3')
     confirm()
     await waitFor(() => expect(setDate).toHaveBeenCalledTimes(2))
     expect(setDate.mock.calls[1][1]).toHaveLength(1)

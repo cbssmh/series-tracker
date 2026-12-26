@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { DateSheet } from './DateSheet'
 import { airedEpisodes, allAired, currentSeason, everMine } from '../data/progress'
-import { removed, reviewed, roundSet, setStopped, started, wanted, unchecked } from '../data/optimistic'
+import { dated, removed, reviewed, roundSet, setStopped, started, unchecked, wanted } from '../data/optimistic'
 import type { Library, Person, Position, Show, Store } from '../data/types'
 import { Cast } from './Cast'
 import { EpisodeList } from './EpisodeList'
@@ -9,7 +9,9 @@ import { useAsked } from './useAsked'
 import { ratingsOf } from '../data/ratings'
 import { Poster } from './Poster'
 import { ShowActions } from './ShowActions'
-import { ShowRatings } from './ShowRatings'
+import { RatingButton } from './RatingButton'
+import { SeasonDate } from './SeasonDate'
+import { Seasons } from './Seasons'
 import type { Save } from './useLibrary'
 import { WhereToWatch } from './WhereToWatch'
 
@@ -58,6 +60,12 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
   const justRestarted = round > 1 && !library.mine.some((w) => w.showId === show.id)
   // The episode tapped as the last one watched, while its date is still being asked.
   const [asking, setAsking] = useState<number>()
+  const partnerName = library.partnerName ?? 'Partner'
+  const review = (mine: boolean, of: number) =>
+    library.reviews.find((r) => r.mine === mine && r.showId === show.id && r.season === of)
+  // With one season, the series rating says the same thing.
+  const rateSeason = (finished || dropped) && show.seasons.length > 1
+  const seasonWatches = library.mine.filter((w) => w.showId === show.id && w.season === season.number)
   const completed = listed && allSeen && allAired(show, today)
 
   // What has aired and is not ticked yet: what Watched would fill in.
@@ -142,10 +150,23 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
         <Cast store={store} showId={show.id} onPick={onPerson} />
       ) : (
         <>
-      {ratings.show && (
-        <p className="average">
-          ★ {ratings.show.toFixed(1)} <small>TMDB</small>
-        </p>
+      {(ratings.show || series) && (
+        <div className="average">
+          {ratings.show && (
+            <span>
+              ★ {ratings.show.toFixed(1)} <small>TMDB</small>
+            </span>
+          )}
+          {series && (
+            <RatingButton
+              label="Rate series"
+              mine={review(true, 0)}
+              theirs={review(false, 0)}
+              partnerName={partnerName}
+              onSave={(rating, body) => rate(0, rating, body)}
+            />
+          )}
+        </div>
       )}
       <ShowActions
         show={show}
@@ -182,21 +203,40 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
         />
       )}
       <WhereToWatch store={store} showId={show.id} season={season.number} />
-      <div className="chips" aria-label="Season">
-        {show.seasons.map((s) => (
-          <button
-            key={s.number}
-            aria-pressed={s.number === season.number}
-            onClick={() => {
-              setNumber(s.number)
-              setOpen(undefined)
-              setAsking(undefined)
-            }}
-          >
-            S{s.number}
-          </button>
-        ))}
-      </div>
+      <Seasons
+        numbers={show.seasons.map((s) => s.number)}
+        chosen={season.number}
+        onPick={(n) => {
+          setNumber(n)
+          setOpen(undefined)
+          setAsking(undefined)
+        }}
+      />
+      {(seasonWatches.length > 0 || rateSeason) && (
+        <div className="season-line">
+          <SeasonDate
+            key={season.number}
+            watches={seasonWatches}
+            airDate={(n) => season.episodes.find((e) => e.number === n)?.airDate ?? null}
+            onDate={(list, watchedAt) =>
+              save(
+                () => store.setDate(show.id, list, watchedAt),
+                (now) => list.reduce((next, at) => dated(next, show.id, at, watchedAt), now),
+              )
+            }
+          />
+          {rateSeason && (
+            <RatingButton
+              key={season.number}
+              label={`Rate season ${season.number}`}
+              mine={review(true, season.number)}
+              theirs={review(false, season.number)}
+              partnerName={partnerName}
+              onSave={(rating, body) => rate(season.number, rating, body)}
+            />
+          )}
+        </div>
+      )}
       <EpisodeList
         show={show}
         season={season}
@@ -213,15 +253,6 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
         onStart={onStart}
         onAllSeen={onAllSeen}
         ratings={ratings.episodes}
-      />
-      <ShowRatings
-        library={library}
-        showId={show.id}
-        season={season.number}
-        series={series}
-        finished={finished}
-        dropped={dropped}
-        onRate={rate}
       />
       {listed && !dropped && !completed && (
         <button className="drop" onClick={() => stop(true)}>

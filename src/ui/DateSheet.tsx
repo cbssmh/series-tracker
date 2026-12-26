@@ -11,24 +11,21 @@ type Props = {
   min: string | null
   /** The date it has now; today when there is none. */
   value?: string | null
-  /** Others logged at the same moment, which can move along with this one. */
-  together?: { all: string; one: string; min: string | null }
-  onPick: (watchedAt: string, all: boolean) => void
+  onPick: (watchedAt: string) => void
   /** The day is not known: nothing is made up in its place. */
-  onForget?: (all: boolean) => void
+  onForget?: () => void
   onClose: () => void
 }
 
 /** When something was watched: a sheet from the bottom with three wheels, today already chosen. */
-export function DateSheet({ min, value, together, onPick, onForget, onClose }: Props) {
+export function DateSheet({ min, value, onPick, onForget, onClose }: Props) {
   const now = new Date()
   const [at, setAt] = useState(() => {
     const d = value ? new Date(value) : new Date()
     return { y: d.getFullYear(), m: d.getMonth(), d: d.getDate() }
   })
-  const [all, setAll] = useState(!!together)
 
-  const least = all && together ? together.min : min
+  const least = min
   const first = least ? Number(least.slice(0, 4)) : 1950
   const years = Array.from({ length: now.getFullYear() - first + 1 }, (_, i) => first + i)
   // The wheels stop at today: nothing has been watched tomorrow.
@@ -51,20 +48,10 @@ export function DateSheet({ min, value, together, onPick, onForget, onClose }: P
         <div className="sheet-top">
           <button onClick={onClose}>Cancel</button>
           <strong>When did you watch?</strong>
-          <button className="confirm" onClick={() => onPick(picked.toISOString(), all)}>
+          <button className="confirm" onClick={() => onPick(picked.toISOString())}>
             Save
           </button>
         </div>
-        {together && (
-          <div className="segmented">
-            <button aria-pressed={all} onClick={() => setAll(true)}>
-              {together.all}
-            </button>
-            <button aria-pressed={!all} onClick={() => setAll(false)}>
-              {together.one}
-            </button>
-          </div>
-        )}
         <div className="wheels">
           <Wheel label="Month" items={months} index={m} onIndex={(m) => setAt({ ...at, m })} />
           <Wheel label="Day" items={days} index={d - 1} onIndex={(i) => setAt({ ...at, d: i + 1 })} />
@@ -79,7 +66,7 @@ export function DateSheet({ min, value, together, onPick, onForget, onClose }: P
           {least && chosen < least ? `It aired on ${longDate(picked)}` : today ? 'Today' : longDate(picked)}
         </p>
         {onForget && (
-          <button className="forget" onClick={() => onForget(all)}>
+          <button className="forget" onClick={onForget}>
             Don’t remember
           </button>
         )}

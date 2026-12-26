@@ -34,6 +34,7 @@ Product decisions were made through use and discussion.
 | An episode's average and title appear on the same tap | Rows are too narrow for both, and one tap is one rule |
 | "For you" comes from TMDB's recommendations for shows rated four stars or more | No recommendation engine of our own to keep |
 | Pale pink ground; mint for what I do, pink for feelings and the other person | Asked for by the main user; colours live in variables so they stay one set |
+| Show screen: show things at the top, season things under the season switch, episode things in the episode | Ratings sat below the episode list and season dates hid inside an episode |
 
 ## Problems found in use
 | Problem | Fix |

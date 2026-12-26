@@ -53,45 +53,13 @@ export function EpisodeList({
   // Ticks already there when the screen opened do not pop again.
   const before = useRef(new Set(library.mine.filter((w) => w.showId === show.id).map((w) => `${w.season}/${w.episode}`)))
 
-  const airDate = (at: Position) =>
-    show.seasons.find((s) => s.number === at.season)?.episodes.find((e) => e.number === at.episode)?.airDate ?? null
-
-  /** What shares this watch's moment, so one date change can move them all. */
-  function together(episode: number) {
-    const own = library.mine.find((x) => same(x, episode))
-    if (!own?.watchedAt) return []
-    return library.mine.filter((w) => w.showId === show.id && w.watchedAt === own.watchedAt)
-  }
-
-  // Watched in this season with no day on it: one date can be given to all of them.
-  const undated = library.mine.filter((w) => w.showId === show.id && w.season === season.number && !w.watchedAt)
-
-  function setDates(list: Position[], watchedAt: string | null) {
-    save(
-      () => store.setDate(show.id, list, watchedAt),
-      (now) => list.reduce((next, at) => dated(next, show.id, at, watchedAt), now),
-    )
-  }
-
-  function redate(episode: number, watchedAt: string | null, all: boolean) {
-    const dated = together(episode)
-    const list = all
-      ? (dated.length ? dated : undated).map((w) => ({ season: w.season, episode: w.episode }))
-      : [{ season: season.number, episode }]
+  function redate(episode: number, watchedAt: string | null) {
+    const at = { season: season.number, episode }
     setChanging(undefined)
-    setDates(list, watchedAt)
-  }
-
-  /** What the date sheet can change along with this episode. */
-  function group(episode: number) {
-    const dated = together(episode)
-    const list = dated.length ? dated : undated
-    if (list.length < 2) return undefined
-    return {
-      all: dated.length ? `All ${list.length} logged together` : `All ${list.length} without a date`,
-      one: `Only E${episode}`,
-      min: list.map((w) => airDate(w) ?? '').sort().at(-1) || null,
-    }
+    save(
+      () => store.setDate(show.id, [at], watchedAt),
+      (now) => dated(now, show.id, at, watchedAt),
+    )
   }
 
   const dateOf = (episode: number) => {
@@ -207,10 +175,9 @@ export function EpisodeList({
                     <DateSheet
                       min={e.airDate}
                       value={library.mine.find((x) => same(x, e.number))?.watchedAt}
-                      together={group(e.number)}
                       onClose={() => setChanging(undefined)}
-                      onPick={(watchedAt, all) => redate(e.number, watchedAt, all)}
-                      onForget={(all) => redate(e.number, null, all)}
+                      onPick={(watchedAt) => redate(e.number, watchedAt)}
+                      onForget={() => redate(e.number, null)}
                     />
                   )}
                   <EmojiRow
