@@ -286,7 +286,7 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 /* The cat shown while the first data is on its way. One 1.8s beat drives the dots and the blink. */
 .splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; background: var(--bg); animation: splash-in 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
 .splash.leaving { opacity: 0; transform: scale(0.98); pointer-events: none; transition: opacity 0.28s, transform 0.28s; }
-.splash .cat { position: relative; height: 230px; filter: drop-shadow(0 0 9px rgba(61, 31, 43, 0.22)); }
+.splash .cat { position: relative; height: 230px; filter: drop-shadow(0 6px 12px rgba(61, 31, 43, 0.12)); }
 .splash .cat img { display: block; height: 100%; }
 .splash .cat .closed { position: absolute; inset: 0; opacity: 0; animation: blink 1.8s linear infinite; }
 .dots { display: flex; justify-content: center; gap: 14px; }
