@@ -13,4 +13,13 @@ describe('rows', () => {
     const two = rows([w(8, '2026-12-21T12:00:00'), { ...w(1, '2026-12-21T13:00:00'), season: 2 }])
     expect(two.map((r) => r.label)).toEqual(['S1 E8 · S2 E1'])
   })
+  it('names whole seasons without their episodes', () => {
+    const season = (number: number) => ({ number, episodes: [{ number: 1, airDate: null }, { number: 2, airDate: null }] })
+    const show = { id: 1, name: 'A', seasons: [1, 2, 3, 4].map(season) }
+    const w = (s: number, episode: number) => ({ showId: 1, season: s, episode, watchedAt: '2026-12-20T12:00:00' })
+    const label = (...list: ReturnType<typeof w>[]) => rows(list, [show])[0].label
+    expect(label(w(1, 1), w(1, 2))).toBe('S1')
+    expect(label(w(1, 1), w(1, 2), w(2, 1), w(2, 2), w(4, 1), w(4, 2))).toBe('S1–S2 · S4')
+    expect(label(w(1, 1), w(1, 2), w(2, 1))).toBe('S1 · S2 E1')
+  })
 })

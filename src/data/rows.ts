@@ -23,15 +23,30 @@ export function episodeLabel(numbers: number[]): string {
   return runs.map((r) => (r.length > 1 ? `E${r[0]}–E${r.at(-1)}` : `E${r[0]}`)).join(', ')
 }
 
-/** "S1 E1–E8 · S2 E1" */
-export function seasonsLabel(watches: Position[]): string {
-  return [...new Set(watches.map((w) => w.season))]
-    .sort((a, b) => a - b)
-    .map((s) => `S${s} ${episodeLabel(watches.filter((w) => w.season === s).map((w) => w.episode))}`)
-    .join(' · ')
+/** "S1 E1–E8 · S2 E1". A season with every episode in is just "S1", and a run of them "S1–S9". */
+function seasonsLabel(watches: Position[], show?: Show): string {
+  const parts: string[] = []
+  let run: number[] = []
+  const flush = () => {
+    if (run.length) parts.push(run.length > 1 ? `S${run[0]}–S${run.at(-1)}` : `S${run[0]}`)
+    run = []
+  }
+  for (const number of [...new Set(watches.map((w) => w.season))].sort((a, b) => a - b)) {
+    const seen = watches.filter((w) => w.season === number).map((w) => w.episode)
+    const listed = show?.seasons.find((s) => s.number === number)?.episodes
+    if (listed?.length && listed.every((e) => seen.includes(e.number))) {
+      if (run.length && number !== run[run.length - 1] + 1) flush()
+      run.push(number)
+    } else {
+      flush()
+      parts.push(`S${number} ${episodeLabel(seen)}`)
+    }
+  }
+  flush()
+  return parts.join(' · ')
 }
 
-export function rows(watches: Watch[]): Row[] {
+export function rows(watches: Watch[], shows: Show[] = []): Row[] {
   return diary(watches).flatMap(({ day, entries }) => {
     const groups = new Map<string, Entry[]>()
     for (const e of entries) {
@@ -43,7 +58,7 @@ export function rows(watches: Watch[]): Row[] {
       showId: group[0].showId,
       season: group[0].season,
       again: (group[0].round ?? 1) > 1,
-      label: seasonsLabel(group),
+      label: seasonsLabel(group, shows.find((show) => show.id === group[0].showId)),
       entries: group,
     }))
   })

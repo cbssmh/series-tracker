@@ -10,8 +10,8 @@ type Props = { library: Library; onProfile: () => void; onShow: (showId: number,
 /** What the other person watched. Their reactions show only for episodes you have seen. */
 export function Activity({ library, onProfile, onShow }: Props) {
   const name = library.partnerName ?? 'Partner'
-  const lines = rows(everPartner(library))
   const shows = [...library.shows, ...(library.partnerShows ?? [])]
+  const lines = rows(everPartner(library), shows)
   const added = additions(everPartner(library)).map((group) => ({
     ...group,
     shows: group.showIds.flatMap((id) => shows.find((s) => s.id === id) ?? []),

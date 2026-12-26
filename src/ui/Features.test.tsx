@@ -156,14 +156,17 @@ describe('year recap', () => {
 })
 
 describe('diary', () => {
-  it('lists what has no date under its own heading, once a show', async () => {
+  it('leaves out what has no date, and says so on the finished poster', async () => {
     const store = sampleStore()
     const library = await store.load()
     vi.spyOn(store, 'load').mockResolvedValue({ ...library, mine: library.mine.map((w) => ({ ...w, watchedAt: null })), past: [] })
     await open(store)
     nav(/^Profile/)
     tap(/^Diary/)
-    expect(await screen.findByRole('heading', { name: 'A long time ago' })).toBeTruthy()
-    expect(document.querySelectorAll('.journal.undated li')).toHaveLength(new Set(library.mine.map((w) => w.showId)).size)
+    expect(await screen.findByText('Watches with a date show up here.')).toBeTruthy()
+    tap(/Back/)
+    await screen.findByRole('heading', { name: 'Favorites' })
+    tap(/^Finished/)
+    expect(await screen.findAllByText('No date')).not.toHaveLength(0)
   })
 })

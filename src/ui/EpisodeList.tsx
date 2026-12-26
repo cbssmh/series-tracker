@@ -82,8 +82,6 @@ export function EpisodeList({
       all: dated.length ? `All ${list.length} logged together` : `All ${list.length} without a date`,
       one: `Only E${episode}`,
       min: list.map((w) => airDate(w) ?? '').sort().at(-1) || null,
-      // Undated ones were not necessarily watched on one day, so only this one unless asked.
-      onlyOne: !dated.length,
     }
   }
 

@@ -10,7 +10,7 @@ import {
   utcDate,
 } from '../data/progress'
 import { recapYear } from '../data/recap'
-import { episodeLabel, rows, theirRatings, type Row, seasonsLabel } from '../data/rows'
+import { episodeLabel, rows, theirRatings, type Row } from '../data/rows'
 import type { Library, Show } from '../data/types'
 import { Poster } from './Poster'
 import { Lock } from './Lock'
@@ -76,22 +76,18 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
       seasons: whole ? 'Series' : episodeLabel(numbers).replaceAll('E', 'S'),
       mark: rating ? stars(rating) : theirs ? '' : 'Rate ★',
       locked: !rating && unseen,
+      // Not one day known for it, so it is in no diary. Only said on my own, where it can be put right.
+      noDate: !theirs && ever.some((w) => w.showId === id) && !ever.some((w) => w.showId === id && w.watchedAt),
     }
   })
 
-  const lines = rows(ever).filter((r) => byId(r.showId))
+  const lines = rows(ever, shows).filter((r) => byId(r.showId))
   const months: { name: string; lines: Row[] }[] = []
   for (const row of lines) {
     const name = month(row.day)
     if (months.at(-1)?.name === name) months.at(-1)!.lines.push(row)
     else months.push({ name, lines: [row] })
   }
-
-  // Watched, but nobody knows when: one line a show, under everything that has a day.
-  const undated = [...new Set(ever.filter((w) => !w.watchedAt).map((w) => w.showId))].flatMap((id) => {
-    const show = byId(id)
-    return show ? [{ show, watches: ever.filter((w) => w.showId === id && !w.watchedAt) }] : []
-  })
 
   function toggle(id: number) {
     const ids = favorites.map((s) => s.id)
@@ -126,12 +122,13 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
 
   const grid = (list: typeof finished) => (
     <ul className="four done">
-      {list.map(({ show, season, seasons, mark, locked }) => (
+      {list.map(({ show, season, seasons, mark, locked, noDate }) => (
         <li key={show.id}>
           <button aria-label={show.name} onClick={() => open(show.id, season.number)}>
             <Poster show={show} season={season} />
             <span>{mark}</span>
             <small>{seasons}</small>
+            {noDate && <small>No date</small>}
           </button>
           {locked && <Lock name={name} />}
         </li>
@@ -251,7 +248,7 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
     return (
       <main className="screen">
         {top(`${whose}Diary`, () => onView('summary'))}
-        {!lines.length && !undated.length && <p className="none">What you watch shows up here.</p>}
+        {!lines.length && <p className="none">Watches with a date show up here.</p>}
         {months.map((m) => (
           <section key={m.name} className="diary-month">
             <button className="month" onClick={() => setGlance(m.name)}>
@@ -261,24 +258,6 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
             {glance === m.name && <Glance lines={m.lines} shows={shows} onClose={() => setGlance(undefined)} />}
           </section>
         ))}
-        {undated.length > 0 && (
-          <section className="diary-month">
-            <h2 className="month">A long time ago</h2>
-            <ul className="journal undated">
-              {undated.map(({ show, watches: seen }) => (
-                <li key={show.id}>
-                  <button onClick={() => open(show.id, seen[0].season)}>
-                    {poster(show)}
-                    <span className="what">
-                      <strong>{show.name}</strong>
-                      <small>{seasonsLabel(seen)}</small>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
       </main>
     )
   }

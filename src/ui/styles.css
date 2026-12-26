@@ -158,14 +158,13 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .stars-given { color: #00c46a; }
 /* The diary: days under their month; tapping the month blurs it and shows what it came to. */
 .diary-month { position: relative; }
-.screen button.month, .screen h2.month { width: 100%; min-height: 44px; padding: 0; background: none; text-align: left; color: #93a1ad; font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid #2c343c; }
+.screen button.month { width: 100%; min-height: 44px; padding: 0; background: none; text-align: left; color: #93a1ad; font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid #2c343c; }
 .journal { transition: filter 0.3s, opacity 0.3s; }
 .journal.veiled { filter: blur(9px); opacity: 0.45; }
 .glance { position: absolute; inset: 44px 0 0; display: flex; flex-direction: column; align-items: center; padding-top: 40px; animation: fade 0.3s ease-out; }
 .glance strong { font-size: 40px; font-weight: 600; }
 .glance span { color: #93a1ad; font-size: 14px; }
 .journal small.rated, .row-of small.rated { color: #00c46a; }
-.screen h2.month { display: flex; align-items: center; margin: 0; }
 .journal { padding-left: 8px !important; }
 .journal li:last-child { border-bottom: 0; }
 .journal button { display: flex; align-items: center; gap: 12px; width: 100%; background: none; padding: 10px 0; text-align: left; }
