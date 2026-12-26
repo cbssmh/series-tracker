@@ -5,6 +5,9 @@ import type { Library, Show, Watch } from './types'
 /** December looks back on its own year; the rest of the time on the last one finished. */
 export const recapYear = (now: Date) => (now.getMonth() === 11 ? now.getFullYear() : now.getFullYear() - 1)
 
+/** The way in is there while people look back: December and January. */
+export const recapOpen = (now: Date) => now.getMonth() === 11 || now.getMonth() === 0
+
 /** A watch dated in another year is not this year's. Undated ones count: their show was picked. */
 const inYear = (year: number) => (w: Watch) => !w.watchedAt || new Date(w.watchedAt).getFullYear() === year
 

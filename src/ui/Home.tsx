@@ -14,7 +14,7 @@ import { Settings } from './Settings'
 import { ShowScreen } from './ShowScreen'
 import { Poster } from './Poster'
 import { Recap } from './Recap'
-import { recapYear } from '../data/recap'
+import { recapOpen, recapYear } from '../data/recap'
 import { Dots } from './Dots'
 import { Welcome } from './Welcome'
 import { useStack } from './useStack'
@@ -97,7 +97,11 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
   }, [settled, onReady])
 
   const activity = screen.at === 'activity'
-  const newest = library?.partner.reduce((max, w) => (w.watchedAt && w.watchedAt > max ? w.watchedAt : max), '') ?? ''
+  const newest =
+    library?.partner.reduce((max, w) => {
+      const at = w.watchedAt ?? w.loggedAt ?? ''
+      return at > max ? at : max
+    }, '') ?? ''
   useEffect(() => {
     if (!activity || newest <= seenAt) return
     setSeenAt(newest)
@@ -297,7 +301,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         onOpen={openShow}
         onBack={screen.theirs ? nav.back : undefined}
         onSettings={() => nav.push({ at: 'settings' })}
-        onRecap={() => nav.push({ at: 'recap' })}
+        onRecap={recapOpen(new Date()) ? () => nav.push({ at: 'recap' }) : undefined}
         onFavorites={(ids) => save(() => store.setFavorites(ids), (now) => ({ ...now, favorites: ids }))}
       />,
     )

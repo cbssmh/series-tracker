@@ -363,3 +363,6 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 
 .recap header { border: 0; }
 .recap .world .lit circle { r: 2.3px; }
+/* A long list of added shows stays on one line. */
+.feed .names { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.feed .what { min-width: 0; }

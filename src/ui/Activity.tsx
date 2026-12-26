@@ -1,5 +1,5 @@
 import { everPartner, timeAgo } from '../data/progress'
-import { rows, theirRatings } from '../data/rows'
+import { additions, rows, theirRatings } from '../data/rows'
 import type { Library } from '../data/types'
 import { Poster } from './Poster'
 import { Lock } from './Lock'
@@ -12,14 +12,45 @@ export function Activity({ library, onProfile, onShow }: Props) {
   const name = library.partnerName ?? 'Partner'
   const lines = rows(everPartner(library))
   const shows = [...library.shows, ...(library.partnerShows ?? [])]
+  const added = additions(everPartner(library)).map((group) => ({
+    ...group,
+    shows: group.showIds.flatMap((id) => shows.find((s) => s.id === id) ?? []),
+  })).filter((group) => group.shows.length)
+  // What was put in with no date sits among what was watched, by when it was put in.
+  const feed = [
+    ...lines.map((row) => ({ at: Date.parse(row.entries[0].watchedAt), row, group: undefined })),
+    ...added.map((group) => ({ at: Date.parse(group.at), row: undefined, group })),
+  ].sort((a, b) => b.at - a.at)
   return (
     <main className="screen">
       <header>
         <h1>Activity</h1>
       </header>
-      {!lines.length && <p className="none">What {name} watches shows up here.</p>}
+      {!lines.length && !added.length && <p className="none">What {name} watches shows up here.</p>}
       <ul className="feed">
-        {lines.map((row) => {
+        {feed.map(({ row, group }) => {
+          if (!row) {
+            const [first] = group.shows
+            const what = group.shows.length > 1 ? `${group.shows.length} shows` : first.name
+            // One show opens it; several open their profile, where they all are.
+            const open = group.shows.length > 1 ? onProfile : () => onShow(first.id, first.seasons[0]?.number ?? 1)
+            return (
+              <li key={`added/${group.at}`}>
+                <button className="to-show" aria-label={`Added ${what}`} onClick={open} />
+                <Poster show={first} season={first.seasons[0] ?? { number: 1, episodes: [] }} />
+                <span className="what">
+                  <span>
+                    <button className="who" onClick={onProfile}>
+                      {name}
+                    </button>{' '}
+                    added <strong>{what}</strong>
+                  </span>
+                  {group.shows.length > 1 && <small className="names">{group.shows.map((s) => s.name).join(', ')}</small>}
+                </span>
+                <span className="when">{timeAgo(group.at, new Date())}</span>
+              </li>
+            )
+          }
           const here = (k: { showId: number; season: number; episode: number }) =>
             k.showId === row.showId && row.entries.some((e) => e.season === k.season && e.episode === k.episode)
           const emojis = library.reactions.filter((r) => !r.mine && here(r)).map((r) => r.emoji)

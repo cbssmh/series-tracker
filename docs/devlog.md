@@ -46,6 +46,10 @@ Product decisions were made through use and discussion.
 | A failed read of picks or sent shows was treated as "none", which could overwrite saved picks | It fails the load like any other read |
 | Loading made about eight requests one after another | Parallel reads and one call for the recap's show facts; not yet timed on a phone |
 
+## Undated additions and the recap window
+- Shows added without a watch date never reached the other person's Activity. They now appear as "added", one line a day, using the time each watch was first stored (already in the data, so no migration).
+- The way into the year recap shows in December and January only.
+
 ## Testing
 - Unit and screen tests (Vitest, Testing Library).
 - Store tests that run the real Supabase client against an in-memory server.

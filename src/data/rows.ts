@@ -58,3 +58,21 @@ export function finales(row: Row, shows: Show[]): number[] {
     .filter((s) => row.entries.some((e) => e.season === s.number && e.episode === s.episodes.at(-1)?.number))
     .map((s) => s.number)
 }
+
+/** Shows recorded with no watch date, by the day they were put in; each show once. */
+export function additions(watches: Watch[]): { at: string; showIds: number[] }[] {
+  const first = new Map<number, string>()
+  for (const w of watches) {
+    if (w.watchedAt || !w.loggedAt) continue
+    const known = first.get(w.showId)
+    if (!known || Date.parse(w.loggedAt) < Date.parse(known)) first.set(w.showId, w.loggedAt)
+  }
+  const days = new Map<string, { at: string; showIds: number[] }>()
+  for (const [showId, at] of [...first].sort((a, b) => Date.parse(b[1]) - Date.parse(a[1]) || a[0] - b[0])) {
+    const day = new Date(at).toDateString()
+    const group = days.get(day)
+    if (group) group.showIds.push(showId)
+    else days.set(day, { at, showIds: [showId] })
+  }
+  return [...days.values()]
+}

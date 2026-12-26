@@ -17,7 +17,7 @@ export type Show = {
 export type About = Pick<Show, 'genres' | 'countries' | 'year'>
 export type Position = { season: number; episode: number }
 /** `round` is the viewing it belongs to: 1 the first time, 2 and up when watched again. */
-export type Watch = Position & { showId: number; watchedAt: string | null; round?: number }
+export type Watch = Position & { showId: number; watchedAt: string | null; round?: number; /** When an undated one was first recorded. */ loggedAt?: string }
 export type Found = { id: number; name: string; year: string | null; posterUrl?: string }
 export const EMOJIS = ['😍', '😂', '😱', '😢', '😡', '🥱'] as const
 export type Emoji = (typeof EMOJIS)[number]

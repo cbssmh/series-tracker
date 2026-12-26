@@ -47,6 +47,7 @@ type WatchRow = {
   season: number
   episode: number
   watched_at: string | null
+  created_at?: string
   round?: number
 }
 
@@ -225,6 +226,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       const dropped = watching.filter((w) => w.status === 'dropped').map((w) => w.tmdb_id)
       const toWatch = (w: WatchRow): Watch => ({
         showId: w.tmdb_id, season: w.season, episode: w.episode, watchedAt: w.watched_at,
+        ...(!w.watched_at && w.created_at && { loggedAt: w.created_at }),
         ...((w.round ?? 1) > 1 && { round: w.round }),
       })
       const rounds = (rows: StatusRow[]): Record<number, number> =>
