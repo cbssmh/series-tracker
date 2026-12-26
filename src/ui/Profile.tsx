@@ -11,15 +11,23 @@ import {
 } from '../data/progress'
 import { recapYear } from '../data/recap'
 import { episodeLabel, rows, theirRatings, type Row } from '../data/rows'
-import type { Library, Show } from '../data/types'
+import type { Library, Show, Store, Worn } from '../data/types'
+import { seasonsIn } from '../data/records'
+import { BadgeIcon, BadgeList } from './Badges'
+import { GoalSheet } from './GoalSheet'
+import { useBadges } from './useBadges'
 import { Poster } from './Poster'
 import { Lock } from './Lock'
 import { stars } from './stars'
 
-export type View = 'summary' | 'watching' | 'finished' | 'diary' | 'watchlist'
+export type View = 'summary' | 'watching' | 'finished' | 'diary' | 'watchlist' | 'badges'
 
 type Props = {
   library: Library
+  store: Store
+  today: string
+  onGoal?: (seasons: number | null) => void
+  onWear?: (badge: Worn | null) => void
   /** The other person's profile: the same screen, read only. */
   theirs?: boolean
   view: View
@@ -33,8 +41,11 @@ type Props = {
 
 const month = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 
-export function Profile({ library, theirs = false, view, onView, onOpen, onFavorites, onSettings, onBack, onRecap }: Props) {
+export function Profile({ library, store, today, onGoal, onWear, theirs = false, view, onView, onOpen, onFavorites, onSettings, onBack, onRecap }: Props) {
   const [editing, setEditing] = useState(false)
+  const [setting, setSetting] = useState(false)
+  // Only my own badges are worked out: theirs would miss the ratings still locked to me.
+  const badges = useBadges(store, library, today, !theirs)
   // The month whose time is being glanced at.
   const [glance, setGlance] = useState<string>()
   useEffect(() => {
@@ -136,9 +147,32 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
     </ul>
   )
 
-  const top = (title: string, back?: () => void, action?: ReactNode) => (
+  const worn = theirs ? library.partnerBadge : library.badge
+  const year = new Date().getFullYear()
+  const goal = theirs ? library.partnerGoal : library.goal
+  const done = goal ? seasonsIn(shows, ever, year) : 0
+  const reached = goal ? (
+    <>
+      <span>
+        <strong>
+          {done} / {goal}
+        </strong>{' '}
+        seasons in {year}
+      </span>
+      <progress value={Math.min(done, goal)} max={goal} />
+    </>
+  ) : null
+  const top = (title: string, back?: () => void, action?: ReactNode, badge?: Worn) => (
     <header>
-      <h1>{title}</h1>
+      <h1>
+        {title}
+        {badge && (
+          <span className="worn">
+            <BadgeIcon icon={badge.icon} />
+            <span>{badge.label}</span>
+          </span>
+        )}
+      </h1>
       {back ? (
         <button className="back" onClick={back}>
           ‹ Back
@@ -214,6 +248,15 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
     </ul>
   )
 
+  if (view === 'badges') {
+    return (
+      <main className="screen">
+        {top('Badges', () => onView('summary'))}
+        <BadgeList badges={badges.value} failed={badges.failed} onRetry={badges.retry} worn={library.badge} onWear={onWear} />
+      </main>
+    )
+  }
+
   if (view === 'watchlist') {
     return (
       <main className="screen">
@@ -270,6 +313,30 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
         <button className="back gear" aria-label="Settings" onClick={onSettings}>
           ⚙︎
         </button>,
+        worn,
+      )}
+      {theirs ? (
+        reached && <div className="goal">{reached}</div>
+      ) : (
+        <div className="records">
+          <button className="goal" onClick={() => setSetting(true)}>
+            {reached ?? <span>Set a {year} goal</span>}
+          </button>
+          <button className="badge-link" onClick={() => onView('badges')}>
+            Badges {badges.value?.filter((b) => b.have >= b.need).length || ''} <span>›</span>
+          </button>
+        </div>
+      )}
+      {setting && (
+        <GoalSheet
+          year={year}
+          value={library.goal}
+          onSave={(seasons) => {
+            onGoal?.(seasons)
+            setSetting(false)
+          }}
+          onClose={() => setSetting(false)}
+        />
       )}
       {!theirs && onRecap && (
         <button className="recap-entry" onClick={onRecap}>

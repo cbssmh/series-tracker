@@ -20,6 +20,13 @@ async function all<Row>(
   }
 }
 
+/** The app goes out before the database change is approved: a table not there yet reads as empty. */
+const optional = <T,>(rows: Promise<T[]>): Promise<T[]> =>
+  rows.catch((error) => {
+    if (error?.code === 'PGRST205' || error?.code === '42P01') return []
+    throw error
+  })
+
 function inGroups<T>(list: T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size))
 }
@@ -228,7 +235,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
 
     async load(): Promise<Library> {
       // Each request is a trip to the server, so whatever does not depend on another goes out together.
-      const [members, statuses, sends, favoriteRows, picks] = await Promise.all([
+      const [members, statuses, sends, favoriteRows, picks, goals, worn] = await Promise.all([
         // `*` so the app keeps working before the greeting column exists.
         all<{ user_id: string; display_name: string; greeting?: string | null }>((a, b) =>
           db.from('allowed_users').select('*').order('user_id').range(a, b),
@@ -248,6 +255,12 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         all<{ user_id: string; show_ids: number[] }>((a, b) =>
           db.from('year_picks').select('*').eq('year', recapYear(new Date())).order('user_id').range(a, b),
         ),
+        optional(all<{ user_id: string; seasons: number }>((a, b) =>
+          db.from('goals').select('*').eq('year', new Date().getFullYear()).order('user_id').range(a, b),
+        )),
+        optional(all<{ user_id: string; badge: string; label: string; icon: string }>((a, b) =>
+          db.from('worn_badges').select('*').order('user_id').range(a, b),
+        )),
       ])
       const me = members.find((m) => m.user_id === userId)
       if (!me) throw new Error('not-allowed')
@@ -262,7 +275,15 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       const favoritesOf = (id?: string) => favoriteRows.find((r) => r.user_id === id)?.show_ids ?? []
       const favorites = favoritesOf(userId)
       const partnerFavorites = favoritesOf(other?.user_id)
+      const wornBy = (id?: string) => {
+        const row = worn.find((r) => r.user_id === id)
+        return row && { id: row.badge, label: row.label, icon: row.icon }
+      }
       const names = {
+        goal: goals.find((r) => r.user_id === userId)?.seasons,
+        partnerGoal: goals.find((r) => r.user_id === other?.user_id)?.seasons,
+        badge: wornBy(userId),
+        partnerBadge: wornBy(other?.user_id),
         myName: me.display_name,
         partnerName: other?.display_name,
         greeting: me.greeting ?? undefined,
@@ -468,6 +489,10 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         table('recommendations', ['from_user', 'tmdb_id']),
         table('year_picks', ['user_id', 'year']),
       ])
+      const [goals, worn_badges] = await Promise.all([
+        optional(table('goals', ['user_id', 'year'])),
+        optional(table('worn_badges', ['user_id'])),
+      ])
       const ids = [...new Set([watches, show_status, reactions, season_reviews, series_reviews, recommendations].flat().map((r) => r.tmdb_id))]
       const [shows, seasons, episodes] = ids.length
         ? await Promise.all([
@@ -479,7 +504,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       return {
         app: 'series-tracker', version: 1, exportedAt: new Date().toISOString(), me: userId,
         members, shows, seasons, episodes, watches, show_status, reactions, season_reviews, series_reviews, favorites,
-        rewatches, recommendations, year_picks,
+        rewatches, recommendations, year_picks, goals, worn_badges,
       } satisfies Backup
     },
 
@@ -556,6 +581,21 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
 
     setYearPicks: (year, showIds) =>
       write('year_picks', [{ user_id: userId, year, show_ids: showIds }], 'user_id,year'),
+
+    async setGoal(year, seasons) {
+      if (seasons !== null) return write('goals', [{ user_id: userId, year, seasons }], 'user_id,year')
+      const { error } = await db.from('goals').delete().match({ user_id: userId, year })
+      if (error) throw error
+    },
+
+    async setBadge(badge) {
+      if (badge) {
+        const { id, label, icon } = badge
+        return write('worn_badges', [{ user_id: userId, badge: id, label, icon }], 'user_id')
+      }
+      const { error } = await db.from('worn_badges').delete().match({ user_id: userId })
+      if (error) throw error
+    },
 
     async recommend(show) {
       const cached_at = new Date().toISOString()

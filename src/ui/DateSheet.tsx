@@ -78,7 +78,7 @@ export function DateSheet({ min, value, onPick, onForget, onClose }: Props) {
 
 type WheelProps = { label: string; items: (string | number)[]; index: number; onIndex: (index: number) => void }
 
-function Wheel({ label, items, index, onIndex }: WheelProps) {
+export function Wheel({ label, items, index, onIndex }: WheelProps) {
   const list = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = list.current!

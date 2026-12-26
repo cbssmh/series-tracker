@@ -81,6 +81,8 @@ export function sampleStore(): Store {
     partnerShows: [...extra],
     partnerWatchlist: [{ id: 5, name: 'Second Tide', seasons: [] }],
     favorites: [1, 2],
+    partnerGoal: 20,
+    partnerBadge: { id: 'kdrama', label: 'Kdrama Lover', icon: '🇰🇷' },
     partnerFavorites: [6, 1, 7, 2],
     inbox: [{ id: 4, name: 'Glass Orchard', seasons: [] }],
     mine: [...upTo(1, 2, 3, 40), ...run(1, 2, 4, 4, 1), ...upTo(2, 2, 2, 2), ...run(3, 1, 7, 9, 5)],
@@ -129,6 +131,12 @@ export function sampleStore(): Store {
     async want(show) {
       Object.assign(library, dismissed(library, show.id))
       library.watchlist = [{ ...show, seasons: [] }, ...(library.watchlist ?? []).filter((s) => s.id !== show.id)]
+    },
+    async setGoal(_year, seasons) {
+      library.goal = seasons ?? undefined
+    },
+    async setBadge(badge) {
+      library.badge = badge ?? undefined
     },
     async setYearPicks(_year, showIds) {
       library.picks = showIds

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const OWNED = ['watches', 'show_status', 'reactions', 'season_reviews', 'series_reviews', 'favorites', 'rewatches', 'year_picks', 'recommendations']
+const OWNED = ['watches', 'show_status', 'reactions', 'season_reviews', 'series_reviews', 'favorites', 'rewatches', 'year_picks', 'recommendations', 'goals', 'worn_badges']
 
 export function restoreSql(backup, as) {
   if (backup?.app !== 'series-tracker' || backup.version !== 1) throw new Error('Not a series-tracker backup')

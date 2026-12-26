@@ -5,6 +5,7 @@ Track where you are in a show and share reactions without spoilers. Built for tw
 - One button per episode, with a reaction if you want one. The other person's stays locked until you have seen it.
 - A watchlist, and sending a show to the other person.
 - A profile with favourites, recent shows and a diary.
+- A yearly season goal, and badges to wear on your profile.
 - A year-end recap: countries, genres, decades, five-star shows, and what you both watched.
 
 ## Database tests

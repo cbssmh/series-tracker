@@ -21,6 +21,8 @@ export type Backup = {
   rewatches?: Row[]
   recommendations?: Row[]
   year_picks?: Row[]
+  goals?: Row[]
+  worn_badges?: Row[]
 }
 
 function cell(value: Row[string] | undefined): string {

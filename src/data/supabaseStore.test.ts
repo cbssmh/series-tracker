@@ -25,7 +25,7 @@ beforeEach(() => {
       tmdb_id: 1, season: 1, episode, air_date: '2020-01-01', runtime: 50, name: `Title ${episode}`,
     })),
     watches: [watch(me, 1), watch(me, 2), watch(them, 1)],
-    rewatches: [], reactions: [], season_reviews: [], series_reviews: [], favorites: [], recommendations: [], year_picks: [],
+    rewatches: [], reactions: [], season_reviews: [], series_reviews: [], favorites: [], recommendations: [], year_picks: [], goals: [], worn_badges: [],
   }
 })
 
@@ -48,6 +48,7 @@ async function server(input: RequestInfo | URL, init?: RequestInit): Promise<Res
   const method = init?.method ?? 'GET'
   const body = init?.body ? JSON.parse(String(init.body)) : undefined
   const rows = db[table]
+  if (!rows) return reply({ code: 'PGRST205', message: 'no such table' }, 404)
   if (method === 'GET') {
     const from = Number(url.searchParams.get('offset') ?? 0)
     return reply(rows.filter(matches).slice(from, from + Number(url.searchParams.get('limit') ?? 1000)))
@@ -76,6 +77,22 @@ const at = (episode: number) => ({ season: 1, episode })
 const now = '2026-12-25T10:00:00.000Z'
 
 describe('loading', () => {
+  it('opens before the goal and badge tables exist', async () => {
+    delete db.goals
+    delete db.worn_badges
+    const library = await store().load()
+    expect(library.goal).toBeUndefined()
+    expect(library.shows).toHaveLength(1)
+  })
+
+  it('reads my goal and their badge', async () => {
+    db.goals = [{ user_id: me, year: new Date().getFullYear(), seasons: 30 }]
+    db.worn_badges = [{ user_id: them, badge: 'critic', label: 'Critic', icon: '⭐' }]
+    const library = await store().load()
+    expect(library.goal).toBe(30)
+    expect(library.partnerBadge).toEqual({ id: 'critic', label: 'Critic', icon: '⭐' })
+  })
+
   it('keeps my records and theirs apart', async () => {
     const library = await store().load()
     expect(library.mine.map((w) => w.episode)).toEqual([1, 2])

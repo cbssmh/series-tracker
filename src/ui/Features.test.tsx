@@ -176,3 +176,27 @@ describe('diary', () => {
     expect(await screen.findAllByText('No date')).not.toHaveLength(0)
   })
 })
+
+describe('goal and badges', () => {
+  it('sets a season goal and takes it away', async () => {
+    const store = await open()
+    nav(/^Profile/)
+    tap(/Set a \d{4} goal/)
+    tap('Save')
+    await screen.findByText(/seasons in/)
+    expect((await store.load()).goal).toBe(12)
+    tap(/seasons in/)
+    tap('Remove goal')
+    await screen.findByText(/Set a \d{4} goal/)
+  })
+
+  it('wears an earned badge next to the name', async () => {
+    const store = await open()
+    nav(/^Profile/)
+    tap(/^Badges/)
+    tap(await screen.findByRole('button', { name: /^Wear / }).then((b) => b.getAttribute('aria-label')!))
+    await waitFor(async () => expect((await store.load()).badge).toBeDefined())
+    tap('‹ Back')
+    await waitFor(() => expect(document.querySelector('.worn')).not.toBeNull())
+  })
+})

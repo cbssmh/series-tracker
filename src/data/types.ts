@@ -30,6 +30,9 @@ export type EpisodeKey = Position & { showId: number }
 export type Reaction = EpisodeKey & { emoji: Emoji; mine: boolean }
 export type Review = { showId: number; season: number; rating: number; body: string; mine: boolean }
 
+/** The badge someone chose to show. Its text is stored, so the other phone needs nothing to draw it. */
+export type Worn = { id: string; label: string; icon: string }
+
 export type Library = {
   shows: Show[]
   /** The viewing each show is on now; progress is counted from these. */
@@ -71,6 +74,11 @@ export type Library = {
   /** The shows each of us chose for the year's recap. */
   picks?: number[]
   partnerPicks?: number[]
+  /** Seasons each of us means to finish this year. */
+  goal?: number
+  partnerGoal?: number
+  badge?: Worn
+  partnerBadge?: Worn
 }
 
 /** The only door to user data. A Supabase version will replace the sample one. */
@@ -101,6 +109,9 @@ export interface Store {
   dismissRecommendation(showId: number): Promise<void>
   /** Keeps which shows belong to a year's recap. */
   setYearPicks(year: number, showIds: number[]): Promise<void>
+  /** Seasons to finish in a year; null takes the goal away. */
+  setGoal(year: number, seasons: number | null): Promise<void>
+  setBadge(badge: Worn | null): Promise<void>
   search(query: string): Promise<Found[]>
   details(showId: number): Promise<Show>
   /** Genre, country and first year of several shows at once. One that cannot be found is left out. */
