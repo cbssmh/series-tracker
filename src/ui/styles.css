@@ -58,7 +58,7 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .picker .poster { width: calc(24dvh * 2 / 3); margin: 0 auto 12px; }
 .credit { margin-top: 32px; font-size: 11px; color: var(--sub); text-align: center; }
 .undo { display: block; margin: 4px auto 0; background: none; color: var(--sub); min-height: 44px; padding: 0 16px; font-size: 14px; }
-.tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #fff8fa; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: rgb(255 248 250 / 0.72); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .tabs button { flex: 1; min-height: 56px; background: none; color: var(--sub); font-size: 14px; text-transform: uppercase; letter-spacing: 0.08em; }
 .tabs button[aria-current='page'] { color: var(--ink); font-weight: 700; }
 .toast { bottom: calc(env(safe-area-inset-bottom) + 68px); }
@@ -264,7 +264,7 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* The date sheet */
 .sheet-back { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; background: rgb(61 31 43 / 0.35); animation: fade 0.25s ease-out; }
-.sheet { width: 100%; max-width: 480px; margin: 0 auto; padding: 8px 16px calc(env(safe-area-inset-bottom) + 12px); border-radius: 16px 16px 0 0; background: var(--card); animation: rise 0.34s cubic-bezier(0.32, 0.72, 0, 1); }
+.sheet { width: 100%; max-width: 480px; margin: 0 auto; padding: 8px 16px calc(env(safe-area-inset-bottom) + 12px); border-radius: 16px 16px 0 0; background: rgb(255 255 255 / 0.82); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); box-shadow: inset 0 1px 0 #fff; animation: rise 0.34s cubic-bezier(0.32, 0.72, 0, 1); }
 @keyframes rise { from { transform: translateY(100%); } }
 .sheet-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
 .sheet-top button { background: none; min-height: 44px; padding: 0 4px; color: var(--sub); font-size: 16px; }
@@ -360,11 +360,11 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .screen header button.more:active:not(:disabled), .recap-entry:active:not(:disabled) { transform: none; opacity: 1; }
 
 /* Home: the poster takes the height left over once the title and the button under it have theirs. */
-.card .poster { width: min(100%, calc(max(32dvh, min(100dvh - 500px, 48dvh)) * 2 / 3)); }
-.card .poster { transition: width 0.35s cubic-bezier(0.32, 0.72, 0, 1); }
+.card > .open { width: min(100%, calc(max(32dvh, min(100dvh - 500px, 48dvh)) * 2 / 3)); }
+.card > .open { transition: width 0.35s cubic-bezier(0.32, 0.72, 0, 1); }
 /* While a reaction is asked, the poster makes room so the emojis and Undo stay on screen. */
-.card:has(.ask) .poster { width: min(100%, calc(max(24dvh, min(100dvh - 600px, 40dvh)) * 2 / 3)); }
-.card:has(.rate) .poster { width: min(100%, calc(max(20dvh, min(100dvh - 660px, 34dvh)) * 2 / 3)); }
+.card:has(.ask) > .open { width: min(100%, calc(max(24dvh, min(100dvh - 600px, 40dvh)) * 2 / 3)); }
+.card:has(.rate) > .open { width: min(100%, calc(max(20dvh, min(100dvh - 660px, 34dvh)) * 2 / 3)); }
 
 .recap header { border: 0; }
 .recap .world .lit circle { r: 2.3px; }
@@ -419,4 +419,14 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
   /* filter, not opacity, so a switched-off button still looks switched off */
   @keyframes beside { 0%, 8% { filter: opacity(0); } 40%, 60% { filter: none; } 92%, 100% { filter: opacity(0); } }
   @keyframes peek { 0% { transform: translateX(-90px); } 40%, 60% { transform: none; } 100% { transform: translateX(90px); } }
+}
+
+/* The large posters get the look of glass: a lit rim and a soft reflection from the top left. */
+.card > .open, .record:not(.small) > button:has(> .poster) { position: relative; display: block; margin: 0 auto; padding: 0; background: none; border-radius: 12px; }
+.record:not(.small) > button:has(> .poster) { width: calc(24dvh * 2 / 3); margin-bottom: 8px; }
+.card > .open > .poster, .record:not(.small) > button > .poster { width: 100%; margin: 0; border-radius: 12px; }
+.card > .open::after, .record:not(.small) > button:has(> .poster)::after {
+  content: ''; position: absolute; inset: 0; border-radius: 12px; pointer-events: none;
+  background: linear-gradient(155deg, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0.05) 28%, transparent 46%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.36), inset 0 1.5px 0 rgb(255 255 255 / 0.6), inset 0 -1px 0 rgb(255 255 255 / 0.18);
 }
