@@ -156,7 +156,7 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .feed .when { flex: 0 0 auto; align-self: flex-start; color: #6b7782; font-size: 13px; }
 .stars-given { color: #00c46a; }
 /* The diary: days under their month; tapping the month blurs it and shows what it came to. */
-.screen section { position: relative; }
+.diary-month { position: relative; }
 .screen button.month { width: 100%; min-height: 44px; padding: 0; background: none; text-align: left; color: #93a1ad; font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; border-bottom: 1px solid #2c343c; }
 .journal { transition: filter 0.3s, opacity 0.3s; }
 .journal.veiled { filter: blur(9px); opacity: 0.45; }

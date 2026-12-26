@@ -159,6 +159,7 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         partnerName: other?.display_name,
         greeting: me.greeting ?? undefined,
         since: Object.fromEntries(watching.map((w) => [w.tmdb_id, w.updated_at])),
+        partnerSince: Object.fromEntries(theirs.map((w) => [w.tmdb_id, w.updated_at])),
         partnerDropped: theirs.filter((w) => w.status === 'dropped').map((w) => w.tmdb_id),
       }
       const dropped = watching.filter((w) => w.status === 'dropped').map((w) => w.tmdb_id)

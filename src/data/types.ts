@@ -35,6 +35,8 @@ export type Library = {
   dropped: number[]
   /** When each show was added or last resumed, by show id. */
   since?: Record<number, string>
+  /** The same for the other person. */
+  partnerSince?: Record<number, string>
   myName?: string
   partnerName?: string
   greeting?: string

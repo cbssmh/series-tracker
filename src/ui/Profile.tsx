@@ -155,16 +155,16 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
   const whose = theirs ? `${name} · ` : ''
 
   // The four touched last: what is on the go shows how far, what is finished shows the stars.
+  // A real watch date counts first. Without one, when the show was added.
+  const since = (theirs ? library.partnerSince : library.since) ?? {}
   const touched = (id: number) =>
-    Math.max(
-      0,
-      ...ever.filter((w) => w.showId === id && w.watchedAt).map((w) => Date.parse(w.watchedAt!)),
-    ) || (theirs ? 0 : Date.parse(library.since?.[id] ?? '') || 0)
+    Math.max(0, ...ever.filter((w) => w.showId === id && w.watchedAt).map((w) => Date.parse(w.watchedAt!)))
+  const added = (id: number) => Date.parse(since[id] ?? '') || 0
   const stopped = (theirs ? library.partnerDropped : library.dropped) ?? []
   const recent = shows
     .filter((s, i) => shows.findIndex((o) => o.id === s.id) === i)
     .filter((s) => !stopped.includes(s.id) && ever.some((w) => w.showId === s.id))
-    .sort((a, b) => touched(b.id) - touched(a.id))
+    .sort((a, b) => touched(b.id) - touched(a.id) || added(b.id) - added(a.id))
     .slice(0, 4)
     .map((show) => {
       const season = currentSeason(show, watches, utcDate(new Date()))
@@ -172,10 +172,13 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
       const seen = season.episodes.filter((e) =>
         watches.some((w) => w.showId === show.id && w.season === season.number && w.episode === e.number),
       ).length
-      // Every listed episode watched at some time: the stars, not a bar.
-      const all = show.seasons.every((n) =>
-        n.episodes.every((e) => ever.some((w) => w.showId === show.id && w.season === n.number && w.episode === e.number)),
-      )
+      // Every listed episode watched: the stars, not a bar. While watching again, the bar is back.
+      const has = (list: typeof watches) =>
+        show.seasons.every((n) =>
+          n.episodes.every((e) => list.some((w) => w.showId === show.id && w.season === n.number && w.episode === e.number)),
+        )
+      const again = ((theirs ? library.partnerPast : library.past) ?? []).some((w) => w.showId === show.id)
+      const all = has(again ? watches : ever)
       return { show, season, last, seen, done: all ? finished.find((f) => f.show.id === show.id) : undefined }
     })
   const watchlist = (theirs ? library.partnerWatchlist : library.watchlist) ?? []
@@ -218,7 +221,7 @@ export function Profile({ library, theirs = false, view, onView, onOpen, onFavor
         {!lines.length && <p className="none">Episodes checked off show up here.</p>}
         {lines.length > 0 && <p className="none">Episodes without a date are not listed. Open one to set it.</p>}
         {months.map((m) => (
-          <section key={m.name}>
+          <section key={m.name} className="diary-month">
             <button className="month" onClick={() => setGlance(m.name)}>
               {m.name}
             </button>

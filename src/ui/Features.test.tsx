@@ -71,4 +71,39 @@ describe('profile', () => {
     for (const line of [/^Finished/, /^Diary/, /^Watchlist/]) expect(screen.getByRole('button', { name: line })).toBeTruthy()
     expect(document.querySelector('.journal')).toBeNull()
   })
+
+  const names = () =>
+    within(screen.getByRole('heading', { name: 'Recent' }).closest('header')!.nextElementSibling as HTMLElement)
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label'))
+
+  it('orders shows without any date by when they were added', async () => {
+    const store = sampleStore()
+    const library = await store.load()
+    const undated = library.mine.map((w) => ({ ...w, watchedAt: null }))
+    const ids = [...new Set(undated.map((w) => w.showId))]
+    // The last one in the list was added most recently.
+    const since = Object.fromEntries(ids.map((id, i) => [id, `2026-12-${10 + i}T00:00:00Z`]))
+    vi.spyOn(store, 'load').mockResolvedValue({ ...library, mine: undated, past: [], since })
+    await open(store)
+    nav(/^Profile/)
+    const newest = library.shows.find((s) => s.id === ids.at(-1))!.name
+    expect(names()[0]).toBe(newest)
+  })
+
+  it('shows progress, not stars, while a finished show is watched again', async () => {
+    const store = sampleStore()
+    const library = await store.load()
+    const show = library.shows[0]
+    const all = show.seasons.flatMap((s) =>
+      s.episodes.map((e) => ({ showId: show.id, season: s.number, episode: e.number, watchedAt: '2026-01-01T00:00:00Z' })),
+    )
+    const now = { ...all[0], round: 2, watchedAt: new Date().toISOString() }
+    vi.spyOn(store, 'load').mockResolvedValue({ ...library, mine: [now], past: all, rounds: { [show.id]: 2 } })
+    render(<Home store={store} />)
+    await screen.findByRole('navigation')
+    nav(/^Profile/)
+    const card = screen.getByRole('heading', { name: 'Recent' }).closest('header')!.nextElementSibling as HTMLElement
+    expect(within(card).getByRole('button', { name: show.name }).querySelector('progress')).toBeTruthy()
+  })
 })
