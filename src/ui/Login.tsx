@@ -26,7 +26,7 @@ export function Login({ db }: { db: SupabaseClient }) {
 
   return (
     <form className="login" onSubmit={submit}>
-      <h2>Series Tracker</h2>
+      <h2>Kiki Drama</h2>
       <input name="email" type="email" placeholder="Email" aria-label="Email" autoComplete="username" required />
       <input name="password" type="password" placeholder="Password" aria-label="Password" autoComplete="current-password" required />
       <button className="watched" disabled={busy}>Sign in</button>

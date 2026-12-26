@@ -1,9 +1,12 @@
 {
-  "name": "Series Tracker",
-  "short_name": "Series",
+  "name": "Kiki Drama",
+  "short_name": "Kiki Drama",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#14181c",
-  "theme_color": "#14181c",
-  "icons": [{ "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+  "background_color": "#fdf3f5",
+  "theme_color": "#fdf3f5",
+  "icons": [
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
 }

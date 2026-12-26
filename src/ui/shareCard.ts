@@ -9,20 +9,20 @@ export function shareCard(year: number, stats: Recap): Promise<File | null> {
   canvas.height = 1920
   const c = canvas.getContext('2d')
   if (!c) return Promise.resolve(null)
-  const text = (value: string, y: number, size: number, color = '#e8edf2', weight = 600) => {
+  const text = (value: string, y: number, size: number, color = '#3d1f2b', weight = 600) => {
     c.fillStyle = color
     c.font = `${weight} ${size}px -apple-system, system-ui, sans-serif`
     c.textAlign = 'center'
     c.fillText(value, 540, y, 960)
   }
-  c.fillStyle = '#14181c'
+  c.fillStyle = '#fdf3f5'
   c.fillRect(0, 0, 1080, 1920)
-  text(`my ${year} in shows`, 190, 48, '#93a1ad')
+  text(`my ${year} in shows`, 190, 48, '#7c5663')
 
   const scale = 960 / MAP.width
   const lit = new Set(stats.countries.map((x) => x.name))
   for (const [code, at] of Object.entries(DOTS)) {
-    c.fillStyle = lit.has(code) ? '#00c46a' : '#34404a'
+    c.fillStyle = lit.has(code) ? '#0c6b54' : '#e8cdd5'
     for (let i = 0; i < at.length; i += 2) {
       c.beginPath()
       c.arc(60 + at[i] * scale, 260 + at[i + 1] * scale, 1.4 * scale, 0, 7)
@@ -37,8 +37,8 @@ export function shareCard(year: number, stats: Recap): Promise<File | null> {
     [stats.decades.length ? `${[...stats.decades].sort((a, b) => b.n - a.n)[0].year}s` : '–', 'your era'],
   ]
   facts.forEach(([value, label], i) => {
-    text(value, 860 + i * 240, 110, i === 0 ? '#00c46a' : '#e8edf2', 700)
-    text(label, 925 + i * 240, 40, '#93a1ad', 500)
+    text(value, 860 + i * 240, 110, i === 0 ? '#0c6b54' : '#3d1f2b', 700)
+    text(label, 925 + i * 240, 40, '#7c5663', 500)
   })
   return new Promise((resolve) =>
     canvas.toBlob((blob) => resolve(blob && new File([blob], `${year}-shows.png`, { type: 'image/png' })), 'image/png'),

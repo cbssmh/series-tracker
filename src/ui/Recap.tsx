@@ -76,7 +76,7 @@ function MapCard({ stats }: { stats: Stats }) {
   )
 }
 
-const RINGS = ['#00c46a', '#3fb98a', '#8fa9a0']
+const RINGS = ['#0c6b54', '#4fb597', '#b03a64']
 
 function GenreCard({ stats }: { stats: Stats }) {
   return (
@@ -86,7 +86,7 @@ function GenreCard({ stats }: { stats: Stats }) {
           const r = 86 - i * 24
           return (
             <g key={g.name} transform="rotate(-90 100 100)">
-              <circle cx="100" cy="100" r={r} stroke="#232b33" />
+              <circle cx="100" cy="100" r={r} stroke="#f1dce1" />
               <circle
                 className="fill" cx="100" cy="100" r={r} stroke={RINGS[i]} pathLength={100}
                 strokeDasharray={`${(g.n / stats.shows) * 100} 100`} style={later(i)}
