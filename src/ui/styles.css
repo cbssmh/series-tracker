@@ -497,7 +497,9 @@ header h1 .worn { min-width: 0; max-width: 130px; }
 }
 /* The bar of a pushed screen stays on top, and turns to glass once something is under it. */
 .screen > header.nav { position: sticky; top: 0; z-index: 4; margin: calc(-12px - env(safe-area-inset-top)) -24px 12px; padding: calc(12px + env(safe-area-inset-top)) 24px 0; transition: background-color 0.25s; }
-.scrolled .screen > header.nav { background: rgb(251 232 238 / 0.82); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 0.5px 0 var(--line); }
+.scrolled .screen > header.nav { background: var(--bg); box-shadow: 0 0.5px 0 var(--line); }
+/* The diary under a tab has no bar of its own; this one comes once its title has gone, to name the month. */
+.screen > header.nav.compact { position: fixed; left: 0; right: 0; top: 0; margin: 0; }
 button.worn { min-height: 44px; padding: 0; background: none; }
 
 /* No scroll bar on any screen or sheet; the content itself shows there is more. */
@@ -515,3 +517,6 @@ main.home .carousel { margin: auto 0; flex-shrink: 0; }
 /* The worn medal sits beside the title as one mark, with a full-size place to tap. */
 header h1:has(.worn), header.root h1:has(.worn) { display: flex; align-items: center; }
 header h1 button.worn { justify-content: center; min-width: 44px; min-height: 44px; margin-left: 2px; padding: 0; background: none; font-size: 20px; }
+
+/* The dim starts under the clock: iOS tints its status bar from a fixed layer, and kept that tint after it closed. */
+.sheet-back { top: env(safe-area-inset-top); }

@@ -81,6 +81,10 @@ describe('badges', () => {
   it('names the actor and falls back to initials without a photo', () => {
     expect(all.find((b) => b.id === 'actor-9')).toMatchObject({ name: 'Mina Park Fan', icon: 'MP', have: 3 })
   })
+  it('lists every badge there is to earn, begun or not', () => {
+    expect(all.find((b) => b.id === 'genre-Western')).toMatchObject({ have: 0, need: 5 })
+    expect(all.find((b) => b.id === 'combo-anime')).toMatchObject({ have: 0, need: 5 })
+  })
   it('keeps one locked row for actors until one qualifies', () => {
     const none = badges(library({ shows, mine }), '2026-12-27', facts, { 1: [person] })
     expect(none.find((b) => b.id === 'actor')).toMatchObject({ have: 1, need: 3 })

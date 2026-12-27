@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { airedEpisodes, currentSeason, nextEpisode, timeAgo, dayLabel, diary, finishedSeasons, homeOrder, upcomingDate, allAired } from './progress'
+import { airedEpisodes, currentSeason, nextEpisode, timeAgo, dayLabel, diary, homeOrder, upcomingDate, allAired } from './progress'
 import type { Show, Watch } from './types'
 
 const show: Show = {
@@ -51,19 +51,8 @@ describe('airedEpisodes', () => {
 })
 
 describe('My screen', () => {
-  const show = {
-    id: 9, name: 'X',
-    seasons: [
-      { number: 1, episodes: [{ number: 1, airDate: '2020-01-01' }, { number: 2, airDate: '2020-01-01' }] },
-      { number: 2, episodes: [] },
-    ],
-  }
   const watch = (episode: number, watchedAt: string | null) => ({ showId: 9, season: 1, episode, watchedAt })
 
-  it('shelves only seasons watched in full, never empty ones', () => {
-    expect(finishedSeasons([show], [watch(1, null)])).toEqual([])
-    expect(finishedSeasons([show], [watch(1, null), watch(2, null)]).map((f) => f.season.number)).toEqual([1])
-  })
 
   it('lists dated watches newest first and leaves undated ones out', () => {
     const days = diary([watch(1, '2026-12-20T12:00:00Z'), watch(2, '2026-12-25T12:00:00Z'), watch(3, null)])

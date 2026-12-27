@@ -50,12 +50,14 @@ export function WornBadge({ badge }: { badge: Worn }) {
   )
 }
 
+const NEXT = 3
 const earned = (b: Badge) => b.have >= b.need
 const progress = (b: Badge) => `${b.have.toLocaleString('en-US')} / ${b.need.toLocaleString('en-US')}`
 
 /** Medals three across; what each takes is behind a tap. */
 export function BadgeList({ badges, failed, onRetry, worn, onWear }: Props) {
   const [openId, setOpenId] = useState<string>()
+  const [every, setEvery] = useState(false)
   if (failed) {
     return (
       <>
@@ -74,11 +76,20 @@ export function BadgeList({ badges, failed, onRetry, worn, onWear }: Props) {
       : badges
   const open = all.find((b) => b.id === openId)
   const wearing = !!open && worn?.id === open.id
+  // Every earned one, then the three closest to being earned; the others wait behind a tap.
+  const close = (b: Badge) => b.have / b.need
+  const next = all
+    .filter((b) => !earned(b))
+    .sort((a, b) => close(b) - close(a) || a.need - a.have - (b.need - b.have))
+  const got = all.filter(earned)
+  // A worn one that is no longer earned stays in sight, to be taken off.
+  const kept = next.filter((b, i) => i < NEXT || b.id === worn?.id)
+  const shown = [...got, ...(every ? next : kept)]
+  const more = next.length - kept.length
   return (
     <>
       <ul className="badges">
-        {/* Earned ones first; the order within each half stays put. */}
-        {[...all].sort((a, b) => Number(earned(b)) - Number(earned(a))).map((b) => (
+        {shown.map((b) => (
           <li key={b.id} className={earned(b) ? undefined : 'locked'}>
             <button aria-description={earned(b) ? 'Earned' : 'Locked'} onClick={() => setOpenId(b.id)}>
               <span className="medal">
@@ -90,6 +101,11 @@ export function BadgeList({ badges, failed, onRetry, worn, onWear }: Props) {
           </li>
         ))}
       </ul>
+      {more > 0 && (
+        <button className="drop" aria-expanded={every} onClick={() => setEvery(!every)}>
+          {every ? 'Show less' : `Show all ${all.length}`}
+        </button>
+      )}
       {open &&
         <Sheet label={open.name} className="award" onClose={() => setOpenId(undefined)}>
           <div className="sheet-top">

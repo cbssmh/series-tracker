@@ -165,7 +165,11 @@ describe('diary', () => {
   it('leaves out what has no date, and says so on the finished poster', async () => {
     const store = sampleStore()
     const library = await store.load()
-    vi.spyOn(store, 'load').mockResolvedValue({ ...library, mine: library.mine.map((w) => ({ ...w, watchedAt: null })), past: [] })
+    vi.spyOn(store, 'load').mockResolvedValue({ ...library, // Paper Kingdom seen to the end, so there is a finished show to carry the mark.
+      mine: [
+        ...library.mine.filter((w) => w.showId !== 3),
+        ...Array.from({ length: 10 }, (_, i) => ({ showId: 3, season: 1, episode: i + 1, watchedAt: null })),
+      ].map((w) => ({ ...w, watchedAt: null })), past: [] })
     await open(store)
     nav(/^Profile/)
     tap(/^Diary/)
@@ -178,6 +182,19 @@ describe('diary', () => {
 })
 
 describe('awards', () => {
+  it('shows three of those still to earn, and the rest on a tap', async () => {
+    await open()
+    nav(/^Profile/)
+    tap(/^Awards/)
+    await screen.findByText('1,000 Minutes')
+    const locked = () => document.querySelectorAll('.badges li.locked').length
+    expect(locked()).toBe(3)
+    tap(/^Show all/)
+    expect(locked()).toBeGreaterThan(20)
+    tap('Show less')
+    expect(locked()).toBe(3)
+  })
+
   it('sets a show goal and takes it away', async () => {
     const store = await open()
     nav(/^Profile/)

@@ -62,6 +62,10 @@ Fixed: the other person's reactions show only after watching; no running cost; r
 | Activity turns over to my diary, a tap on the worn medal shows it, the after-finishing rating is a sheet, an unstarted show keeps its poster | Shorter ways in; a task that returns where it was comes up as a sheet |
 | A badge is one condition (5 finished shows of a kind), named for what was watched and who that makes me: plain English, two words at most, no national clichés | A new one is one line in a table and reads at a glance |
 | Stars save when tapped or when a drag lifts; taking off a rating that has a note waits for Save | Logging is easy and can be corrected; a note is not lost by a slip |
+| Awards shows what is earned and the three closest to it; all the others, unbegun too, open on a tap | Showing one per family hid badges already begun |
+| A finished show is one with every aired episode watched, on the profile as for badges | The profile counted a single season, so the two numbers disagreed |
+| The top bar is solid, and a diary's bar names the month being read, under the tab as when opened from the profile | Titles broke up behind the glass; one job looks the same in both places |
+| The dim behind a sheet starts under the clock | iOS kept the dim's tint on the status bar after the sheet had closed |
 
 ## Problems found in use
 | Problem | Fix |

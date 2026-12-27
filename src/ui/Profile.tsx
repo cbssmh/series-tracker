@@ -3,8 +3,8 @@ import {
   currentSeason,
   duration,
   everMine,
+  airedEpisodes,
   everPartner,
-  finishedSeasons,
   lastWatched,
   minutes,
   utcDate,
@@ -12,10 +12,11 @@ import {
 import { recapYear } from '../data/recap'
 import { episodeLabel, rows, theirRatings, type Row } from '../data/rows'
 import type { Library, Show, Store, Worn } from '../data/types'
-import { showsFinishedIn, badgeName } from '../data/records'
+import { showsFinishedIn, finishedShows, badgeName } from '../data/records'
 import { BadgeList, WornBadge } from './Badges'
 import { GoalSheet } from './GoalSheet'
 import { useBadges } from './useBadges'
+import { useMonthAtTop } from './useMonthAtTop'
 import { Poster } from './Poster'
 import { Lock } from './Lock'
 import { stars } from './stars'
@@ -50,6 +51,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   const [setting, setSetting] = useState(false)
   // Only my own badges are worked out: theirs would miss the ratings still locked to me.
   const badges = useBadges(store, library, today, !theirs)
+  const at = useMonthAtTop(view === 'diary')
   // The month whose time is being glanced at.
   const [glance, setGlance] = useState<string>()
   useEffect(() => {
@@ -70,15 +72,14 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   const rated = library.reviews.filter((r) => r.mine !== theirs)
   // What was finished and the diary cover every viewing; progress only the current one.
   const ever = theirs ? everPartner(library) : everMine(library)
-  const seasonsDone = finishedSeasons(shows, ever)
-  // One poster per show; a rating for the whole series stands for its seasons.
-  const ids = [
-    ...new Set([...seasonsDone.map((f) => f.show.id), ...rated.filter((r) => r.season === 0).map((r) => r.showId)]),
-  ].filter(byId)
-  const finished = ids.map((id) => {
-    const show = byId(id)!
+  // Only shows with every aired episode watched, as the badges count; the one watched last first.
+  const lastSeen = (id: number) =>
+    Math.max(0, ...ever.filter((w) => w.showId === id && w.watchedAt).map((w) => Date.parse(w.watchedAt!)))
+  const done = [...new Map(finishedShows(shows, ever, today).map((s) => [s.id, s])).values()]
+  const finished = done.sort((a, b) => lastSeen(b.id) - lastSeen(a.id)).map((show) => {
+    const id = show.id
     const whole = rated.find((r) => r.showId === id && r.season === 0)
-    const numbers = seasonsDone.filter((f) => f.show.id === id).map((f) => f.season.number)
+    const numbers = [...new Set(airedEpisodes(show, today).map((e) => e.season))]
     const latest = Math.max(...numbers, 0)
     const season = show.seasons.find((s) => s.number === latest) ?? show.seasons[0]
     const rating = whole?.rating || rated.find((r) => r.showId === id && r.season === latest)?.rating
@@ -155,7 +156,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   const worn = saved && { ...saved, label: badgeName(saved.id, saved.label) }
   const year = new Date().getFullYear()
   const goal = library.goal
-  const done = goal ? showsFinishedIn(shows, ever, year) : 0
+  const thisYear = goal ? showsFinishedIn(shows, ever, year) : 0
   const top = (title: string, back?: () => void, action?: ReactNode, badge?: Worn) => (
     <header className={back ? 'nav' : 'root'}>
       <h1>
@@ -186,14 +187,12 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   // What is on the go, the one watched last first. A show with every episode watched is under Finished.
   // A real watch date counts first. Without one, when the show was added.
   const since = (theirs ? library.partnerSince : library.since) ?? {}
-  const touched = (id: number) =>
-    Math.max(0, ...ever.filter((w) => w.showId === id && w.watchedAt).map((w) => Date.parse(w.watchedAt!)))
   const added = (id: number) => Date.parse(since[id] ?? '') || 0
   const stopped = (theirs ? library.partnerDropped : library.dropped) ?? []
   const watching = shows
     .filter((s, i) => shows.findIndex((o) => o.id === s.id) === i)
     .filter((s) => !stopped.includes(s.id) && ever.some((w) => w.showId === s.id))
-    .sort((a, b) => touched(b.id) - touched(a.id) || added(b.id) - added(a.id))
+    .sort((a, b) => lastSeen(b.id) - lastSeen(a.id) || added(b.id) - added(a.id))
     .flatMap((show) => {
       const season = currentSeason(show, watches, utcDate(new Date()))
       const last = lastWatched(watches, show.id)
@@ -241,11 +240,11 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
         {top('Awards', () => onView('summary'))}
         <button className="goal" onClick={() => setSetting(true)}>
           {/* The ring fills with the shows finished this year. */}
-          <span className="ring" style={{ '--done': `${goal ? Math.min(done / goal, 1) * 100 : 0}%` } as CSSProperties}>
+          <span className="ring" style={{ '--done': `${goal ? Math.min(thisYear / goal, 1) * 100 : 0}%` } as CSSProperties}>
             <span>
               {goal ? (
                 <>
-                  <strong>{done}</strong>
+                  <strong>{thisYear}</strong>
                   <small>
                     of {goal} {goal === 1 ? 'show' : 'shows'}
                   </small>
@@ -297,7 +296,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
     return (
       <main className="screen">
         {top(`${whose}Finished`, () => onView('summary'))}
-        {!finished.length && <p className="none">Seasons finished show up here.</p>}
+        {!finished.length && <p className="none">Shows finished show up here.</p>}
         {grid(finished)}
       </main>
     )
@@ -306,7 +305,12 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   if (view === 'diary') {
     return (
       <main className="screen">
-        {header ?? top(`${whose}Diary`, () => onView('summary'))}
+        {header ?? top(at ? `${whose}${at}` : `${whose}Diary`, () => onView('summary'))}
+        {header && at && (
+          <header className="nav compact">
+            <h1>{at}</h1>
+          </header>
+        )}
         {!lines.length && <p className="none">Watches with a date show up here.</p>}
         {months.map((m) => (
           <section key={m.name} className="diary-month">

@@ -95,13 +95,6 @@ export function badgeName(id: string, saved: string): string {
 
 const NEED = 5
 
-/** Every one earned, and the one closest to it; a row for each of the rest would bury the list. */
-function nearest<T extends { have: number; need: number; name: string }>(list: T[]): T[] {
-  return list
-    .sort((a, b) => b.have - a.have)
-    .filter((x, i, all) => x.have >= x.need || i === all.findIndex((y) => y.have < y.need))
-}
-
 const fan = (name: string) => `${name} Fan`
 
 export function badges(
@@ -132,25 +125,18 @@ export function badges(
     { id: 'minutes-10000', icon: '🌙', name: '10,000 Minutes', how: 'Watch 10,000 minutes', have: watched, need: 10000 },
   ]
 
-  // Before anything is finished, the Korean one stands for its row.
-  const byCountry = nearest(
-    COUNTRIES.map(({ code, id, icon, name, of }) => ({
-      id, icon, name, how: `Finish ${NEED} ${of} shows`, have: countries.filter((c) => c === code).length, need: NEED,
-    })),
-  )
-  const byGenre = nearest(
-    Object.entries(GENRES).map(([genre, [icon, name]]) => ({
-      id: `genre-${genre}`, icon, name, how: `Finish ${NEED} ${genre} shows`,
-      have: finished.filter((s) => facts[s.id]?.genres?.includes(genre)).length, need: NEED,
-    })),
-  ).filter((b) => b.have)
-  const combos = nearest(
-    COMBOS.map(({ country, genre, ...combo }) => ({
-      ...combo,
-      have: finished.filter((s) => facts[s.id]?.countries?.includes(country) && facts[s.id]?.genres?.includes(genre)).length,
-      need: NEED,
-    })),
-  ).filter((b) => b.have)
+  const byCountry = COUNTRIES.map(({ code, id, icon, name, of }) => ({
+    id, icon, name, how: `Finish ${NEED} ${of} shows`, have: countries.filter((c) => c === code).length, need: NEED,
+  }))
+  const byGenre = Object.entries(GENRES).map(([genre, [icon, name]]) => ({
+    id: `genre-${genre}`, icon, name, how: `Finish ${NEED} ${genre} shows`,
+    have: finished.filter((s) => facts[s.id]?.genres?.includes(genre)).length, need: NEED,
+  }))
+  const combos = COMBOS.map(({ country, genre, ...combo }) => ({
+    ...combo,
+    have: finished.filter((s) => facts[s.id]?.countries?.includes(country) && facts[s.id]?.genres?.includes(genre)).length,
+    need: NEED,
+  }))
 
   const people = new Map<number, Person>()
   const appearances: number[] = []
