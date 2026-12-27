@@ -40,7 +40,8 @@ Fixed: the other person's reactions show only after watching; no running cost; r
 | Second viewings live in `rewatches`, `watches` keeps the first | Old data and the spoiler lock stay as they were, and the deployed app keeps working |
 | Migrations only add | The app and the database are not updated at the same instant |
 | Episode titles blurred until seen | A title can give away the plot |
-| A sent show waits on the watchlist, covered until tapped | A card on Home stayed in the way |
+| ~~A sent show waits on the watchlist, covered until tapped~~ Replaced by the popup below | A card on Home stayed in the way |
+| A sent show is asked about once in a popup as the app opens: Watch later keeps it; No thanks, or closing it, turns it down | Waiting on the watchlist, it could go unnoticed |
 | The recap ticks every show not dated to another year | Many are added without a date; unticking a few is easier |
 | "Together" shows only what both watched | Hours and ratings side by side invited comparison |
 | Loading goes out in two rounds | One request after another made every start and save slow |

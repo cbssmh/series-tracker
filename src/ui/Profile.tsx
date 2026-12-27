@@ -218,9 +218,6 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
     </ul>
   )
   const watchlist = (theirs ? library.partnerWatchlist : library.watchlist) ?? []
-  // Mine holds what was sent to me too, as under Home; a show in both is one.
-  const kept = theirs ? watchlist : [...watchlist, ...(library.inbox ?? [])]
-  const waiting = new Set(kept.map((s) => s.id)).size
   const later = (list: Show[]) => (
     <ul className="four done">
       {list.map((show) => (
@@ -398,7 +395,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
       {!watching.length && <p className="none">Nothing on the go.</p>}
       {onTheGo(watching.slice(0, 4))}
       {section('Finished', 'finished', finished.length)}
-      {section('Watchlist', 'watchlist', waiting)}
+      {section('Watchlist', 'watchlist', watchlist.length)}
       {section('Diary', 'diary')}
       {!theirs && section('Awards', 'badges', badges.value?.filter((b) => b.have >= b.need).length)}
     </main>

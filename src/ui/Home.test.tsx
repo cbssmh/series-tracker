@@ -14,12 +14,19 @@ afterEach(() => {
   localStorage.clear()
 })
 
+/** The sample data with nothing sent across, so that no question is over the screen under test. */
+function calm() {
+  const store = sampleStore()
+  void store.dismissRecommendation(4)
+  return store
+}
+
 const tap = (name: string | RegExp) => fireEvent.click(screen.getAllByRole('button', { name })[0])
 const confirm = () => fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }))
 const see = (text: string | RegExp) => screen.findByText(text)
 const title = () => screen.getByRole('heading', { level: 1 }).textContent
 
-async function open(store: Store = sampleStore()) {
+async function open(store: Store = calm()) {
   render(<Home store={store} />)
   await screen.findByRole('button', { name: 'Episodes of Harbor Lights' })
   return store
@@ -47,7 +54,7 @@ describe('screens', () => {
   })
 
   it('asks for the rating in a sheet after the last episode is logged from Home', async () => {
-    const store = sampleStore()
+    const store = calm()
     await store.checkMany(3, Array.from({ length: 9 }, (_, i) => ({ season: 1, episode: i + 1 })), null)
     await open(store)
     tap('Watched E10')
@@ -57,7 +64,7 @@ describe('screens', () => {
   })
 
   it('shows the badge I am wearing when its medal is tapped', async () => {
-    const store = sampleStore()
+    const store = calm()
     await store.setBadge!({ id: 'finisher', icon: '🏁', label: 'Finisher' })
     await open(store)
     tab(/^Profile/)
@@ -75,7 +82,7 @@ describe('screens', () => {
   })
 
   it('shows the title while a show is still being fetched', async () => {
-    const store = sampleStore()
+    const store = calm()
     store.details = () => new Promise(() => {})
     await open(store)
     await find('glass', /Glass Orchard/)
@@ -84,7 +91,7 @@ describe('screens', () => {
   })
 
   it('does not jump back to a slow show after another tab was opened', async () => {
-    const store = sampleStore()
+    const store = calm()
     const real = store.details
     let arrive = () => {}
     store.details = (id) => new Promise((done) => (arrive = () => done(real(id))))
@@ -99,7 +106,7 @@ describe('screens', () => {
 
 describe('watching', () => {
   it('saves for later at once, without waiting for the server', async () => {
-    const store = sampleStore()
+    const store = calm()
     store.want = () => new Promise(() => {})
     await open(store)
     await find('glass', /Glass Orchard/)
@@ -108,7 +115,7 @@ describe('watching', () => {
   })
 
   it('asks when past episodes were watched, and records today in one tap', async () => {
-    const store = sampleStore()
+    const store = calm()
     const add = vi.spyOn(store, 'add')
     await open(store)
     await find('glass', /Glass Orchard/)
@@ -142,7 +149,7 @@ describe('watching', () => {
 
 describe('seen before', () => {
   it('asks when, takes a whole show without a date, stays put, and can be undone', async () => {
-    const store = sampleStore()
+    const store = calm()
     await open(store)
     await find('salt', /Salt Road/)
     fireEvent.click(await screen.findByRole('button', { name: 'Watched all' }))
@@ -156,7 +163,7 @@ describe('seen before', () => {
   })
 
   it('saves the picked day on every episode, and nothing when cancelled', async () => {
-    const store = sampleStore()
+    const store = calm()
     await open(store)
     await find('salt', /Salt Road/)
     fireEvent.click(await screen.findByRole('button', { name: 'Watched all' }))
@@ -171,7 +178,7 @@ describe('seen before', () => {
   })
 
   it('puts a show that was saved for later back where it was', async () => {
-    const store = sampleStore()
+    const store = calm()
     await open(store)
     await find('salt', /Salt Road/)
     fireEvent.click(await screen.findByRole('button', { name: 'Watch later' }))
@@ -211,7 +218,7 @@ describe('titles and dates', () => {
   })
 
   it('moves a season logged at once from its line, and one episode from its row', async () => {
-    const store = sampleStore()
+    const store = calm()
     const setDate = vi.spyOn(store, 'setDate')
     await open(store)
     await find('glass', /Glass Orchard/)

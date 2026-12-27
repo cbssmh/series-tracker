@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { airedEpisodes, allAired, utcDate } from '../data/progress'
-import { removed, reviewed, started } from '../data/optimistic'
+import { dismissed, removed, reviewed, started, wanted } from '../data/optimistic'
 import type { Found, Position, Show, Store } from '../data/types'
 import { useLibrary } from './useLibrary'
 import { Watching, type Asking } from './Watching'
@@ -17,10 +17,10 @@ import { Poster } from './Poster'
 import { Recap } from './Recap'
 import { recapOpen, recapYear } from '../data/recap'
 import { Dots } from './Dots'
+import { SentSheet } from './SentSheet'
 import { Welcome } from './Welcome'
 import { useStack } from './useStack'
 import { useEdgeSwipe } from './useEdgeSwipe'
-import { useRemembered } from './useRemembered'
 import { useScrolled } from './useScrolled'
 import { PersonScreen } from './PersonScreen'
 import { liked } from '../data/liked'
@@ -56,8 +56,6 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
   const nav = useStack<Screen>({ at: 'home' })
   const screen = nav.top
   const [results, setResults] = useState<Found[] | null>(null)
-  // Sent shows uncovered on this phone.
-  const [uncovered, uncover] = useRemembered('opened-sent')
   useScrolled()
   // Shows looked up this time, so each is asked for only once.
   const [fetched, setFetched] = useState<Record<number, Show>>({})
@@ -165,6 +163,8 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
   const current: Tab | undefined =
     screen.at === 'settings' ? undefined : root === 'search' ? 'add' : (root as Tab)
   const done = library.shows.find((s) => s.id === rating)
+  // What was sent to me is asked about one at a time, never over the rating question.
+  const sentShow = done ? undefined : library.inbox?.[0]
   const tabs = (
     <Tabs
       current={current}
@@ -207,6 +207,21 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
             )
             if (!stay) setRating(undefined)
           }}
+        />
+      )}
+      {sentShow && (
+        <SentSheet
+          key={sentShow.id}
+          from={library.partnerName ?? 'Partner'}
+          show={sentShow}
+          onWant={() =>
+            save(
+              // The list needs the whole show, and what was sent carries only its name and poster.
+              async () => store.want(await store.details(sentShow.id)),
+              (now) => wanted(now, sentShow),
+            )
+          }
+          onPass={() => save(() => store.dismissRecommendation(sentShow.id), (now) => dismissed(now, sentShow.id))}
         />
       )}
       {library.greeting && <Welcome note={library.greeting} />}
@@ -327,10 +342,6 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
   const myWatchlist = (
     <Watchlist
       library={library}
-      store={store}
-      save={save}
-      uncovered={uncovered}
-      onUncover={(id) => uncover(String(id))}
       openShow={openShow}
     />
   )
@@ -398,7 +409,6 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
       <ListTitle
         name={later ? 'Watchlist' : 'Watching'}
         other={later ? 'Watching' : 'Watchlist'}
-        fresh={!later && library.inbox?.some((s) => !uncovered.has(String(s.id)))}
         onTurn={() => {
           turned.current = true
           window.scrollTo(0, 0)

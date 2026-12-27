@@ -146,20 +146,31 @@ describe('profile', () => {
 })
 
 describe('recommendations', () => {
-  it('shows a sent show covered, and adds it only when asked', async () => {
+  const asked = () => screen.queryByRole('dialog', { name: /sent you a show/ })
+  const saved = async (store: ReturnType<typeof sampleStore>) => (await store.load()).watchlist?.map((s) => s.id) ?? []
+
+  it('asks about a sent show as the app opens, and keeps the whole of it when wanted', async () => {
     const store = sampleStore()
-        await open(store)
-    expect(screen.queryByRole('button', { name: /sent you a show/ })).toBeNull()
-    tap(/Switch to Watchlist/)
-    fireEvent.click(await screen.findByRole('button', { name: /sent you a show/ }))
-    expect((await store.load()).watchlist?.map((s) => s.id) ?? []).not.toContain(4)
-    // Uncovered, it stays on top across visits, then opens to be added.
-    tap(/Switch to Watching/)
-    tap(/Switch to Watchlist/)
-    expect(screen.queryByRole('button', { name: /sent you a show/ })).toBeNull()
-    fireEvent.click((await screen.findByRole('button', { name: /^Dismiss / })).previousElementSibling as HTMLElement)
-    fireEvent.click(await screen.findByRole('button', { name: 'Watch later' }))
-    await waitFor(async () => expect((await store.load()).watchlist?.map((s) => s.id)).toContain(4))
+    const want = vi.spyOn(store, 'want')
+    await open(store)
+    expect(asked()!.textContent).toContain('Glass Orchard')
+    expect(await saved(store)).not.toContain(4)
+    fireEvent.click(within(asked()!).getByRole('button', { name: 'Watch later' }))
+    expect(asked()).toBeNull()
+    await waitFor(async () => expect(await saved(store)).toContain(4))
+    expect(want.mock.calls[0][0].seasons.length).toBeGreaterThan(0)
+  })
+
+  it.each([
+    ['the button', () => fireEvent.click(within(asked()!).getByRole('button', { name: 'No thanks' }))],
+    ['a tap outside', () => fireEvent.click(document.querySelector('.sheet-back')!)],
+  ])('takes %s as a no, and does not ask again', async (_, pass) => {
+    const store = sampleStore()
+    await open(store)
+    pass()
+    expect(asked()).toBeNull()
+    await waitFor(async () => expect((await store.load()).inbox).toEqual([]))
+    expect(await saved(store)).not.toContain(4)
   })
 
   it('sends a show once, and only one they do not have', async () => {
@@ -217,14 +228,13 @@ describe('diary', () => {
 })
 
 describe('watchlist', () => {
-  it('is the same on my profile as under Home, sent shows included', async () => {
-    await open()
+  it('is the same on my profile as under Home', async () => {
+    const store = sampleStore()
+    await open(store)
+    tap('Watch later')
     nav(/^Profile/)
     tap(/^Watchlist/)
-    tap(/sent you a show/)
-    expect(screen.getByRole('button', { name: 'Dismiss Glass Orchard' })).toBeTruthy()
-    tap('Dismiss Glass Orchard')
-    expect(screen.queryByRole('button', { name: 'Glass Orchard' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Glass Orchard' })).toBeTruthy()
   })
 })
 
