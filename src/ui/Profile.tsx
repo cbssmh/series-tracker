@@ -42,11 +42,13 @@ type Props = {
   onRecap?: () => void
   /** Stands in for the diary's own bar, where the diary is not reached through the profile. */
   header?: ReactNode
+  /** My watchlist, the same one as under Home. Theirs is only looked at. */
+  mine?: ReactNode
 }
 
 const month = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 
-export function Profile({ library, store, today, onGoal, onWear, theirs = false, view, onView, onOpen, onFavorites, onSettings, onBack, onRecap, header }: Props) {
+export function Profile({ library, store, today, onGoal, onWear, theirs = false, view, onView, onOpen, onFavorites, onSettings, onBack, onRecap, header, mine }: Props) {
   const [editing, setEditing] = useState(false)
   const [setting, setSetting] = useState(false)
   // Only my own badges are worked out: theirs would miss the ratings still locked to me.
@@ -222,6 +224,9 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
     </ul>
   )
   const watchlist = (theirs ? library.partnerWatchlist : library.watchlist) ?? []
+  // Mine holds what was sent to me too, as under Home; a show in both is one.
+  const kept = theirs ? watchlist : [...watchlist, ...(library.inbox ?? [])]
+  const waiting = new Set(kept.map((s) => s.id)).size
   const later = (list: Show[]) => (
     <ul className="four done">
       {list.map((show) => (
@@ -276,8 +281,14 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
     return (
       <main className="screen">
         {top(`${whose}Watchlist`, () => onView('summary'))}
-        {!watchlist.length && <p className="none">Shows saved for later show up here.</p>}
-        {later(watchlist)}
+        {theirs ? (
+          <>
+            {!watchlist.length && <p className="none">Shows saved for later show up here.</p>}
+            {later(watchlist)}
+          </>
+        ) : (
+          mine
+        )}
       </main>
     )
   }
@@ -285,7 +296,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   if (view === 'watching') {
     return (
       <main className="screen">
-        {top(`${whose}Watching`, () => onView('summary'))}
+        {top(`${whose}Started`, () => onView('summary'))}
         {!watching.length && <p className="none">Nothing on the go.</p>}
         {onTheGo(watching, true)}
       </main>
@@ -393,12 +404,12 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
           </ul>
         </Sheet>
       }
-      {/* Favorites and Watching are the only posters here, eight at most; the rest is a line each. */}
-      {section('Watching', 'watching', watching.length)}
+      {/* Favorites and Started are the only posters here, eight at most; the rest is a line each. */}
+      {section('Started', 'watching', watching.length)}
       {!watching.length && <p className="none">Nothing on the go.</p>}
       {onTheGo(watching.slice(0, 4))}
       {section('Finished', 'finished', finished.length)}
-      {section('Watchlist', 'watchlist', watchlist.length)}
+      {section('Watchlist', 'watchlist', waiting)}
       {section('Diary', 'diary')}
       {!theirs && section('Awards', 'badges', badges.value?.filter((b) => b.have >= b.need).length)}
     </main>

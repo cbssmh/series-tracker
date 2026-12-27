@@ -321,6 +321,18 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
     )
   }
 
+  // One watchlist, under Home and on my profile.
+  const myWatchlist = (
+    <Watchlist
+      library={library}
+      store={store}
+      save={save}
+      uncovered={uncovered}
+      onUncover={(id) => uncover(String(id))}
+      openShow={openShow}
+    />
+  )
+
   if (screen.at === 'settings') {
     return withTabs(<Settings store={store} onBack={goBack} onSignOut={onSignOut} />)
   }
@@ -329,6 +341,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
     return withTabs(
       <Profile
         theirs={screen.theirs}
+        mine={myWatchlist}
         library={library}
         store={store}
         today={today}
@@ -390,14 +403,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
       />
       <div key={later ? 'later' : 'now'} className={turned.current ? (later ? 'push' : 'pull') : undefined}>
         {later ? (
-          <Watchlist
-            library={library}
-            store={store}
-            save={save}
-            uncovered={uncovered}
-            onUncover={(id) => uncover(String(id))}
-            openShow={openShow}
-          />
+          myWatchlist
         ) : (
           <Watching
             library={library}
