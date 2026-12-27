@@ -8,6 +8,7 @@ import { Watchlist } from './Watchlist'
 import { Search } from './Search'
 import { Profile, type View } from './Profile'
 import { Rate } from './Rate'
+import { ListTitle } from './ListTitle'
 import { Activity } from './Activity'
 import { Tabs, type Tab } from './Tabs'
 import { Settings } from './Settings'
@@ -29,13 +30,12 @@ import { BackButton } from './BackButton'
 type Screen =
   | { at: 'home'; later?: boolean }
   | { at: 'search' }
-  | { at: 'activity' }
+  | { at: 'activity'; diary?: boolean }
   | { at: 'profile'; theirs: boolean; view: View }
   | { at: 'settings' }
   | { at: 'recap' }
   | { at: 'show'; id: number; season?: number; name?: string; posterUrl?: string; cast?: boolean }
   | { at: 'person'; id: number; name: string }
-  | { at: 'rate'; id: number }
 
 const TABS: Record<Tab, Screen> = {
   home: { at: 'home' },
@@ -70,6 +70,9 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
     }
   })
   const [asking, setAsking] = useState<Asking>()
+  // The show just finished, whose rating is asked in a sheet over wherever it was.
+  const [rating, setRating] = useState<number>()
+  useEffect(() => setRating(undefined), [nav.stack.length])
   // Fixed while Home is showing, so a card never moves away under the thumb that just tapped it.
   const order = useRef<number[] | null>(null)
   const turned = useRef(false)
@@ -161,6 +164,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
   const root = nav.stack[0].at
   const current: Tab | undefined =
     screen.at === 'settings' ? undefined : root === 'search' ? 'add' : (root as Tab)
+  const done = library.shows.find((s) => s.id === rating)
   const tabs = (
     <Tabs
       current={current}
@@ -169,6 +173,8 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         setResults(null)
         setFailed(undefined)
         setAsking(undefined)
+        setRating(undefined)
+        turned.current = false
         nav.reset(TABS[tab])
       }}
     />
@@ -186,13 +192,27 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         {error && <span>{error}</span>}
       </div>
       {tabs}
+      {done && (
+        <Rate
+          show={done}
+          partnerName={library.partnerName ?? 'Partner'}
+          onLater={() => setRating(undefined)}
+          onSave={(stars, body) => {
+            save(
+              () => store.review(done.id, 0, stars, body),
+              (now) => reviewed(now, done.id, 0, stars, body),
+            )
+            setRating(undefined)
+          }}
+        />
+      )}
       {library.greeting && <Welcome note={library.greeting} />}
     </>
   )
 
   if (screen.at !== 'home') order.current = null
-  // Turning between the two home lists slides; arriving at Home does not.
-  if (screen.at !== 'home') turned.current = false
+  // Turning between two lists under one title slides; arriving at the tab does not.
+  if (screen.at !== 'home' && screen.at !== 'activity') turned.current = false
 
   const today = utcDate(new Date())
 
@@ -212,28 +232,8 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
     )
     setAsking(undefined)
     const complete = allAired(show, today) && seen.length === airedEpisodes(show, today).length
-    // Stay on the show; finishing it asks for a rating and then comes back here.
-    if (complete) nav.push({ at: 'rate', id: show.id })
-  }
-
-  if (screen.at === 'rate') {
-    const done = library.shows.find((s) => s.id === screen.id)
-    if (done) {
-      return withTabs(
-        <Rate
-          show={done}
-          partnerName={library.partnerName ?? 'Partner'}
-          onLater={goBack}
-          onSave={(rating, body) => {
-            save(
-              () => store.review(done.id, 0, rating, body),
-              (now) => reviewed(now, done.id, 0, rating, body),
-            )
-            goBack()
-          }}
-        />,
-      )
-    }
+    // Stay on the show; finishing it asks for a rating over it.
+    if (complete) setRating(show.id)
   }
 
   if (screen.at === 'show') {
@@ -272,7 +272,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         startSeason={screen.season}
         save={save}
         onStart={(seen, watchedAt) => start(found, seen, watchedAt)}
-        onAllSeen={() => nav.push({ at: 'rate', id: found.id })}
+        onAllSeen={() => setRating(found.id)}
         onRemove={() => {
           save(
             () => store.remove(found.id),
@@ -347,33 +347,46 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
   }
 
   if (screen.at === 'activity') {
+    const { diary } = screen
+    const title = (
+      <ListTitle
+        name={diary ? 'Diary' : 'Activity'}
+        other={diary ? 'Activity' : 'Diary'}
+        onTurn={() => {
+          turned.current = true
+          nav.replace({ at: 'activity', diary: !diary })
+        }}
+      />
+    )
     return withTabs(
-      <Activity
-        library={library}
-        onShow={openShow}
-        onProfile={() => nav.push({ at: 'profile', theirs: true, view: 'summary' })}
-      />,
+      <div key={diary ? 'mine' : 'theirs'} className={turned.current ? (diary ? 'push' : 'pull') : undefined}>
+        {diary ? (
+          // My diary, the same one as on my profile.
+          <Profile header={title} library={library} store={store} today={today} view="diary" onView={() => {}} onOpen={openShow} />
+        ) : (
+          <Activity
+            header={title}
+            library={library}
+            onShow={openShow}
+            onProfile={() => nav.push({ at: 'profile', theirs: true, view: 'summary' })}
+          />
+        )}
+      </div>,
     )
   }
 
   const later = screen.at === 'home' && !!screen.later
   return withTabs(
     <main>
-      {/* One title that turns over: it names this list, and a tap shows the other. */}
-      <header className="root lists">
-        <h1>
-          <button
-            aria-label={later ? 'Watchlist. Switch to Watching' : 'Watching. Switch to Watchlist'}
-            onClick={() => {
-              turned.current = true
-              nav.replace(later ? { at: 'home' } : { at: 'home', later: true })
-            }}
-          >
-            {later ? 'Watchlist' : 'Watching'} <span aria-hidden="true">⇄</span>
-            {!later && library.inbox?.some((s) => !uncovered.has(String(s.id))) && <i className="new" aria-hidden="true" />}
-          </button>
-        </h1>
-      </header>
+      <ListTitle
+        name={later ? 'Watchlist' : 'Watching'}
+        other={later ? 'Watching' : 'Watchlist'}
+        fresh={!later && library.inbox?.some((s) => !uncovered.has(String(s.id)))}
+        onTurn={() => {
+          turned.current = true
+          nav.replace(later ? { at: 'home' } : { at: 'home', later: true })
+        }}
+      />
       <div key={later ? 'later' : 'now'} className={turned.current ? (later ? 'push' : 'pull') : undefined}>
         {later ? (
           <Watchlist
@@ -396,7 +409,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
             tapped={tapped}
             openShow={openShow}
             onAdd={() => nav.reset(TABS.add)}
-            onAllSeen={(id) => nav.push({ at: 'rate', id })}
+            onAllSeen={setRating}
           />
         )}
         {library.greeting && library.myName && (

@@ -39,11 +39,13 @@ type Props = {
   onSettings?: () => void
   onBack?: () => void
   onRecap?: () => void
+  /** Stands in for the diary's own bar, where the diary is not reached through the profile. */
+  header?: ReactNode
 }
 
 const month = (d: Date) => d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 
-export function Profile({ library, store, today, onGoal, onWear, theirs = false, view, onView, onOpen, onFavorites, onSettings, onBack, onRecap }: Props) {
+export function Profile({ library, store, today, onGoal, onWear, theirs = false, view, onView, onOpen, onFavorites, onSettings, onBack, onRecap, header }: Props) {
   const [editing, setEditing] = useState(false)
   const [setting, setSetting] = useState(false)
   // Only my own badges are worked out: theirs would miss the ratings still locked to me.
@@ -157,12 +159,18 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
     <header className={back ? 'nav' : 'root'}>
       <h1>
         {title}
-        {badge && (
-          <span className="worn">
-            <BadgeIcon icon={badge.icon} />
-            <span>{badge.label}</span>
-          </span>
-        )}
+        {badge &&
+          (theirs ? (
+            <span className="worn">
+              <BadgeIcon icon={badge.icon} />
+              <span>{badge.label}</span>
+            </span>
+          ) : (
+            <button className="worn" aria-label={`Awards. Wearing ${badge.label}`} onClick={() => onView('badges')}>
+              <BadgeIcon icon={badge.icon} />
+              <span>{badge.label}</span>
+            </button>
+          ))}
       </h1>
       {back ? (
         <BackButton onClick={back} />
@@ -308,7 +316,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   if (view === 'diary') {
     return (
       <main className="screen">
-        {top(`${whose}Diary`, () => onView('summary'))}
+        {header ?? top(`${whose}Diary`, () => onView('summary'))}
         {!lines.length && <p className="none">Watches with a date show up here.</p>}
         {months.map((m) => (
           <section key={m.name} className="diary-month">

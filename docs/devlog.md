@@ -59,6 +59,7 @@ Fixed: the other person's reactions show only after watching; no running cost; r
 | Episode scores show on the row, from a single TMDB vote up | Some episodes looked empty and a tap was needed to see the rest |
 | Titles of unseen episodes are no longer blurred; reviews stay locked | Asked for by the owner, replacing the earlier blur |
 | Rows unfold, the progress bar eases, the top bar stays; no mark for the next episode | Stop screens from jumping; a mark found on one screen only broke consistency |
+| Activity turns over to my diary, the worn badge opens Awards, the after-finishing rating is a sheet, an unstarted show keeps its poster | Shorter ways in; a task that returns where it was comes up as a sheet |
 
 ## Problems found in use
 | Problem | Fix |

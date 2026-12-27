@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { everPartner, timeAgo } from '../data/progress'
 import { additions, rows, theirRatings } from '../data/rows'
 import type { Library } from '../data/types'
@@ -5,10 +6,10 @@ import { Poster } from './Poster'
 import { Lock } from './Lock'
 import { stars } from './stars'
 
-type Props = { library: Library; onProfile: () => void; onShow: (showId: number, season: number) => void }
+type Props = { header: ReactNode; library: Library; onProfile: () => void; onShow: (showId: number, season: number) => void }
 
 /** What the other person watched. Their reactions show only for episodes you have seen. */
-export function Activity({ library, onProfile, onShow }: Props) {
+export function Activity({ header, library, onProfile, onShow }: Props) {
   const name = library.partnerName ?? 'Partner'
   const shows = [...library.shows, ...(library.partnerShows ?? [])]
   const lines = rows(everPartner(library), shows)
@@ -23,9 +24,7 @@ export function Activity({ library, onProfile, onShow }: Props) {
   ].sort((a, b) => b.at - a.at)
   return (
     <main className="screen">
-      <header className="root">
-        <h1>Activity</h1>
-      </header>
+      {header}
       {!lines.length && !added.length && <p className="none">What {name} watches shows up here.</p>}
       <ul className="feed">
         {feed.map(({ row, group }) => {

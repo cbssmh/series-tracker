@@ -43,7 +43,35 @@ describe('screens', () => {
     await screen.findByRole('button', { name: 'Start watching' })
     expect(title()).toBe('Salt Road')
     tap('Back')
-    await waitFor(() => expect(title()).toBe('Activity'))
+    await waitFor(() => expect(title()).toBe('Activity ⇄'))
+  })
+
+  it('asks for the rating in a sheet after the last episode is logged from Home', async () => {
+    const store = sampleStore()
+    await store.checkMany(3, Array.from({ length: 9 }, (_, i) => ({ season: 1, episode: i + 1 })), null)
+    await open(store)
+    tap('Watched E10')
+    await see('All watched')
+    tap('Later')
+    expect(title()).toBe('Watching ⇄')
+  })
+
+  it('opens Awards from the badge I am wearing', async () => {
+    const store = sampleStore()
+    await store.setBadge!({ id: 'finisher', icon: '🏁', label: 'Finisher' })
+    await open(store)
+    tab(/^Profile/)
+    fireEvent.click(await screen.findByRole('button', { name: /^Awards\. Wearing/ }))
+    await waitFor(() => expect(title()).toBe('Awards'))
+  })
+
+  it('turns Activity over to my diary and back', async () => {
+    await open()
+    tab(/^Activity/)
+    tap('Activity. Switch to Diary')
+    expect(title()).toBe('Diary ⇄')
+    tap('Diary. Switch to Activity')
+    expect(title()).toBe('Activity ⇄')
   })
 
   it('shows the title while a show is still being fetched', async () => {
@@ -65,7 +93,7 @@ describe('screens', () => {
     tab(/^Activity/)
     arrive()
     await new Promise((done) => setTimeout(done, 20))
-    expect(title()).toBe('Activity')
+    expect(title()).toBe('Activity ⇄')
   })
 })
 

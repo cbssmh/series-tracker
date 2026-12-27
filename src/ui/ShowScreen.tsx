@@ -44,6 +44,8 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
   const [removing, setRemoving] = useState(false)
   const [number, setNumber] = useState(() => startSeason ?? currentSeason(show, library.mine, today).number)
   const [open, setOpen] = useState<number>()
+  // A show I have not started keeps the poster it was picked by, until a season is chosen.
+  const [chosen, setChosen] = useState(startSeason !== undefined)
   const season = show.seasons.find((s) => s.number === number) ?? show.seasons[0] ?? { number: 1, episodes: [] }
   const dropped = library.dropped.includes(show.id)
   // Ratings stay in reach while watching again: any viewing counts for them.
@@ -136,7 +138,7 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
       </header>
       <div className={cast ? 'record small' : 'record'}>
         <button aria-label={cast ? 'Back to your record' : `Cast of ${show.name}`} onClick={() => onCast(!cast)}>
-          <Poster show={show} season={season} />
+          <Poster show={show} season={listed || chosen ? season : { ...season, posterUrl: undefined }} />
         </button>
       </div>
       {cast ? (
@@ -197,6 +199,7 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
         chosen={season.number}
         onPick={(n) => {
           setNumber(n)
+          setChosen(true)
           setOpen(undefined)
           setAsking(undefined)
         }}

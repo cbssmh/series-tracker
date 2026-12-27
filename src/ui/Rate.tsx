@@ -1,6 +1,7 @@
 import type { Show } from '../data/types'
 import { Poster } from './Poster'
 import { SeasonReview } from './SeasonReview'
+import { Sheet } from './Sheet'
 
 type Props = {
   show: Show
@@ -12,18 +13,19 @@ type Props = {
 /** Shown right after the last episode, so the rating is not skipped. */
 export function Rate({ show, partnerName, onSave, onLater }: Props) {
   return (
-    <main className="screen">
-      <header className="nav">
-        <h1>All watched</h1>
-        <button className="top-button" onClick={onLater}>
+    <Sheet label="All watched" className="tall" onClose={onLater}>
+      <div className="sheet-top">
+        <span />
+        <strong>All watched</strong>
+        <button className="confirm" onClick={onLater}>
           Later
         </button>
-      </header>
+      </div>
       <div className="record">
         <Poster show={show} season={show.seasons.at(-1)!} />
         <h2>{show.name}</h2>
       </div>
       <SeasonReview title="Rate the series" partnerName={partnerName} busy={false} onSave={onSave} />
-    </main>
+    </Sheet>
   )
 }
