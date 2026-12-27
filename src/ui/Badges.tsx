@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Badge } from '../data/records'
 import type { Worn } from '../data/types'
 import { Dots } from './Dots'
+import { Sheet } from './Sheet'
 
 /** An emoji, an actor's initials, or their photo. */
 export function BadgeIcon({ icon }: { icon: string }) {
@@ -64,39 +64,35 @@ export function BadgeList({ badges, failed, onRetry, worn, onWear }: Props) {
         ))}
       </ul>
       {open &&
-        createPortal(
-          <div className="sheet-back" onClick={() => setOpenId(undefined)}>
-            <div className="sheet award" role="dialog" aria-label={open.name} onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-top">
-                <span />
-                <span />
-                <button className="confirm" onClick={() => setOpenId(undefined)}>
-                  Done
-                </button>
-              </div>
-              <span className={earned(open) ? 'medal' : 'medal locked'}>
-                <BadgeIcon icon={open.icon} />
-              </span>
-              <strong>{open.name}</strong>
-              <p className="sheet-note">
-                {open.how}
-                {!earned(open) && open.need > 1 && ` · ${progress(open)}`}
-              </p>
-              {(earned(open) || wearing) && (
-                <button
-                  className="forget"
-                  onClick={() => {
-                    onWear?.(wearing ? null : { id: open.id, label: open.name, icon: open.icon })
-                    setOpenId(undefined)
-                  }}
-                >
-                  {wearing ? 'Take off' : 'Wear on profile'}
-                </button>
-              )}
-            </div>
-          </div>,
-          document.body,
-        )}
+        <Sheet label={open.name} className="award" onClose={() => setOpenId(undefined)}>
+          <div className="sheet-top">
+            <span />
+            <span />
+            <button className="confirm" onClick={() => setOpenId(undefined)}>
+              Done
+            </button>
+          </div>
+          <span className={earned(open) ? 'medal' : 'medal locked'}>
+            <BadgeIcon icon={open.icon} />
+          </span>
+          <strong>{open.name}</strong>
+          <p className="sheet-note">
+            {open.how}
+            {!earned(open) && open.need > 1 && ` · ${progress(open)}`}
+          </p>
+          {(earned(open) || wearing) && (
+            <button
+              className="forget"
+              onClick={() => {
+                onWear?.(wearing ? null : { id: open.id, label: open.name, icon: open.icon })
+                setOpenId(undefined)
+              }}
+            >
+              {wearing ? 'Take off' : 'Wear on profile'}
+            </button>
+          )}
+        </Sheet>
+      }
     </>
   )
 }

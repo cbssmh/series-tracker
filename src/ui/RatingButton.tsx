@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 import type { Review } from '../data/types'
 import { SeasonReview } from './SeasonReview'
 import { stars } from './stars'
+import { Sheet } from './Sheet'
 
 type Props = {
   /** "Rate series" or "Rate season 2". */
@@ -28,29 +28,25 @@ export function RatingButton({ label, mine, theirs, partnerName, onSave }: Props
         )}
       </button>
       {open &&
-        createPortal(
-          <div className="sheet-back" onClick={() => setOpen(false)}>
-            <div className="sheet" role="dialog" aria-label={label} onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-top">
-                <button onClick={() => setOpen(false)}>Cancel</button>
-                <strong>{label}</strong>
-                <span />
-              </div>
-              <SeasonReview
-                title=""
-                mine={mine}
-                theirs={theirs}
-                partnerName={partnerName}
-                busy={false}
-                onSave={(rating, body) => {
-                  setOpen(false)
-                  onSave(rating, body)
-                }}
-              />
-            </div>
-          </div>,
-          document.body,
-        )}
+        <Sheet label={label} onClose={() => setOpen(false)}>
+          <div className="sheet-top">
+            <button onClick={() => setOpen(false)}>Cancel</button>
+            <strong>{label}</strong>
+            <span />
+          </div>
+          <SeasonReview
+            title=""
+            mine={mine}
+            theirs={theirs}
+            partnerName={partnerName}
+            busy={false}
+            onSave={(rating, body) => {
+              setOpen(false)
+              onSave(rating, body)
+            }}
+          />
+        </Sheet>
+      }
     </>
   )
 }

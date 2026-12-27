@@ -1,5 +1,4 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import {
   currentSeason,
   duration,
@@ -21,6 +20,7 @@ import { Poster } from './Poster'
 import { Lock } from './Lock'
 import { stars } from './stars'
 import { BackButton } from './BackButton'
+import { Sheet } from './Sheet'
 
 export type View = 'summary' | 'watching' | 'finished' | 'diary' | 'watchlist' | 'badges'
 
@@ -370,31 +370,27 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
         ))}
       </ul>
       {editing &&
-        createPortal(
-          <div className="sheet-back" onClick={() => setEditing(false)}>
-            <div className="sheet tall" role="dialog" aria-label="Favorites" onClick={(e) => e.stopPropagation()}>
-              <div className="sheet-top">
-                <span />
-                <strong>Favorites</strong>
-                <button className="confirm" onClick={() => setEditing(false)}>
-                  Done
+        <Sheet label="Favorites" className="tall" onClose={() => setEditing(false)}>
+          <div className="sheet-top">
+            <span />
+            <strong>Favorites</strong>
+            <button className="confirm" onClick={() => setEditing(false)}>
+              Done
+            </button>
+          </div>
+          <p className="sheet-note">Pick up to 4. Tap again to take one out.</p>
+          <ul className="results choose">
+            {library.shows.map((s) => (
+              <li key={s.id}>
+                <button aria-pressed={favorites.some((f) => f.id === s.id)} onClick={() => toggle(s.id)}>
+                  {poster(s)}
+                  <span>{s.name}</span>
                 </button>
-              </div>
-              <p className="sheet-note">Pick up to 4. Tap again to take one out.</p>
-              <ul className="results choose">
-                {library.shows.map((s) => (
-                  <li key={s.id}>
-                    <button aria-pressed={favorites.some((f) => f.id === s.id)} onClick={() => toggle(s.id)}>
-                      {poster(s)}
-                      <span>{s.name}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>,
-          document.body,
-        )}
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      }
       {/* Favorites and Watching are the only posters here, eight at most; the rest is a line each. */}
       {section('Watching', 'watching', watching.length)}
       {!watching.length && <p className="none">Nothing on the go.</p>}

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { Sheet } from './Sheet'
 
 const HEIGHT = 40 // one row of a wheel, as in styles.css
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -42,37 +42,34 @@ export function DateSheet({ min, value, onPick, onForget, onClose }: Props) {
   // Noon, so the day stays the same in either time zone. Today keeps the time it is.
   const picked = today ? now : new Date(`${limited}T12:00:00`)
 
-  return createPortal(
-    <div className="sheet-back" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-label="When did you watch?" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-top">
-          <button onClick={onClose}>Cancel</button>
-          <strong>When did you watch?</strong>
-          <button className="confirm" onClick={() => onPick(picked.toISOString())}>
-            Save
-          </button>
-        </div>
-        <div className="wheels">
-          <Wheel label="Month" items={months} index={m} onIndex={(m) => setAt({ ...at, m })} />
-          <Wheel label="Day" items={days} index={d - 1} onIndex={(i) => setAt({ ...at, d: i + 1 })} />
-          <Wheel
-            label="Year"
-            items={years}
-            index={Math.max(0, years.indexOf(at.y))}
-            onIndex={(i) => setAt({ ...at, y: years[i] })}
-          />
-        </div>
-        <p className="sheet-note">
-          {least && chosen < least ? `It aired on ${longDate(picked)}` : today ? 'Today' : longDate(picked)}
-        </p>
-        {onForget && (
-          <button className="forget" onClick={onForget}>
-            Don’t remember
-          </button>
-        )}
+  return (
+    <Sheet label="When did you watch?" onClose={onClose}>
+      <div className="sheet-top">
+        <button onClick={onClose}>Cancel</button>
+        <strong>When did you watch?</strong>
+        <button className="confirm" onClick={() => onPick(picked.toISOString())}>
+          Save
+        </button>
       </div>
-    </div>,
-    document.body,
+      <div className="wheels">
+        <Wheel label="Month" items={months} index={m} onIndex={(m) => setAt({ ...at, m })} />
+        <Wheel label="Day" items={days} index={d - 1} onIndex={(i) => setAt({ ...at, d: i + 1 })} />
+        <Wheel
+          label="Year"
+          items={years}
+          index={Math.max(0, years.indexOf(at.y))}
+          onIndex={(i) => setAt({ ...at, y: years[i] })}
+        />
+      </div>
+      <p className="sheet-note">
+        {least && chosen < least ? `It aired on ${longDate(picked)}` : today ? 'Today' : longDate(picked)}
+      </p>
+      {onForget && (
+        <button className="forget" onClick={onForget}>
+          Don’t remember
+        </button>
+      )}
+    </Sheet>
   )
 }
 

@@ -133,9 +133,6 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 @media (display-mode: standalone) {
   html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
 }
-.remove { text-align: center; font-size: 14px; color: var(--sub); }
-.remove button { background: none; min-height: 44px; padding: 0 16px; color: var(--text); }
-.remove button:first-of-type { color: var(--danger); }
 .tabs button { display: flex; align-items: center; justify-content: center; }
 .tabs svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tabs .add { color: var(--ink); }
@@ -475,3 +472,16 @@ header h1:has(.worn) { min-width: 0; }
 header.root h1:has(.worn) { display: flex; align-items: center; white-space: nowrap; }
 header h1 .worn { min-width: 0; max-width: 130px; }
 .sheet.tall { max-height: 80dvh; overflow-y: auto; }
+
+/* The question before something is deleted */
+.sheet.remove { text-align: center; }
+.remove p { margin: 8px 8px 12px; font-size: 13px; color: var(--sub); }
+.remove button { display: block; width: 100%; min-height: 52px; margin-top: 8px; border-radius: 14px; background: var(--card); color: var(--text); font-size: 17px; font-weight: 600; }
+.remove button:first-of-type { color: var(--danger); }
+/* TMDB's score beside an episode's name */
+.score { flex: none; color: var(--sub); font-size: 13px; }
+/* A row holds a name, a score and both marks: kept close so the name stays whole */
+.episodes .row { gap: 8px; }
+.episodes .marks { gap: 6px; }
+.episodes .them { padding-left: 6px; }
+.episodes .marks span { font-size: 17px; }

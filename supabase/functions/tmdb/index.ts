@@ -47,8 +47,8 @@ async function search(query: string) {
   return data.results.slice(0, 12).map(found)
 }
 
-// TMDB rates out of 10; the app shows five stars. A handful of votes says nothing, so those are left out.
-const score = (x: any) => (x.vote_count >= 5 ? Math.round(x.vote_average * 5) / 10 : null)
+// TMDB rates out of 10; the app shows five stars. Nobody has voted: there is nothing to show.
+const score = (x: any) => (x.vote_count >= 1 ? Math.round(x.vote_average * 5) / 10 : null)
 
 // Talk and news programmes crowd the lists and credits without being series anyone tracks.
 const series = (s: any) => !(s.genre_ids ?? []).some((g: number) => g === 10767 || g === 10763)

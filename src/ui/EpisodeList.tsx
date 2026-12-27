@@ -29,12 +29,6 @@ type Props = {
   ratings?: Record<string, number>
 }
 
-const Average = ({ of }: { of: number }) => (
-  <p className="average">
-    ★ {of.toFixed(1)} <small>TMDB</small>
-  </p>
-)
-
 /** One season's episodes: ticking them off, their dates and reactions. */
 export function EpisodeList({
   show, season, library, today, store, save, listed, aired, open, setOpen, asking, setAsking, onStart, onAllSeen, ratings,
@@ -148,6 +142,11 @@ export function EpisodeList({
                     {e.name}
                   </span>
                 )}
+                {ratings?.[key] && (
+                  <small className="score" title="TMDB">
+                    ★{ratings[key].toFixed(1)}
+                  </small>
+                )}
                 {!aired && <small>{e.airDate ?? 'No date yet'}</small>}
                 {library.partner.some((w) => same(w, e.number)) && (
                   <span className="by" title={`${partnerName} watched`}>
@@ -166,7 +165,6 @@ export function EpisodeList({
               {hidden && <Lock name={partnerName} />}
               {open === e.number && watched && (
                 <div className="detail">
-                  {ratings?.[key] && <Average of={ratings[key]} />}
                   <p className="when-watched">
                     {dateOf(e.number) ? `Watched ${dateOf(e.number)}` : 'No date'}
                     <button onClick={() => setChanging(e.number)}>Pick date</button>
@@ -202,7 +200,6 @@ export function EpisodeList({
               )}
               {open === e.number && !watched && aired && (
                 <div className="detail">
-                  {ratings?.[key] && <Average of={ratings[key]} />}
                   <button className="upto" onClick={() => upTo(e.number)}>
                     I watched up to E{e.number}
                   </button>

@@ -22,12 +22,11 @@ async function open() {
   await screen.findByRole('button', { name: 'Episodes of Harbor Lights' })
 }
 
-it('shows averages for the series, and for an episode once tapped', async () => {
+it('shows averages for the series, and each episode on its row', async () => {
   await open()
   tap('Episodes of Harbor Lights')
-  expect((await screen.findAllByText('TMDB')).length).toBe(1)
-  fireEvent.click(screen.getByText('E6').closest('button')!)
-  expect(screen.getAllByText('TMDB').length).toBe(2)
+  await screen.findByText('TMDB')
+  expect(screen.getAllByTitle('TMDB').length).toBeGreaterThan(1)
 })
 
 it('turns the poster into the cast, and comes back to it from a person', async () => {

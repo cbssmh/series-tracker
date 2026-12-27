@@ -8,6 +8,7 @@ import { EpisodeList } from './EpisodeList'
 import { useAsked } from './useAsked'
 import { ratingsOf } from '../data/ratings'
 import { Poster } from './Poster'
+import { Sheet } from './Sheet'
 import { Recommend, ShowActions } from './ShowActions'
 import { RatingButton } from './RatingButton'
 import { SeasonDate } from './SeasonDate'
@@ -250,18 +251,15 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
       )}
       {listed && !justRestarted && (
         <>
-      {removing ? (
-        <div className="remove">
+      <button className="drop" onClick={() => setRemoving(true)}>
+        Added by mistake? Remove
+      </button>
+      {removing && (
+        <Sheet label="Remove this show" className="remove" onClose={() => setRemoving(false)}>
           <p>Delete everything you logged for {show.name}? This can’t be undone.</p>
-          <button onClick={onRemove}>
-            Delete
-          </button>
+          <button onClick={onRemove}>Delete</button>
           <button onClick={() => setRemoving(false)}>Keep</button>
-        </div>
-      ) : (
-        <button className="drop" onClick={() => setRemoving(true)}>
-          Added by mistake? Remove
-        </button>
+        </Sheet>
       )}
         </>
       )}

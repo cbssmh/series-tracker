@@ -41,6 +41,7 @@ Product decisions were made through use and discussion.
 | The goal lives in Awards, mine only; where to watch is one capsule with a sheet; back and settings are round glass buttons | The first layout looked cluttered to the owner, and the recap entry leaving in February must not move anything |
 | Navigation follows the iPhone's own apps: large titles on tabs, small centred ones on opened screens, plain top buttons; where to watch is plain lines at the foot | The owner found the glass buttons and the streaming popup inconsistent and unasked for |
 | Watching again is not offered for now; records already made are kept | The feature was still hard to use; to come back in a later update |
+| Episode scores show on the row, from a single TMDB vote up | Some episodes looked empty and a tap was needed to see the rest |
 
 ## Problems found in use
 | Problem | Fix |
