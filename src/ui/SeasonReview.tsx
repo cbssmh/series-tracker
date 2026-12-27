@@ -18,6 +18,8 @@ export function SeasonReview({ title = 'Your season rating', mine, theirs, partn
   // Words are optional, so their box stays folded until asked for.
   const [writing, setWriting] = useState(!!mine?.body)
   const changed = rating !== (mine?.rating ?? 0) || body !== (mine?.body ?? '')
+  // Tapping the chosen score again takes it off; saved like that, the rating is gone.
+  const pick = (n: number) => setRating(n === rating ? 0 : n)
   return (
     <section className="review">
       {title && <h3>{title}</h3>}
@@ -25,8 +27,8 @@ export function SeasonReview({ title = 'Your season rating', mine, theirs, partn
         {[1, 2, 3, 4, 5].map((n) => (
           <span key={n} className="star" data-fill={rating >= n ? 'full' : rating >= n - 0.5 ? 'half' : 'none'}>
             ★
-            <button aria-label={`${n - 0.5} stars`} onClick={() => setRating(n - 0.5)} />
-            <button aria-label={`${n} stars`} onClick={() => setRating(n)} />
+            <button aria-label={`${n - 0.5} stars`} onClick={() => pick(n - 0.5)} />
+            <button aria-label={`${n} stars`} onClick={() => pick(n)} />
           </span>
         ))}
       </div>
@@ -43,7 +45,7 @@ export function SeasonReview({ title = 'Your season rating', mine, theirs, partn
           Add a note
         </button>
       )}
-      <button className="watched" disabled={busy || !rating || !changed} onClick={() => onSave(rating, body.trim())}>
+      <button className="watched" disabled={busy || !changed || (!rating && !mine)} onClick={() => onSave(rating, body.trim())}>
         {mine && !changed ? 'Saved' : 'Save'}
       </button>
       {theirs && (

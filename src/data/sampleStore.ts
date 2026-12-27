@@ -121,7 +121,7 @@ export function sampleStore(): Store {
     async review(showId, season, rating, body) {
       library.reviews = [
         ...library.reviews.filter((r) => !(r.mine && r.showId === showId && r.season === season)),
-        { showId, season, rating, body, mine: true },
+        ...(rating ? [{ showId, season, rating, body, mine: true }] : []),
       ]
     },
     async setDate(showId, ats, watchedAt) {

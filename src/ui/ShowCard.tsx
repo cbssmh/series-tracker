@@ -32,9 +32,6 @@ export function ShowCard({ show, library, today, onCheck, onUndo, onOpen, asking
         <Poster show={show} season={season} />
       </button>
       <button className="progress" aria-label={`Episodes of season ${season.number}`} onClick={() => onOpen(season.number)}>
-        <span>
-          S{season.number} · {seen}/{season.episodes.length} ›
-        </span>
         <progress value={seen} max={season.episodes.length || 1} />
       </button>
       <h2>{show.name}</h2>

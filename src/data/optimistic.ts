@@ -74,7 +74,8 @@ export function setStopped(library: Library, showId: number, stopped: boolean): 
 
 export function reviewed(library: Library, showId: number, season: number, rating: number, body: string): Library {
   const others = library.reviews.filter((r) => !(r.mine && r.showId === showId && r.season === season))
-  return { ...library, reviews: [...others, { showId, season, rating, body, mine: true }] }
+  // No score means no rating.
+  return { ...library, reviews: rating ? [...others, { showId, season, rating, body, mine: true }] : others }
 }
 
 /** Starting over keeps the earlier viewing; going back brings it into view again. */

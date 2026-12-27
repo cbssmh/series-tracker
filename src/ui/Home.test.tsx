@@ -221,3 +221,16 @@ describe('finishing what is already being watched', () => {
     await waitFor(async () => expect((await store.load()).mine.filter((w) => w.showId === 1)).toEqual(before))
   })
 })
+
+describe('taking a rating off', () => {
+  it('removes it when the chosen score is tapped again and saved', async () => {
+    const store = await open()
+    const before = (await store.load()).reviews.filter((r) => r.mine)
+    tap('Episodes of Harbor Lights')
+    fireEvent.click(await screen.findByRole('button', { name: 'S1' }))
+    tap('Rate season 1')
+    tap('4 stars')
+    tap('Save')
+    await waitFor(async () => expect((await store.load()).reviews.filter((r) => r.mine)).toHaveLength(before.length - 1))
+  })
+})

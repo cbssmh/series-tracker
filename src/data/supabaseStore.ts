@@ -440,10 +440,19 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
       if (error) throw error
     },
 
-    review: (showId, season, rating, body) =>
-      season === 0
+    review: async (showId, season, rating, body) => {
+      if (!rating) {
+        const { error } = await db
+          .from(season === 0 ? 'series_reviews' : 'season_reviews')
+          .delete()
+          .match({ user_id: userId, tmdb_id: showId, ...(season !== 0 && { season }) })
+        if (error) throw error
+        return
+      }
+      return season === 0
         ? write('series_reviews', [{ user_id: userId, tmdb_id: showId, rating, body }], 'user_id,tmdb_id')
-        : write('season_reviews', [{ user_id: userId, tmdb_id: showId, season, rating, body }], 'user_id,tmdb_id,season'),
+        : write('season_reviews', [{ user_id: userId, tmdb_id: showId, season, rating, body }], 'user_id,tmdb_id,season')
+    },
 
     setDropped: (showId, dropped) =>
       write('show_status',
