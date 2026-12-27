@@ -56,13 +56,13 @@ describe('screens', () => {
     expect(title()).toBe('Watching ⇄')
   })
 
-  it('opens Awards from the badge I am wearing', async () => {
+  it('shows the badge I am wearing when its medal is tapped', async () => {
     const store = sampleStore()
     await store.setBadge!({ id: 'finisher', icon: '🏁', label: 'Finisher' })
     await open(store)
     tab(/^Profile/)
-    fireEvent.click(await screen.findByRole('button', { name: /^Awards\. Wearing/ }))
-    await waitFor(() => expect(title()).toBe('Awards'))
+    fireEvent.click(await screen.findByRole('button', { name: /^Wearing/ }))
+    within(screen.getByRole('dialog')).getByText('Finisher')
   })
 
   it('turns Activity over to my diary and back', async () => {

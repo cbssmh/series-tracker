@@ -457,6 +457,7 @@ img.badge-icon { width: 18px; height: 18px; border-radius: 50%; object-fit: cove
 .badges .locked strong { color: var(--sub); }
 .sheet.award { text-align: center; }
 .sheet.award .medal { margin: 0 auto 12px; width: 96px; height: 96px; font-size: 44px; }
+.sheet.award > strong:last-child { display: block; margin-bottom: 24px; }
 /* A tab's own title is large and on the left. A screen opened on top has a small one in the middle. */
 header { justify-content: flex-start; gap: 12px; }
 header .tools, header > button:last-child { margin-left: auto; }
@@ -511,8 +512,6 @@ main.home { display: flex; flex-direction: column; min-height: 100dvh; }
 main.home > div { display: flex; flex: 1; flex-direction: column; }
 main.home .carousel { margin: auto 0; flex-shrink: 0; }
 
-/* The worn badge takes its own line under the title, so a long name is never cut. */
-header h1:has(.worn), header.root h1:has(.worn) { display: flex; flex-direction: column; align-items: flex-start; }
-header.nav h1:has(.worn) { align-items: center; }
-header h1 .worn { max-width: none; margin-left: 0; }
-button.worn { min-height: 32px; }
+/* The worn medal sits beside the title as one mark, with a full-size place to tap. */
+header h1:has(.worn), header.root h1:has(.worn) { display: flex; align-items: center; }
+header h1 button.worn { justify-content: center; min-width: 44px; min-height: 44px; margin-left: 2px; padding: 0; background: none; font-size: 20px; }

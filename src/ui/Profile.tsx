@@ -13,7 +13,7 @@ import { recapYear } from '../data/recap'
 import { episodeLabel, rows, theirRatings, type Row } from '../data/rows'
 import type { Library, Show, Store, Worn } from '../data/types'
 import { showsFinishedIn, badgeName } from '../data/records'
-import { BadgeIcon, BadgeList } from './Badges'
+import { BadgeList, WornBadge } from './Badges'
 import { GoalSheet } from './GoalSheet'
 import { useBadges } from './useBadges'
 import { Poster } from './Poster'
@@ -160,18 +160,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
     <header className={back ? 'nav' : 'root'}>
       <h1>
         {title}
-        {badge &&
-          (theirs ? (
-            <span className="worn">
-              <BadgeIcon icon={badge.icon} />
-              <span>{badge.label}</span>
-            </span>
-          ) : (
-            <button className="worn" aria-label={`Awards. Wearing ${badge.label}`} onClick={() => onView('badges')}>
-              <BadgeIcon icon={badge.icon} />
-              <span>{badge.label}</span>
-            </button>
-          ))}
+        {badge && <WornBadge badge={badge} />}
       </h1>
       {back ? (
         <BackButton onClick={back} />

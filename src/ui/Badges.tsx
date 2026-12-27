@@ -23,6 +23,33 @@ type Props = {
   onWear?: (badge: Worn | null) => void
 }
 
+/** The medal beside a profile's title; a tap shows it with its name. The same on either profile. */
+export function WornBadge({ badge }: { badge: Worn }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button className="worn" aria-label={`Wearing ${badge.label}`} onClick={() => setOpen(true)}>
+        <BadgeIcon icon={badge.icon} />
+      </button>
+      {open && (
+        <Sheet label={badge.label} className="award" onClose={() => setOpen(false)}>
+          <div className="sheet-top">
+            <span />
+            <span />
+            <button className="confirm" onClick={() => setOpen(false)}>
+              Done
+            </button>
+          </div>
+          <span className="medal">
+            <BadgeIcon icon={badge.icon} />
+          </span>
+          <strong>{badge.label}</strong>
+        </Sheet>
+      )}
+    </>
+  )
+}
+
 const earned = (b: Badge) => b.have >= b.need
 const progress = (b: Badge) => `${b.have.toLocaleString('en-US')} / ${b.need.toLocaleString('en-US')}`
 
