@@ -93,7 +93,7 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .star[data-fill='half'] { background: linear-gradient(90deg, var(--rose) 50%, var(--empty) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .star button { position: absolute; top: 0; bottom: 0; width: 50%; background: none; padding: 0; left: 0; }
 .star button + button { left: 50%; }
-.review textarea { width: 100%; margin-top: 12px; font: inherit; font-size: 16px; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--edge); background: var(--card); color: inherit; }
+.review textarea { width: 100%; margin-top: 12px; font: inherit; font-size: 16px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--edge); background: var(--card); color: inherit; }
 .given { color: var(--rose); font-size: 20px; }
 .drop { display: block; margin: 24px auto 0; min-height: 44px; background: none; color: var(--sub); font-size: 14px; }
 .stopped { font-size: 14px; color: var(--sub); text-align: center; }
@@ -170,7 +170,7 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .journal { padding-left: 8px !important; }
 .journal li:last-child { border-bottom: 0; }
 .journal button { display: flex; align-items: center; gap: 12px; width: 100%; background: none; padding: 10px 0; text-align: left; }
-.journal .date { flex: 0 0 44px; height: 48px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; font-size: 20px; color: var(--sub); }
+.journal .date { flex: 0 0 44px; height: 48px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; font-size: 20px; color: var(--sub); }
 .journal .poster { flex: 0 0 38px; width: 38px; margin: 0; box-shadow: none; }
 .journal .drawn { padding: 0; }
 .journal .drawn * { display: none; }
@@ -195,7 +195,7 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .episodes li.row { min-height: 48px; }
 .who-title { background: none; min-height: 44px; padding: 0; color: var(--rose); font-weight: 700; }
 .when-watched { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; font-size: 14px; color: var(--sub); }
-.when-watched input { font: inherit; font-size: 16px; min-height: 40px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--edge); background: var(--card); color: inherit; }
+.when-watched input { font: inherit; font-size: 16px; min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--edge); background: var(--card); color: inherit; }
 .caught { max-width: 480px; margin: 24px auto 0; padding: 0 24px; }
 .caught h3 { font-size: 20px; font-weight: 700; color: var(--text); }
 .caught .four { margin: 0; }
@@ -215,7 +215,7 @@ header h1 { margin: 0; border: 0; padding: 0; line-height: 44px; }
 .lock { display: inline-flex; justify-content: center; }
 .lock button { position: relative; z-index: 2; background: none; min-width: 44px; min-height: 44px; padding: 0; }
 .what .lock button { min-width: 32px; min-height: 24px; }
-.lock-note { position: fixed; left: 16px; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 20; padding: 12px; border-radius: 6px; background: var(--raised); color: var(--text); font-size: 14px; text-align: center; border: 1px solid var(--line); box-shadow: 0 6px 20px rgb(61 31 43 / 0.16); }
+.lock-note { position: fixed; left: 16px; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 20; padding: 12px; border-radius: 14px; background: var(--raised); color: var(--text); font-size: 14px; text-align: center; border: 1px solid var(--line); box-shadow: 0 6px 20px rgb(61 31 43 / 0.16); }
 .episodes li { position: relative; }
 .episodes li > .lock { position: absolute; right: 0; top: 2px; }
 .episodes li:has(> .lock) > .row { padding-right: 48px; }
