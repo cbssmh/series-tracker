@@ -21,7 +21,8 @@ type Props = {
 
 export function Search({ store, results, onResults, onPick, liked, listed }: Props) {
   // Extra to searching: if it cannot be had, the screen is just the search box.
-  const discovery = useAsked(() => store.discover(liked), liked.join()).value
+  const asked = useAsked(() => store.discover(liked), liked.join())
+  const discovery = asked.value
   const rows = [
     { title: 'For you', shows: discovery?.forYou.filter((s) => !listed.has(s.id)).slice(0, 12) ?? [] },
     { title: 'Popular', shows: discovery?.popular.filter((s) => !listed.has(s.id)).slice(0, 12) ?? [] },
@@ -68,6 +69,8 @@ export function Search({ store, results, onResults, onPick, liked, listed }: Pro
       onResults(null)
       return
     }
+    // Waiting starts with the typing, not after the pause, so the screen is never just empty.
+    setBusy(true)
     timer.current = setTimeout(() => search(query), PAUSE)
   }
 
@@ -88,7 +91,7 @@ export function Search({ store, results, onResults, onPick, liked, listed }: Pro
       <form className="find" onSubmit={submit}>
         <input name="query" type="search" placeholder="Show title" aria-label="Show title" enterKeyHint="search" onChange={(e) => type(e.target.value)} />
       </form>
-      {busy && <Dots />}
+      {(busy || (!results && !typed && !discovery && !asked.failed)) && <Dots />}
       {!results &&
         !typed &&
         !busy &&

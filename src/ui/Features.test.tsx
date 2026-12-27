@@ -37,6 +37,23 @@ describe('search', () => {
   })
 })
 
+describe('waiting on the add screen', () => {
+  it('shows the dots until suggestions arrive, and as soon as something is typed', async () => {
+    const store = sampleStore()
+    let arrive = () => {}
+    const real = store.discover.bind(store)
+    store.discover = (liked) => new Promise((done) => (arrive = () => done(real(liked))))
+    await open(store)
+    nav(/^Add/)
+    expect(screen.getByText('Loading…')).toBeTruthy()
+    arrive()
+    await screen.findByRole('heading', { name: 'Popular' })
+    expect(screen.queryByText('Loading…')).toBeNull()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Show title' }), { target: { value: 'salt' } })
+    expect(screen.getByText('Loading…')).toBeTruthy()
+  })
+})
+
 describe('dates', () => {
   it('saves no date at all when it is not remembered', async () => {
     const store = await open()
