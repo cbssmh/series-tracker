@@ -26,12 +26,15 @@ Fixed: the other person's reactions show only after watching; no running cost; r
 - Records must always be exportable and restorable.
 
 ## Architecture
-- React and TypeScript single-page app, installed to the Home Screen. No service worker.
+- React and TypeScript single-page app, installed to the Home Screen.
+- A service worker keeps the app's own files on the phone.
 - Supabase Postgres with row-level security. The database, not the app, decides what each person may see.
 - One Edge Function proxies TMDB so its key never reaches the phone.
 - All user data goes through one `Store` interface, with a Supabase and a sample implementation.
 
 ## Decisions
+The main ones are written up in [adr/](adr/); this table keeps every one.
+
 | Decision | Why |
 | --- | --- |
 | Spoiler lock enforced by row-level security | A hidden element can still be read; a row that is never sent cannot |
@@ -78,6 +81,7 @@ Fixed: the other person's reactions show only after watching; no running cost; r
 | With few finished shows or badges the recap cards looked unfinished and did not celebrate | What was done fills the card: posters fanned out, one medal that a finger can turn, paper for a reached goal and for badges; no goal card while nothing is finished |
 | Removing looked like any other quiet text, and second actions came in two colours | Removing is red; second actions are soft mint |
 | The dim behind a sheet is a layer of its own with an empty backdrop filter | iOS kept the dim's colour on the status bar while a sheet opened and closed |
+| Thumbnails ask TMDB for a smaller poster; the connection to it opens early and the first poster on Home is fetched ahead | Small pictures downloaded the large file, and posters started late; not yet timed on a phone |
 | My watchlist is one piece of code under Home and on my profile | One name for one job |
 | A show with every aired episode watched is under Finished and not under the profile's Watching, until a new one airs | It showed in both at once |
 

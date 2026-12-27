@@ -2,6 +2,15 @@
 
 Track where you are in a show and share reactions without spoilers. Built for two people.
 
+A web app installed to the iPhone Home Screen: React and TypeScript, Supabase with row-level security, one Edge
+Function for TMDB, Cloudflare hosting, at no running cost.
+
+- [Architecture decisions](docs/adr/)
+- [Changelog](CHANGELOG.md)
+- [Development log](docs/devlog.md): principles, decisions and problems found in use
+
+## Features
+
 - One button per episode, with a reaction if you want one. The other person's stays locked until you have seen it.
 - A watchlist, and sending a show to the other person.
 - A profile with favourites, recent shows and a diary.
