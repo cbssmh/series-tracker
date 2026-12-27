@@ -197,7 +197,7 @@ describe('watching again', () => {
     confirm()
     await see('All watched')
     tap('Later')
-    await see('Finished ★')
+    await screen.findByRole('button', { name: 'Rate series' })
   }
 
   it('is not offered for now', async () => {

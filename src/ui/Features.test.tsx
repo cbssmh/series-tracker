@@ -188,6 +188,23 @@ describe('recommendations', () => {
 })
 
 describe('year recap', () => {
+  it('has a card for the goal and one for the badges earned so far', async () => {
+    const store = sampleStore()
+    await store.setGoal(new Date().getFullYear(), 12)
+    await open(store)
+    nav(/^Profile/)
+    tap(/^Your \d{4}/)
+    tap(/^Show my/)
+    await screen.findByText('countries', {}, { timeout: 3000 })
+    const seen: string[] = []
+    for (const card of screen.getAllByRole('button', { name: /^Card \d/ })) {
+      fireEvent.click(card)
+      seen.push(document.querySelector('.recap .track')!.textContent!)
+    }
+    expect(seen.some((text) => text.includes('of 12 shows'))).toBe(true)
+    expect(seen.some((text) => text.includes('1,000 Minutes'))).toBe(true)
+  })
+
   it('asks which shows belong to the year, keeps them, and draws the cards', async () => {
     const store = sampleStore()
     const save = vi.spyOn(store, 'setYearPicks')

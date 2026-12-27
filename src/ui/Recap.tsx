@@ -1,4 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { BadgeIcon } from './Badges'
+import { useBadges } from './useBadges'
+import { showsFinishedIn, type Badge } from '../data/records'
+import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react'
 import { duration, everMine, utcDate } from '../data/progress'
 import { recapStats, together, watchedIn, type Recap as Stats } from '../data/recap'
 import type { Library, Show, Store } from '../data/types'
@@ -181,6 +184,45 @@ function TogetherCard({ both, name, year }: { both: Show[]; name: string; year: 
   )
 }
 
+function GoalCard({ done, goal, year }: { done: number; goal: number; year: number }) {
+  return (
+    <>
+      <span className="ring" style={{ '--done': `${Math.min(done / goal, 1) * 100}%` } as CSSProperties}>
+        <span>
+          <strong>
+            <Count to={done} />
+          </strong>
+          <small>of {shows(goal)}</small>
+        </span>
+      </span>
+      <p>{done >= goal ? `${year} goal reached` : `your ${year} goal`}</p>
+    </>
+  )
+}
+
+/** Every badge earned so far, not only this year's: the day one was earned is not kept. */
+function BadgesCard({ earned }: { earned?: Badge[] }) {
+  if (!earned) return <Dots />
+  return (
+    <>
+      <strong className="big">
+        <Count to={earned.length} />
+      </strong>
+      <p>{earned.length === 1 ? 'badge' : 'badges'} so far</p>
+      <ul className="badges">
+        {earned.slice(0, 12).map((b, i) => (
+          <li key={b.id} style={later(i, 0.1)}>
+            <span className="medal">
+              <BadgeIcon icon={b.icon} />
+            </span>
+            <strong>{b.name}</strong>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
 function ShareCard({ year, stats }: { year: number; stats: Stats }) {
   // Made ahead of the tap: iPhone only allows sharing right after one.
   const [file, setFile] = useState<File | null>(null)
@@ -225,6 +267,12 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
     (library.picks?.length ? library.picks : watchedIn(everMine(library), year)).filter((id) => own.includes(id)),
   )
   const [stats, setStats] = useState<Stats>()
+  // Asked for while the shows are being ticked, so it is there by the time its card is.
+  const today = utcDate(new Date())
+  const badges = useBadges(store, library, today, true)
+  const earned = badges.value?.filter((b) => b.have >= b.need)
+  // The goal of the year looked back on, which in January is last year's.
+  const goal = year === new Date().getFullYear() ? library.goal : library.lastGoal
   const [busy, setBusy] = useState(false)
   const [at, setAt] = useState(0)
   const track = useRef<HTMLDivElement>(null)
@@ -290,6 +338,10 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
     ...(both.length
       ? [['together', <TogetherCard both={both} name={library.partnerName ?? 'Partner'} year={year} />] as [string, ReactNode]]
       : []),
+    ...(goal
+      ? [['goal', <GoalCard done={showsFinishedIn(library.shows, everMine(library), year)} goal={goal} year={year} />] as [string, ReactNode]]
+      : []),
+    ...(badges.failed || earned?.length === 0 ? [] : [['badges', <BadgesCard earned={earned} />] as [string, ReactNode]]),
     ['share', <ShareCard year={year} stats={stats} />],
   ]
   const go = (i: number) => {

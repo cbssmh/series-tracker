@@ -70,6 +70,8 @@ Fixed: the other person's reactions show only after watching; no running cost; r
 | A small centred title took over a tab's large one on scroll, which was too lively | The large title stays where it is, unchanged |
 | Titles and notes sat in the middle on some screens and left on others | Read from the left; only pictures, medal grids and button insides are centred |
 | Only the medal itself opened the worn badge | Title and medal are one button |
+| "Finished ★" sat under the ratings and read as one more rating; the watch-again button it belonged to was gone | No label; the ticks say it |
+| The recap knew nothing of goals or badges | A card for the year's goal and one for every badge so far; badges keep no date |
 | Removing looked like any other quiet text, and second actions came in two colours | Removing is red; second actions are soft mint |
 | The dim behind a sheet is a layer of its own with an empty backdrop filter | iOS kept the dim's colour on the status bar while a sheet opened and closed |
 | My watchlist is one piece of code under Home and on my profile | One name for one job |

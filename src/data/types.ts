@@ -76,6 +76,8 @@ export type Library = {
   partnerPicks?: number[]
   /** Shows I mean to finish this year. */
   goal?: number
+  /** Last year's, which January's recap looks back on. */
+  lastGoal?: number
   badge?: Worn
   partnerBadge?: Worn
 }

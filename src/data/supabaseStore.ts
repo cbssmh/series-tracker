@@ -255,8 +255,8 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         all<{ user_id: string; show_ids: number[] }>((a, b) =>
           db.from('year_picks').select('*').eq('year', recapYear(new Date())).order('user_id').range(a, b),
         ),
-        optional(all<{ user_id: string; shows: number }>((a, b) =>
-          db.from('goals').select('*').eq('year', new Date().getFullYear()).order('user_id').range(a, b),
+        optional(all<{ user_id: string; year: number; shows: number }>((a, b) =>
+          db.from('goals').select('*').in('year', [new Date().getFullYear(), new Date().getFullYear() - 1]).order('user_id').order('year').range(a, b),
         )),
         optional(all<{ user_id: string; badge: string; label: string; icon: string }>((a, b) =>
           db.from('worn_badges').select('*').order('user_id').range(a, b),
@@ -280,7 +280,8 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
         return row && { id: row.badge, label: row.label, icon: row.icon }
       }
       const names = {
-        goal: goals.find((r) => r.user_id === userId)?.shows,
+        goal: goals.find((r) => r.user_id === userId && r.year === new Date().getFullYear())?.shows,
+        lastGoal: goals.find((r) => r.user_id === userId && r.year === new Date().getFullYear() - 1)?.shows,
         badge: wornBy(userId),
         partnerBadge: wornBy(other?.user_id),
         myName: me.display_name,

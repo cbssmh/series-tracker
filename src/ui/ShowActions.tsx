@@ -36,7 +36,6 @@ export function ShowActions({
             Resume watching
           </button>
         )}
-        {completed && !justWatched && <p className="finished">Finished ★</p>}
         {(!listed || completed || justWatched || onWatched) && (
           // Seen it, or for later.
           <div className="marks-row">
