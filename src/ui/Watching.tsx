@@ -83,9 +83,10 @@ export function Watching({ library, store, save, today, asking, setAsking, order
         </section>
       )}
       <div className="carousel">
-        {watching.map((show) => (
+        {watching.map((show, i) => (
           <ShowCard
             key={show.id}
+            first={i === 0}
             show={show}
             library={library}
             today={today}

@@ -15,6 +15,14 @@ describe('poster', () => {
     expect(source()).toBe(show.posterUrl)
   })
 
+  it('fetches the one on screen ahead and leaves the rest until they come near', () => {
+    render(<Poster show={show} season={season} turn="first" />)
+    expect(screen.getByRole('img').getAttribute('fetchpriority')).toBe('high')
+    cleanup()
+    render(<Poster show={show} season={season} turn="later" />)
+    expect(screen.getByRole('img').getAttribute('loading')).toBe('lazy')
+  })
+
   it('asks for a smaller copy where it is drawn small', () => {
     render(<Poster show={show} season={season} width={185} />)
     expect(source()).toBe('https://image.tmdb.org/t/p/w185/a.jpg')

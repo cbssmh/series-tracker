@@ -13,9 +13,11 @@ type Props = {
   /** The episode just checked, waiting for an optional reaction. */
   asking?: Position
   onReact: (at: Position, emoji: Emoji) => void
+  /** The card on screen when Home opens. */
+  first?: boolean
 }
 
-export function ShowCard({ show, library, today, onCheck, onUndo, onOpen, asking, onReact }: Props) {
+export function ShowCard({ show, library, today, onCheck, onUndo, onOpen, asking, onReact, first }: Props) {
   const last = lastWatched(library.mine, show.id)
   const next = nextEpisode(show, library.mine, today)
   const season = currentSeason(show, library.mine, today)
@@ -29,7 +31,7 @@ export function ShowCard({ show, library, today, onCheck, onUndo, onOpen, asking
   return (
     <article className="card">
       <button className="open" aria-label={`Episodes of ${show.name}`} onClick={() => onOpen()}>
-        <Poster show={show} season={season} />
+        <Poster show={show} season={season} turn={first ? 'first' : 'later'} />
       </button>
       <button className="progress" aria-label={`Episodes of season ${season.number}`} onClick={() => onOpen(season.number)}>
         <progress value={seen} max={season.episodes.length || 1} />
