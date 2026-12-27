@@ -12,7 +12,7 @@ import {
 import { recapYear } from '../data/recap'
 import { episodeLabel, rows, theirRatings, type Row } from '../data/rows'
 import type { Library, Show, Store, Worn } from '../data/types'
-import { showsFinishedIn } from '../data/records'
+import { showsFinishedIn, badgeName } from '../data/records'
 import { BadgeIcon, BadgeList } from './Badges'
 import { GoalSheet } from './GoalSheet'
 import { useBadges } from './useBadges'
@@ -151,7 +151,8 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
     </ul>
   )
 
-  const worn = theirs ? library.partnerBadge : library.badge
+  const saved = theirs ? library.partnerBadge : library.badge
+  const worn = saved && { ...saved, label: badgeName(saved.id, saved.label) }
   const year = new Date().getFullYear()
   const goal = library.goal
   const done = goal ? showsFinishedIn(shows, ever, year) : 0

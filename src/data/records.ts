@@ -44,10 +44,62 @@ export function finishedShows(shows: Show[], watches: Watch[], today: string): S
 
 export type Badge = { id: string; icon: string; name: string; how: string; have: number; need: number }
 
-/** TMDB's television genres. "Drama" is left out: nearly everything is one. */
-const GENRES: Record<string, string> = {
-  'Action & Adventure': '⚔️', Animation: '🎨', Comedy: '😂', Crime: '🔍', Documentary: '🎥', Family: '🏠',
-  Kids: '🧸', Mystery: '🕵️', Reality: '🎤', 'Sci-Fi & Fantasy': '🪄', Soap: '💐', 'War & Politics': '🎖️', Western: '🤠',
+/*
+ * A badge is one condition: enough finished shows of one kind. Its name is what was watched and
+ * who that makes me, in plain English, two words at most. A new one is one line in these tables.
+ */
+
+/** By country of origin. `kdrama` is the id the first one was worn under. */
+const COUNTRIES: { code: string; id: string; icon: string; name: string; of: string }[] = [
+  { code: 'KR', id: 'kdrama', icon: '🇰🇷', name: 'K-Drama Lover', of: 'Korean' },
+  { code: 'JP', id: 'country-JP', icon: '🇯🇵', name: 'J-Drama Lover', of: 'Japanese' },
+  { code: 'CN', id: 'country-CN', icon: '🇨🇳', name: 'C-Drama Lover', of: 'Chinese' },
+  { code: 'US', id: 'country-US', icon: '🇺🇸', name: 'US-Drama Lover', of: 'American' },
+  { code: 'GB', id: 'country-GB', icon: '🇬🇧', name: 'British-Drama Lover', of: 'British' },
+  { code: 'DE', id: 'country-DE', icon: '🇩🇪', name: 'German-Drama Lover', of: 'German' },
+  { code: 'TR', id: 'country-TR', icon: '🇹🇷', name: 'Turkish-Drama Lover', of: 'Turkish' },
+]
+
+/** By TMDB television genre. "Drama" is left out: nearly everything is one. */
+const GENRES: Record<string, [icon: string, name: string]> = {
+  'Action & Adventure': ['⚔️', 'Action Hero'],
+  Animation: ['🎨', 'Cartoon Kid'],
+  Comedy: ['😂', 'Comedy Giggler'],
+  Crime: ['🔍', 'Crime Profiler'],
+  Documentary: ['🎥', 'Documentary Nerd'],
+  Family: ['🏠', 'Family Homebody'],
+  Kids: ['🧸', 'Kids-Show Buddy'],
+  Mystery: ['🕵️', 'Mystery Detective'],
+  Reality: ['🎤', 'Reality Insider'],
+  'Sci-Fi & Fantasy': ['🪄', 'Fantasy Dreamer'],
+  Soap: ['💐', 'Soap Romantic'],
+  'War & Politics': ['🎖️', 'War Strategist'],
+  Western: ['🤠', 'Western Sheriff'],
+}
+
+/** A country and a genre together, kept few. */
+const COMBOS = [
+  { id: 'combo-anime', country: 'JP', genre: 'Animation', icon: '🍥', name: 'Anime Otaku', how: 'Finish 5 Japanese animated shows' },
+  { id: 'combo-german-crime', country: 'DE', genre: 'Crime', icon: '🚓', name: 'German Detective', how: 'Finish 5 German crime shows' },
+]
+
+/** What a worn badge is called now, so one saved under an older name follows the tables. */
+export function badgeName(id: string, saved: string): string {
+  return (
+    COUNTRIES.find((c) => c.id === id)?.name ??
+    COMBOS.find((c) => c.id === id)?.name ??
+    GENRES[id.replace(/^genre-/, '')]?.[1] ??
+    saved
+  )
+}
+
+const NEED = 5
+
+/** Every one earned, and the one closest to it; a row for each of the rest would bury the list. */
+function nearest<T extends { have: number; need: number; name: string }>(list: T[]): T[] {
+  return list
+    .sort((a, b) => b.have - a.have)
+    .filter((x, i, all) => x.have >= x.need || i === all.findIndex((y) => y.have < y.need))
 }
 
 const fan = (name: string) => `${name} Fan`
@@ -67,26 +119,38 @@ export function badges(
     for (const x of list) n.set(x, (n.get(x) ?? 0) + 1)
     return n
   }
-  const genres = count(finished.flatMap((s) => facts[s.id]?.genres ?? []))
-  const countries = finished.flatMap((s) => facts[s.id]?.countries ?? [])
+  const origins = finished.map((s) => facts[s.id]?.countries ?? [])
+  const countries = origins.flat()
   const watched = minutes(ever, shows)
 
   const fixed: Badge[] = [
     { id: 'together', icon: '👫', name: 'Together', how: 'Finish a show you both watch', have: finished.filter((s) => theirs.has(s.id)).length, need: 1 },
     { id: 'minutes-1000', icon: '⏱️', name: '1,000 Minutes', how: 'Watch 1,000 minutes', have: watched, need: 1000 },
-    { id: 'kdrama', icon: '🇰🇷', name: 'Kdrama Lover', how: 'Finish 5 Korean shows', have: countries.filter((c) => c === 'KR').length, need: 5 },
     { id: 'finisher', icon: '🏁', name: 'Finisher', how: 'Finish 10 shows', have: finished.length, need: 10 },
     { id: 'world', icon: '🌍', name: 'World Tour', how: 'Finish shows from 5 countries', have: new Set(countries).size, need: 5 },
     { id: 'critic', icon: '⭐', name: 'Critic', how: 'Give 20 ratings', have: library.reviews.filter((r) => r.mine && r.rating).length, need: 20 },
     { id: 'minutes-10000', icon: '🌙', name: '10,000 Minutes', how: 'Watch 10,000 minutes', have: watched, need: 10000 },
   ]
 
-  // Every genre earned, and the one closest to it; a row for each of the rest would bury the list.
-  const byGenre = [...genres]
-    .filter(([name]) => GENRES[name])
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-    .filter(([, n], i, all) => n >= 5 || i === all.findIndex(([, m]) => m < 5))
-    .map(([name, have]) => ({ id: `genre-${name}`, icon: GENRES[name], name: fan(name), how: `Finish 5 ${name} shows`, have, need: 5 }))
+  // Before anything is finished, the Korean one stands for its row.
+  const byCountry = nearest(
+    COUNTRIES.map(({ code, id, icon, name, of }) => ({
+      id, icon, name, how: `Finish ${NEED} ${of} shows`, have: countries.filter((c) => c === code).length, need: NEED,
+    })),
+  )
+  const byGenre = nearest(
+    Object.entries(GENRES).map(([genre, [icon, name]]) => ({
+      id: `genre-${genre}`, icon, name, how: `Finish ${NEED} ${genre} shows`,
+      have: finished.filter((s) => facts[s.id]?.genres?.includes(genre)).length, need: NEED,
+    })),
+  ).filter((b) => b.have)
+  const combos = nearest(
+    COMBOS.map(({ country, genre, ...combo }) => ({
+      ...combo,
+      have: finished.filter((s) => facts[s.id]?.countries?.includes(country) && facts[s.id]?.genres?.includes(genre)).length,
+      need: NEED,
+    })),
+  ).filter((b) => b.have)
 
   const people = new Map<number, Person>()
   const appearances: number[] = []
@@ -108,5 +172,5 @@ export function badges(
     actors.push({ id: 'actor', icon: '🎭', name: 'Actor Fan', how: 'Finish 3 shows with the same actor', have: often[0]?.[1] ?? 0, need: 3 })
   }
 
-  return [...fixed, ...byGenre, ...actors]
+  return [...fixed, ...byCountry, ...byGenre, ...combos, ...actors]
 }

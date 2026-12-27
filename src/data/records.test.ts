@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { badges, showsFinishedIn } from './records'
+import { badgeName, badges, showsFinishedIn } from './records'
 import type { Library, Show, Watch } from './types'
 
 const show = (id: number, episodes = 2): Show => ({
@@ -70,6 +70,13 @@ describe('badges', () => {
 
   it('are earned from what was finished', () => {
     expect(earned).toEqual(['together', 'kdrama', 'genre-Comedy', 'actor-9'])
+  })
+  it('gives a country and genre together its own name, and renames one worn earlier', () => {
+    const anime = Object.fromEntries(shows.map((s) => [s.id, { countries: ['JP'], genres: ['Animation'] }]))
+    const got = badges(library({ shows, mine }), '2026-12-27', anime, {}).filter((b) => b.have >= b.need)
+    expect(got.map((b) => b.name)).toEqual(['J-Drama Lover', 'Cartoon Kid', 'Anime Otaku'])
+    expect(badgeName('genre-Comedy', 'Comedy Fan')).toBe('Comedy Giggler')
+    expect(badgeName('actor-9', 'Mina Park Fan')).toBe('Mina Park Fan')
   })
   it('names the actor and falls back to initials without a photo', () => {
     expect(all.find((b) => b.id === 'actor-9')).toMatchObject({ name: 'Mina Park Fan', icon: 'MP', have: 3 })

@@ -60,6 +60,8 @@ Fixed: the other person's reactions show only after watching; no running cost; r
 | Titles of unseen episodes are no longer blurred; reviews stay locked | Asked for by the owner, replacing the earlier blur |
 | Rows unfold, the progress bar eases, the top bar stays; no mark for the next episode | Stop screens from jumping; a mark found on one screen only broke consistency |
 | Activity turns over to my diary, the worn badge opens Awards, the after-finishing rating is a sheet, an unstarted show keeps its poster | Shorter ways in; a task that returns where it was comes up as a sheet |
+| A badge is one condition (5 finished shows of a kind), named for what was watched and who that makes me: plain English, two words at most, no national clichés | A new one is one line in a table and reads at a glance |
+| Stars save when tapped or when a drag lifts; taking off a rating that has a note waits for Save | Logging is easy and can be corrected; a note is not lost by a slip |
 
 ## Problems found in use
 | Problem | Fix |

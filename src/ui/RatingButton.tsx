@@ -16,9 +16,17 @@ type Props = {
 /** A rating in one line; tapping it brings up the same kind of sheet as a date does. */
 export function RatingButton({ label, mine, theirs, partnerName, onSave }: Props) {
   const [open, setOpen] = useState(false)
+  // Once the stars have saved, there is nothing left to cancel.
+  const [saved, setSaved] = useState(false)
   return (
     <>
-      <button aria-label={label} onClick={() => setOpen(true)}>
+      <button
+        aria-label={label}
+        onClick={() => {
+          setSaved(false)
+          setOpen(true)
+        }}
+      >
         {mine ? <span className="stars-given">{stars(mine.rating)}</span> : <b>{label} ★</b>}
         {theirs && (
           <small>
@@ -30,7 +38,7 @@ export function RatingButton({ label, mine, theirs, partnerName, onSave }: Props
       {open &&
         <Sheet label={label} onClose={() => setOpen(false)}>
           <div className="sheet-top">
-            <button onClick={() => setOpen(false)}>Cancel</button>
+            <button onClick={() => setOpen(false)}>{saved ? 'Done' : 'Cancel'}</button>
             <strong>{label}</strong>
             <span />
           </div>
@@ -40,8 +48,9 @@ export function RatingButton({ label, mine, theirs, partnerName, onSave }: Props
             theirs={theirs}
             partnerName={partnerName}
             busy={false}
-            onSave={(rating, body) => {
-              setOpen(false)
+            onSave={(rating, body, stay) => {
+              if (!stay) setOpen(false)
+              setSaved(!!stay)
               onSave(rating, body)
             }}
           />

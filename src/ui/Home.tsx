@@ -195,14 +195,15 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
       {done && (
         <Rate
           show={done}
+          mine={library.reviews.find((r) => r.mine && r.showId === done.id && r.season === 0)}
           partnerName={library.partnerName ?? 'Partner'}
           onLater={() => setRating(undefined)}
-          onSave={(stars, body) => {
+          onSave={(stars, body, stay) => {
             save(
               () => store.review(done.id, 0, stars, body),
               (now) => reviewed(now, done.id, 0, stars, body),
             )
-            setRating(undefined)
+            if (!stay) setRating(undefined)
           }}
         />
       )}
@@ -377,7 +378,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
 
   const later = screen.at === 'home' && !!screen.later
   return withTabs(
-    <main>
+    <main className="home">
       <ListTitle
         name={later ? 'Watchlist' : 'Watching'}
         other={later ? 'Watching' : 'Watchlist'}

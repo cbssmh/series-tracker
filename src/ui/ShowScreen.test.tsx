@@ -23,16 +23,36 @@ describe('season switch', () => {
 })
 
 describe('rating sheet', () => {
-  it('saves stars alone, with the note folded, and closes', () => {
+  it('saves as soon as a star is tapped, and stays open for a note', () => {
     const save = vi.fn()
     render(<RatingButton label="Rate series" partnerName="Partner" onSave={save} />)
     fireEvent.click(screen.getByRole('button', { name: 'Rate series' }))
     const sheet = within(screen.getByRole('dialog'))
     expect(sheet.queryByRole('textbox')).toBeNull()
     fireEvent.click(sheet.getByRole('button', { name: '4 stars' }))
-    fireEvent.click(sheet.getByRole('button', { name: 'Save' }))
     expect(save).toHaveBeenCalledWith(4, '')
+    fireEvent.click(sheet.getByRole('button', { name: 'Done' }))
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('follows a finger along the stars and saves where it is lifted', () => {
+    const save = vi.fn()
+    render(<RatingButton label="Rate series" partnerName="Partner" onSave={save} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Rate series' }))
+    const row = screen.getByRole('dialog').querySelector('.stars')!
+    // The test screen has no pointers to capture, and no layout: five stars, 40 wide, from 0.
+    ;(row as HTMLElement).setPointerCapture = () => {}
+    ;[...row.children].forEach((star, i) => {
+      star.getBoundingClientRect = () => ({ left: i * 40, width: 40 }) as DOMRect
+    })
+    const at = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', x: number) =>
+      fireEvent(row, new MouseEvent(type.toLowerCase(), { clientX: x, bubbles: true }))
+    at('pointerDown', 10)
+    at('pointerMove', 90)
+    expect(save).not.toHaveBeenCalled()
+    at('pointerMove', 130)
+    at('pointerUp', 130)
+    expect(save).toHaveBeenCalledExactlyOnceWith(3.5, '')
   })
 
   it('opens with the note already written', () => {
