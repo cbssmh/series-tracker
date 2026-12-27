@@ -20,6 +20,7 @@ import { Welcome } from './Welcome'
 import { useStack } from './useStack'
 import { useEdgeSwipe } from './useEdgeSwipe'
 import { useRemembered } from './useRemembered'
+import { useScrolled } from './useScrolled'
 import { PersonScreen } from './PersonScreen'
 import { liked } from '../data/liked'
 import { BackButton } from './BackButton'
@@ -57,6 +58,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
   const [results, setResults] = useState<Found[] | null>(null)
   // Sent shows uncovered on this phone.
   const [uncovered, uncover] = useRemembered('opened-sent')
+  useScrolled()
   // Shows looked up this time, so each is asked for only once.
   const [fetched, setFetched] = useState<Record<number, Show>>({})
   const [failed, setFailed] = useState<number>()

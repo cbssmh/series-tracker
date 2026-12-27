@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react'
-import { allAired } from '../data/progress'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { allAired, nextEpisode } from '../data/progress'
 import { checked, dated, reacted, unchecked } from '../data/optimistic'
 import type { Library, Position, Season, Show, Store } from '../data/types'
 import { DateSheet, longDate } from './DateSheet'
 import { EmojiRow } from './EmojiRow'
 import { Lock } from './Lock'
+import { Unfold } from './Unfold'
 import type { Save } from './useLibrary'
 
 type Props = {
@@ -42,6 +43,24 @@ export function EpisodeList({
 
   // Ticks already there when the screen opened do not pop again.
   const before = useRef(new Set(library.mine.filter((w) => w.showId === show.id).map((w) => `${w.season}/${w.episode}`)))
+
+  // The one to watch next, on a show I am on. Its tile glides there from where it was.
+  const upNext = listed && !library.dropped.includes(show.id) ? nextEpisode(show, library.mine, today) : null
+  const next = upNext?.season === season.number ? upNext.episode : undefined
+  const list = useRef<HTMLUListElement>(null)
+  const was = useRef({ season: season.number, next })
+  useLayoutEffect(() => {
+    const from = was.current
+    was.current = { season: season.number, next }
+    if (from.season !== season.number || from.next === undefined || from.next === next) return
+    const row = (episode?: number) => list.current?.querySelector<HTMLElement>(`[data-episode="${episode}"]`)
+    const tile = row(next)?.querySelector<HTMLElement>('.next-tile')
+    if (!tile?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    tile.animate([{ transform: `translateY(${row(from.next)!.offsetTop - row(next)!.offsetTop}px)` }, { transform: 'none' }], {
+      duration: 420,
+      easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
+    })
+  }, [season.number, next])
 
   function redate(episode: number, watchedAt: string | null) {
     const at = { season: season.number, episode }
@@ -92,7 +111,7 @@ export function EpisodeList({
 
   return (
     <>
-      <ul className="episodes">
+      <ul className="episodes" ref={list}>
         {season.episodes.map((e) => {
           const watched = seen(e.number)
           const aired = e.airDate !== null && e.airDate <= today
@@ -101,11 +120,13 @@ export function EpisodeList({
           const hidden = library.locked.some((k) => same(k, e.number))
           const key = `${season.number}/${e.number}`
           return (
-            <li key={e.number} className={watched ? 'seen' : undefined}>
+            <li key={e.number} data-episode={e.number} className={watched ? 'seen' : undefined}>
+              {next === e.number && <i className="next-tile" aria-hidden="true" />}
               <button
                 className="row"
                 aria-disabled={!aired}
                 aria-expanded={open === e.number}
+                aria-current={next === e.number ? 'true' : undefined}
                 onClick={() => {
                   if (!aired) return
                   setOpen(open === e.number ? undefined : e.number)
@@ -136,48 +157,49 @@ export function EpisodeList({
                 </span>
               </button>
               {hidden && <Lock name={partnerName} />}
-              {open === e.number && watched && (
-                <div className="detail">
-                  <p className="when-watched">
-                    {dateOf(e.number) ? `Watched ${dateOf(e.number)}` : 'No date'}
-                    <button onClick={() => setChanging(e.number)}>Pick date</button>
-                  </p>
-                  {changing === e.number && (
-                    <DateSheet
-                      min={e.airDate}
-                      value={library.mine.find((x) => same(x, e.number))?.watchedAt}
-                      onClose={() => setChanging(undefined)}
-                      onPick={(watchedAt) => redate(e.number, watchedAt)}
-                      onForget={() => redate(e.number, null)}
+              <Unfold open={open === e.number && (watched || aired)}>
+                {watched ? (
+                  <div className="detail">
+                    <p className="when-watched">
+                      {dateOf(e.number) ? `Watched ${dateOf(e.number)}` : 'No date'}
+                      <button onClick={() => setChanging(e.number)}>Pick date</button>
+                    </p>
+                    {changing === e.number && (
+                      <DateSheet
+                        min={e.airDate}
+                        value={library.mine.find((x) => same(x, e.number))?.watchedAt}
+                        onClose={() => setChanging(undefined)}
+                        onPick={(watchedAt) => redate(e.number, watchedAt)}
+                        onForget={() => redate(e.number, null)}
+                      />
+                    )}
+                    <EmojiRow
+                      label={`Your reaction to E${e.number}`}
+                      chosen={mine?.emoji}
+                      onPick={(emoji) => {
+                        const at = { season: season.number, episode: e.number }
+                        const next = emoji === mine?.emoji ? null : emoji
+                        save(() => store.react(show.id, at, next), (now) => reacted(now, show.id, at, next))
+                      }}
                     />
-                  )}
-                  <EmojiRow
-                    label={`Your reaction to E${e.number}`}
-                    chosen={mine?.emoji}
-                    onPick={(emoji) => {
-                      const at = { season: season.number, episode: e.number }
-                      const next = emoji === mine?.emoji ? null : emoji
-                      save(() => store.react(show.id, at, next), (now) => reacted(now, show.id, at, next))
-                    }}
-                  />
-                  <button
-                    className="undo"
-                    onClick={() => {
-                      const at = { season: season.number, episode: e.number }
-                      save(() => store.uncheck(show.id, at), (now) => unchecked(now, show.id, at))
-                    }}
-                  >
-                    Not watched
-                  </button>
-                </div>
-              )}
-              {open === e.number && !watched && aired && (
-                <div className="detail">
-                  <button className="upto" onClick={() => upTo(e.number)}>
-                    I watched up to E{e.number}
-                  </button>
-                </div>
-              )}
+                    <button
+                      className="undo"
+                      onClick={() => {
+                        const at = { season: season.number, episode: e.number }
+                        save(() => store.uncheck(show.id, at), (now) => unchecked(now, show.id, at))
+                      }}
+                    >
+                      Not watched
+                    </button>
+                  </div>
+                ) : (
+                  <div className="detail">
+                    <button className="upto" onClick={() => upTo(e.number)}>
+                      I watched up to E{e.number}
+                    </button>
+                  </div>
+                )}
+              </Unfold>
               {asking === e.number && !watched && (
                 <DateSheet
                   min={latestAir(e.number)}
