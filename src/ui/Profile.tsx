@@ -184,7 +184,8 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   )
   const whose = theirs ? `${name} · ` : ''
 
-  // What is on the go, the one watched last first. A show with every episode watched is under Finished.
+  // What is on the go, the one watched last first. A show with every aired episode watched is under Finished
+  // until a new one airs, so it is never in both.
   // A real watch date counts first. Without one, when the show was added.
   const since = (theirs ? library.partnerSince : library.since) ?? {}
   const added = (id: number) => Date.parse(since[id] ?? '') || 0
@@ -199,13 +200,12 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
       const seen = season.episodes.filter((e) =>
         watches.some((w) => w.showId === show.id && w.season === season.number && w.episode === e.number),
       ).length
-      // Every listed episode watched: the stars, not a bar. While watching again, the bar is back.
-      const has = (list: typeof watches) =>
-        show.seasons.every((n) =>
-          n.episodes.every((e) => list.some((w) => w.showId === show.id && w.season === n.number && w.episode === e.number)),
-        )
+      // While watching again, only that viewing counts, so the bar is back.
       const again = ((theirs ? library.partnerPast : library.past) ?? []).some((w) => w.showId === show.id)
-      const all = has(again ? watches : ever)
+      const list = again ? watches : ever
+      const all = airedEpisodes(show, today).every((e) =>
+        list.some((w) => w.showId === show.id && w.season === e.season && w.episode === e.episode),
+      )
       return all ? [] : [{ show, season, last, seen }]
     })
   const onTheGo = (list: typeof watching, every = false) => (
@@ -294,7 +294,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   if (view === 'watching') {
     return (
       <main className="screen">
-        {top(`${whose}Started`, () => onView('summary'))}
+        {top(`${whose}Watching`, () => onView('summary'))}
         {!watching.length && <p className="none">Nothing on the go.</p>}
         {onTheGo(watching, true)}
       </main>
@@ -397,8 +397,8 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
           </ul>
         </Sheet>
       }
-      {/* Favorites and Started are the only posters here, eight at most; the rest is a line each. */}
-      {section('Started', 'watching', watching.length)}
+      {/* Favorites and Watching are the only posters here, eight at most; the rest is a line each. */}
+      {section('Watching', 'watching', watching.length)}
       {!watching.length && <p className="none">Nothing on the go.</p>}
       {onTheGo(watching.slice(0, 4))}
       {section('Finished', 'finished', finished.length)}

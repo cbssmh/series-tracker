@@ -70,12 +70,12 @@ describe('profile', () => {
   it('shows two rows of posters and keeps the rest as lines', async () => {
     await open()
     nav(/^Profile/)
-    for (const line of [/^Started/, /^Finished/, /^Diary/, /^Watchlist/]) expect(screen.getByRole('button', { name: line })).toBeTruthy()
+    for (const line of [/^Watching/, /^Finished/, /^Diary/, /^Watchlist/]) expect(screen.getByRole('button', { name: line })).toBeTruthy()
     expect(document.querySelector('.journal')).toBeNull()
   })
 
   const names = () =>
-    within(screen.getByRole('heading', { name: /^Started/ }).closest('header')!.nextElementSibling as HTMLElement)
+    within(screen.getByRole('heading', { name: /^Watching/ }).closest('header')!.nextElementSibling as HTMLElement)
       .getAllByRole('button')
       .map((b) => b.getAttribute('aria-label'))
 
@@ -105,7 +105,7 @@ describe('profile', () => {
     render(<Home store={store} />)
     await screen.findByRole('navigation')
     nav(/^Profile/)
-    const card = screen.getByRole('heading', { name: /^Started/ }).closest('header')!.nextElementSibling as HTMLElement
+    const card = screen.getByRole('heading', { name: /^Watching/ }).closest('header')!.nextElementSibling as HTMLElement
     expect(within(card).getByRole('button', { name: show.name }).querySelector('progress')).toBeTruthy()
   })
 })
@@ -157,7 +157,7 @@ describe('year recap', () => {
     for (const [i] of cards.entries()) fireEvent.click(cards[i])
     expect(screen.getByRole('button', { name: 'Save image' })).toBeTruthy()
     tap('Close')
-    expect(await screen.findByRole('heading', { name: /^Started/ })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: /^Watching/ })).toBeTruthy()
   })
 })
 
@@ -190,6 +190,26 @@ describe('watchlist', () => {
     expect(screen.getByRole('button', { name: 'Dismiss Glass Orchard' })).toBeTruthy()
     tap('Dismiss Glass Orchard')
     expect(screen.queryByRole('button', { name: 'Glass Orchard' })).toBeNull()
+  })
+})
+
+describe('a show caught up on', () => {
+  it('is under Finished only, though more of it is still to air', async () => {
+    const store = sampleStore()
+    const library = await store.load()
+    // The Night Archive: every aired episode of its two seasons, three more announced.
+    const all = [1, 2].flatMap((season) =>
+      Array.from({ length: season === 1 ? 6 : 3 }, (_, i) => ({ showId: 2, season, episode: i + 1, watchedAt: null })),
+    )
+    vi.spyOn(store, 'load').mockResolvedValue({ ...library, mine: [...library.mine.filter((w) => w.showId !== 2), ...all] })
+    await open(store)
+    nav(/^Profile/)
+    tap(/^Watching/)
+    expect(screen.queryByRole('button', { name: 'The Night Archive' })).toBeNull()
+    tap(/Back/)
+    await screen.findByRole('heading', { name: 'Favorites' })
+    tap(/^Finished/)
+    expect(screen.getByRole('button', { name: 'The Night Archive' })).toBeTruthy()
   })
 })
 

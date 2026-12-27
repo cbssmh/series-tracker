@@ -66,7 +66,8 @@ Fixed: the other person's reactions show only after watching; no running cost; r
 | A finished show is one with every aired episode watched, on the profile as for badges | The profile counted a single season, so the two numbers disagreed |
 | The top bar is solid and fixed like the tab bar; the diary's title does not change, as on every other screen | A sticky bar left the screen with a short page, and a title naming the month was an exception nobody needed |
 | The dim behind a sheet is a layer of its own with an empty backdrop filter | iOS kept the dim's colour on the status bar while a sheet opened and closed |
-| My watchlist is one piece of code under Home and on my profile; the profile's row of shows begun is "Started", as Watching is the logging screen | One name for one job; two different screens no longer share a name |
+| My watchlist is one piece of code under Home and on my profile | One name for one job |
+| A show with every aired episode watched is under Finished and not under the profile's Watching, until a new one airs | It showed in both at once |
 
 ## Problems found in use
 | Problem | Fix |
