@@ -5,6 +5,21 @@ A two-person TV series tracker: a Letterboxd-like habit app for shows, installed
 Author: [cbssmh](https://github.com/cbssmh). Collaborator: Claude (Anthropic's AI), used for implementation and review.
 Product decisions were made through use and discussion.
 
+## Principles
+
+Purpose: help the main user keep the habit of logging what she watches.
+
+1. Logging is easy, and can be corrected later.
+2. The record comes first; everything else stays quiet.
+3. In support of 1 and 2, like the iPhone's own apps, by one set of rules:
+   - The same job looks and behaves the same everywhere; no shape that exists on one screen only.
+   - Each colour has one role.
+   - Text contrast 4.5:1, state marks 3:1, and never colour alone.
+   - Posters lead: no tint or ornament on them.
+   - Motion only to show what changed, at one pace.
+
+Fixed: the other person's reactions show only after watching; no running cost; records can be exported.
+
 ## Constraints
 - No running cost: Cloudflare static hosting, Supabase free tier, TMDB for show data.
 - Two accounts only, public code, no keys or personal records in the repository.
