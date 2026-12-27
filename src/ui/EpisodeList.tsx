@@ -1,12 +1,11 @@
 import { useRef, useState } from 'react'
-import { allAired, everMine } from '../data/progress'
+import { allAired } from '../data/progress'
 import { checked, dated, reacted, unchecked } from '../data/optimistic'
 import type { Library, Position, Season, Show, Store } from '../data/types'
 import { DateSheet, longDate } from './DateSheet'
 import { EmojiRow } from './EmojiRow'
 import { Lock } from './Lock'
 import type { Save } from './useLibrary'
-import { useRemembered } from './useRemembered'
 
 type Props = {
   show: Show
@@ -37,13 +36,10 @@ export function EpisodeList({
   const same = (x: Position & { showId: number }, episode: number) =>
     x.showId === show.id && x.season === season.number && x.episode === episode
   const seen = (episode: number) => library.mine.some((w) => same(w, episode))
-  const ever = everMine(library)
 
   // The watched episode whose date is being changed.
   const [changing, setChanging] = useState<number>()
 
-  // Titles of episodes not seen yet that were tapped to be read.
-  const [shown, reveal] = useRemembered('shown-titles')
   // Ticks already there when the screen opened do not pop again.
   const before = useRef(new Set(library.mine.filter((w) => w.showId === show.id).map((w) => `${w.season}/${w.episode}`)))
 
@@ -104,9 +100,6 @@ export function EpisodeList({
           const theirs = library.reactions.find((r) => !r.mine && same(r, e.number))
           const hidden = library.locked.some((k) => same(k, e.number))
           const key = `${season.number}/${e.number}`
-          const titleKey = `${show.id}/${key}`
-          // A title can give things away, so it stays blurred until seen or asked for.
-          const blurred = !ever.some((w) => same(w, e.number)) && !shown.has(titleKey)
           return (
             <li key={e.number} className={watched ? 'seen' : undefined}>
               <button
@@ -115,33 +108,13 @@ export function EpisodeList({
                 aria-expanded={open === e.number}
                 onClick={() => {
                   if (!aired) return
-                  // One tap shows all there is about it, its title included.
-                  if (blurred) reveal(titleKey)
                   setOpen(open === e.number ? undefined : e.number)
                   setAsking(undefined)
                 }}
               >
                 <span className={watched && !before.current.has(key) ? 'check pop' : 'check'}>{watched ? '✓' : ''}</span>
                 <span className="number">E{e.number}</span>
-                {e.name && (
-                  <span
-                    className={blurred ? 'title spoil' : 'title'}
-                    // A row that opens reveals by its own tap; one that cannot, by the title.
-                    role={blurred && !aired ? 'button' : undefined}
-                    aria-label={blurred && !aired ? `Show the title of E${e.number}` : undefined}
-                    aria-hidden={blurred && aired ? true : undefined}
-                    onClick={
-                      blurred && !aired
-                        ? (event) => {
-                            event.stopPropagation()
-                            reveal(titleKey)
-                          }
-                        : undefined
-                    }
-                  >
-                    {e.name}
-                  </span>
-                )}
+                {e.name && <span className="title">{e.name}</span>}
                 {ratings?.[key] && (
                   <small className="score" title="TMDB">
                     ★{ratings[key].toFixed(1)}

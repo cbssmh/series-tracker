@@ -175,13 +175,11 @@ describe('watching again', () => {
   })
 })
 
-describe('spoilers and dates', () => {
-  it('keeps an unseen title blurred until it is tapped', async () => {
+describe('titles and dates', () => {
+  it('shows the titles of unseen episodes too', async () => {
     await open()
     tap('Episodes of Harbor Lights')
-    fireEvent.click((await screen.findByText('E5')).closest('button')!)
-    expect(screen.getByText('E5').nextElementSibling?.className).not.toContain('spoil')
-    expect(screen.getByText('E6').nextElementSibling?.className).toContain('spoil')
+    expect((await screen.findByText('E6')).nextElementSibling?.className).toBe('title')
   })
 
   it('moves a season logged at once from its line, and one episode from its row', async () => {

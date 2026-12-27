@@ -42,6 +42,7 @@ Product decisions were made through use and discussion.
 | Navigation follows the iPhone's own apps: large titles on tabs, small centred ones on opened screens, plain top buttons; where to watch is plain lines at the foot | The owner found the glass buttons and the streaming popup inconsistent and unasked for |
 | Watching again is not offered for now; records already made are kept | The feature was still hard to use; to come back in a later update |
 | Episode scores show on the row, from a single TMDB vote up | Some episodes looked empty and a tap was needed to see the rest |
+| Titles of unseen episodes are no longer blurred; reviews stay locked | Asked for by the owner, replacing the earlier blur |
 
 ## Problems found in use
 | Problem | Fix |
