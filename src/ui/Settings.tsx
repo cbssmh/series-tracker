@@ -19,7 +19,7 @@ export function Settings({ store, onBack, onSignOut }: Props) {
 
   return (
     <main className="screen">
-      <header>
+      <header className="nav">
         <h1>Settings</h1>
         <BackButton onClick={onBack} />
       </header>

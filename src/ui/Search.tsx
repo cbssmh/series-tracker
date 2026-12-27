@@ -81,7 +81,7 @@ export function Search({ store, results, onResults, onPick, liked, listed }: Pro
 
   return (
     <main className="screen">
-      <header>
+      <header className="root">
         <h1>Add a show</h1>
       </header>
       {error && <p role="alert">{error}</p>}

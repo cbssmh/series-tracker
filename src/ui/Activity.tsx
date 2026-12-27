@@ -23,7 +23,7 @@ export function Activity({ library, onProfile, onShow }: Props) {
   ].sort((a, b) => b.at - a.at)
   return (
     <main className="screen">
-      <header>
+      <header className="root">
         <h1>Activity</h1>
       </header>
       {!lines.length && !added.length && <p className="none">What {name} watches shows up here.</p>}

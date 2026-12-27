@@ -11,28 +11,19 @@ type Props = {
   listed: boolean
   completed: boolean
   dropped: boolean
-  round: number
-  justRestarted: boolean
   onStart: () => void
   /** Seen it: everything aired and not yet ticked goes in. Absent when there is nothing to fill in. */
   onWatched?: () => void
   /** Watched was just tapped: it stays lit, and tapping it again takes it back while that is safe. */
   justWatched?: { undo?: () => void; wasListed: boolean }
   onResume: () => void
-  toRound: (round: number) => void
 }
 
 /** The buttons under the poster: what can be done with this show right now. */
 export function ShowActions({
-  show, library, store, save, listed, completed, dropped, round, justRestarted, onStart, onWatched, justWatched, onResume, toRound,
+  show, library, store, save, listed, completed, dropped, onStart, onWatched, justWatched, onResume,
 }: Props) {
   const wanted = !!library.watchlist?.some((s) => s.id === show.id)
-  // Nothing to send if they already have it in any way.
-  const theyHave =
-    library.partnerSince?.[show.id] !== undefined ||
-    everPartner(library).some((w) => w.showId === show.id) ||
-    !!library.partnerWatchlist?.some((s) => s.id === show.id)
-  const sent = !!library.sent?.includes(show.id)
   return (
       <div className="actions">
         {!listed && (
@@ -45,14 +36,7 @@ export function ShowActions({
             Resume watching
           </button>
         )}
-        {completed && !justWatched && (
-          <>
-            <p className="finished">Finished ★</p>
-            <button className="watched" onClick={() => toRound(round + 1)}>
-              Start watching
-            </button>
-          </>
-        )}
+        {completed && !justWatched && <p className="finished">Finished ★</p>}
         {(!listed || completed || justWatched || onWatched) && (
           // Seen it, or for later.
           <div className="marks-row">
@@ -66,7 +50,8 @@ export function ShowActions({
               </button>
             )}
             {/* For later is only for what is not being watched now. */}
-            {(!listed || completed || (justWatched && !justWatched.wasListed)) && (
+            {/* A finished show has nothing left for later; one still on the list can be taken off. */}
+            {(completed ? wanted : !listed || (justWatched && !justWatched.wasListed)) && (
               <button
                 onClick={() =>
                   wanted
@@ -79,21 +64,28 @@ export function ShowActions({
             )}
           </div>
         )}
-        {library.partnerName && (sent || !theyHave) && (
-          <button
-            className="send"
-            disabled={sent}
-            onClick={() => save(() => store.recommend(show), (now) => recommended(now, show.id))}
-          >
-            {sent ? `Sent to ${library.partnerName} ✓` : `Recommend to ${library.partnerName}`}
-          </button>
-        )}
-        {justRestarted && (
-          // Up here, where the tap that started it was.
-          <button className="outline" onClick={() => toRound(round - 1)}>
-            Not watching again? Undo
-          </button>
-        )}
       </div>
+  )
+}
+
+/** Sending a show across, at the foot of its screen. */
+export function Recommend({ show, library, store, save }: Pick<Props, 'show' | 'library' | 'store' | 'save'>) {
+  // Nothing to send if they already have it in any way.
+  const theyHave =
+    library.partnerSince?.[show.id] !== undefined ||
+    everPartner(library).some((w) => w.showId === show.id) ||
+    !!library.partnerWatchlist?.some((s) => s.id === show.id)
+  const sent = !!library.sent?.includes(show.id)
+  if (!library.partnerName || (theyHave && !sent)) return null
+  return (
+    <div className="actions">
+      <button
+        className="send"
+        disabled={sent}
+        onClick={() => save(() => store.recommend(show), (now) => recommended(now, show.id))}
+      >
+        {sent ? `Sent to ${library.partnerName} ✓` : `Recommend to ${library.partnerName}`}
+      </button>
+    </div>
   )
 }

@@ -10,7 +10,7 @@ export function PersonScreen({ store, id, name, onPick, onBack }: Props) {
   const { value, failed, retry } = useAsked(() => store.credits(id), id)
   return (
     <main className="screen">
-      <header>
+      <header className="nav">
         <h1>{name}</h1>
         <BackButton onClick={onBack} />
       </header>

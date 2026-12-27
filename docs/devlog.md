@@ -39,6 +39,8 @@ Product decisions were made through use and discussion.
 | The year's goal counts shows finished, judged at each date watched that year | Asked for by the owner; a later season takes nothing back, even once begun |
 | Badges are counted on the phone; only the one worn is stored | Nothing to keep in step, and the other person sees it without their locked ratings being counted |
 | The goal lives in Awards, mine only; where to watch is one capsule with a sheet; back and settings are round glass buttons | The first layout looked cluttered to the owner, and the recap entry leaving in February must not move anything |
+| Navigation follows the iPhone's own apps: large titles on tabs, small centred ones on opened screens, plain top buttons; where to watch is plain lines at the foot | The owner found the glass buttons and the streaming popup inconsistent and unasked for |
+| Watching again is not offered for now; records already made are kept | The feature was still hard to use; to come back in a later update |
 
 ## Problems found in use
 | Problem | Fix |

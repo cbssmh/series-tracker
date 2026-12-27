@@ -13,9 +13,9 @@ type Props = {
 export function Rate({ show, partnerName, onSave, onLater }: Props) {
   return (
     <main className="screen">
-      <header>
+      <header className="nav">
         <h1>All watched</h1>
-        <button className="glass" onClick={onLater}>
+        <button className="top-button" onClick={onLater}>
           Later
         </button>
       </header>

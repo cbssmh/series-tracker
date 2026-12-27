@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import {
   currentSeason,
   duration,
@@ -153,7 +154,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   const goal = library.goal
   const done = goal ? showsFinishedIn(shows, ever, year) : 0
   const top = (title: string, back?: () => void, action?: ReactNode, badge?: Worn) => (
-    <header>
+    <header className={back ? 'nav' : 'root'}>
       <h1>
         {title}
         {badge && (
@@ -330,11 +331,11 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
         <span className="tools">
           {/* Only December and January, up here so that nothing moves when it goes. */}
           {!theirs && onRecap && (
-            <button className="glass" aria-label={`Your ${recapYear(new Date())}`} onClick={onRecap}>
+            <button className="top-button" aria-label={`Your ${recapYear(new Date())}`} onClick={onRecap}>
               ✦ {recapYear(new Date())}
             </button>
           )}
-          <button className="glass round gear" aria-label="Settings" onClick={onSettings}>
+          <button className="top-button gear" aria-label="Settings" onClick={onSettings}>
             ⚙︎
           </button>
         </span>,
@@ -343,8 +344,8 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
       <header>
         <h1>Favorites</h1>
         {!theirs && library.shows.length > 0 && (
-          <button className="back" onClick={() => setEditing(!editing)}>
-            {editing ? 'Done' : 'Edit'}
+          <button className="back" onClick={() => setEditing(true)}>
+            Edit
           </button>
         )}
       </header>
@@ -354,7 +355,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
             {favorites[i] ? (
               <button
                 aria-label={favorites[i].name}
-                onClick={() => (editing ? toggle(favorites[i].id) : open(favorites[i].id))}
+                onClick={() => open(favorites[i].id)}
               >
                 {poster(favorites[i])}
               </button>
@@ -368,21 +369,32 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
           </li>
         ))}
       </ul>
-      {editing && (
-        <>
-          <p className="none">Pick up to 4. Tap again to take one out.</p>
-          <ul className="results choose">
-            {library.shows.map((s) => (
-              <li key={s.id}>
-                <button aria-pressed={favorites.some((f) => f.id === s.id)} onClick={() => toggle(s.id)}>
-                  {poster(s)}
-                  <span>{s.name}</span>
+      {editing &&
+        createPortal(
+          <div className="sheet-back" onClick={() => setEditing(false)}>
+            <div className="sheet tall" role="dialog" aria-label="Favorites" onClick={(e) => e.stopPropagation()}>
+              <div className="sheet-top">
+                <span />
+                <strong>Favorites</strong>
+                <button className="confirm" onClick={() => setEditing(false)}>
+                  Done
                 </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+              </div>
+              <p className="sheet-note">Pick up to 4. Tap again to take one out.</p>
+              <ul className="results choose">
+                {library.shows.map((s) => (
+                  <li key={s.id}>
+                    <button aria-pressed={favorites.some((f) => f.id === s.id)} onClick={() => toggle(s.id)}>
+                      {poster(s)}
+                      <span>{s.name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>,
+          document.body,
+        )}
       {/* Favorites and Watching are the only posters here, eight at most; the rest is a line each. */}
       {section('Watching', 'watching', watching.length)}
       {!watching.length && <p className="none">Nothing on the go.</p>}

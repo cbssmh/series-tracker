@@ -242,7 +242,7 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
   }
 
   const close = (
-    <button className="glass" onClick={onClose}>
+    <button className="top-button" onClick={onClose}>
       Close
     </button>
   )
@@ -250,7 +250,7 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
   if (!stats) {
     return (
       <main className="screen recap-pick">
-        <header>
+        <header className="nav">
           <h1>Your {year}</h1>
           {close}
         </header>

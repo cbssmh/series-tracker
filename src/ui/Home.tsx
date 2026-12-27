@@ -240,7 +240,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
       const placeholder = { id: screen.id, name: screen.name ?? '', posterUrl: screen.posterUrl, seasons: [] }
       return withTabs(
         <main className="screen">
-          <header>
+          <header className="nav">
             <h1>{screen.name}</h1>
             <BackButton onClick={goBack} />
           </header>
@@ -358,7 +358,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
   return withTabs(
     <main>
       {/* One title that turns over: it names this list, and a tap shows the other. */}
-      <header className="lists">
+      <header className="root lists">
         <h1>
           <button
             aria-label={later ? 'Watchlist. Switch to Watching' : 'Watching. Switch to Watchlist'}

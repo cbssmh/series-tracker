@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { DateSheet } from './DateSheet'
 import { airedEpisodes, allAired, currentSeason, everMine } from '../data/progress'
-import { dated, removed, reviewed, roundSet, setStopped, started, unchecked, wanted } from '../data/optimistic'
+import { dated, removed, reviewed, setStopped, started, unchecked, wanted } from '../data/optimistic'
 import type { Library, Person, Position, Show, Store } from '../data/types'
 import { Cast } from './Cast'
 import { EpisodeList } from './EpisodeList'
 import { useAsked } from './useAsked'
 import { ratingsOf } from '../data/ratings'
 import { Poster } from './Poster'
-import { ShowActions } from './ShowActions'
+import { Recommend, ShowActions } from './ShowActions'
 import { RatingButton } from './RatingButton'
 import { SeasonDate } from './SeasonDate'
 import { Seasons } from './Seasons'
@@ -123,20 +123,13 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
     save(() => store.setDropped(show.id, stopped), (now) => setStopped(now, show.id, stopped))
   }
 
-  function toRound(next: number) {
-    setOpen(undefined)
-    setAsking(undefined)
-    setNumber(show.seasons[0]?.number ?? 1)
-    save(() => store.setRound(show.id, next), (now) => roundSet(now, show.id, next))
-  }
-
   function rate(of: number, rating: number, body: string) {
     save(() => store.review(show.id, of, rating, body), (now) => reviewed(now, show.id, of, rating, body))
   }
 
   return (
     <main className="screen">
-      <header>
+      <header className="nav">
         <h1>{show.name}</h1>
         <BackButton onClick={onBack} />
       </header>
@@ -175,8 +168,6 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
         listed={listed}
         completed={completed}
         dropped={dropped}
-        round={round}
-        justRestarted={justRestarted}
         onStart={() => onStart([], null)}
         onWatched={unseen.length ? () => setAskingAll(true) : undefined}
         justWatched={
@@ -191,7 +182,6 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
             : undefined
         }
         onResume={() => stop(false)}
-        toRound={toRound}
       />
       {askingAll && (
         <DateSheet
@@ -201,7 +191,6 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
           onClose={() => setAskingAll(false)}
         />
       )}
-      <WhereToWatch store={store} showId={show.id} season={season.number} />
       <Seasons
         numbers={show.seasons.map((s) => s.number)}
         chosen={season.number}
@@ -253,6 +242,7 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
         onAllSeen={onAllSeen}
         ratings={ratings.episodes}
       />
+      <Recommend show={show} library={library} store={store} save={save} />
       {listed && !dropped && !completed && (
         <button className="drop" onClick={() => stop(true)}>
           Stop watching this show
@@ -275,6 +265,7 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
       )}
         </>
       )}
+      <WhereToWatch store={store} showId={show.id} season={season.number} />
       <p className="credit">Streaming data: JustWatch</p>
         </>
       )}

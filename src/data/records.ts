@@ -75,7 +75,6 @@ export function badges(
     { id: 'together', icon: '👫', name: 'Together', how: 'Finish a show you both watch', have: finished.filter((s) => theirs.has(s.id)).length, need: 1 },
     { id: 'minutes-1000', icon: '⏱️', name: '1,000 Minutes', how: 'Watch 1,000 minutes', have: watched, need: 1000 },
     { id: 'kdrama', icon: '🇰🇷', name: 'Kdrama Lover', how: 'Finish 5 Korean shows', have: countries.filter((c) => c === 'KR').length, need: 5 },
-    { id: 'again', icon: '🔁', name: 'Once More', how: 'Watch something again', have: ever.filter((w) => (w.round ?? 1) > 1).length, need: 1 },
     { id: 'finisher', icon: '🏁', name: 'Finisher', how: 'Finish 10 shows', have: finished.length, need: 10 },
     { id: 'world', icon: '🌍', name: 'World Tour', how: 'Finish shows from 5 countries', have: new Set(countries).size, need: 5 },
     { id: 'critic', icon: '⭐', name: 'Critic', how: 'Give 20 ratings', have: library.reviews.filter((r) => r.mine && r.rating).length, need: 20 },
