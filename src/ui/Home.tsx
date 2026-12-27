@@ -175,6 +175,8 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         setAsking(undefined)
         setRating(undefined)
         turned.current = false
+        // The tab already open goes back to its top, as on the iPhone.
+        window.scrollTo(0, 0)
         nav.reset(TABS[tab])
       }}
     />
@@ -368,6 +370,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         other={diary ? 'Activity' : 'Diary'}
         onTurn={() => {
           turned.current = true
+          window.scrollTo(0, 0)
           nav.replace({ at: 'activity', diary: !diary })
         }}
       />
@@ -398,6 +401,7 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
         fresh={!later && library.inbox?.some((s) => !uncovered.has(String(s.id)))}
         onTurn={() => {
           turned.current = true
+          window.scrollTo(0, 0)
           nav.replace(later ? { at: 'home' } : { at: 'home', later: true })
         }}
       />

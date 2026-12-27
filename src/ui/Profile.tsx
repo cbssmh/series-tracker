@@ -20,6 +20,7 @@ import { Poster } from './Poster'
 import { Lock } from './Lock'
 import { stars } from './stars'
 import { BackButton } from './BackButton'
+import { RootHeader } from './RootHeader'
 import { Sheet } from './Sheet'
 
 export type View = 'summary' | 'watching' | 'finished' | 'diary' | 'watchlist' | 'badges'
@@ -157,19 +158,18 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   const year = new Date().getFullYear()
   const goal = library.goal
   const thisYear = goal ? showsFinishedIn(shows, ever, year) : 0
-  const top = (title: string, back?: () => void, action?: ReactNode, badge?: Worn) => (
-    <header className={back ? 'nav' : 'root'}>
-      <h1>
-        {title}
-        {badge && <WornBadge badge={badge} />}
-      </h1>
-      {back ? (
-        <BackButton onClick={back} />
-      ) : (
-        action
-      )}
-    </header>
-  )
+  const top = (title: string, back?: () => void, action?: ReactNode, badge?: Worn) => {
+    const content = (
+      <>
+        <h1>
+          {title}
+          {badge && <WornBadge badge={badge} />}
+        </h1>
+        {back ? <BackButton onClick={back} /> : action}
+      </>
+    )
+    return back ? <header className="nav">{content}</header> : <RootHeader className="root">{content}</RootHeader>
+  }
   const section = (title: string, to: View, count = 0) => (
     <header>
       <h1 style={{ flex: 1 }}>

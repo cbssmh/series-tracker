@@ -213,6 +213,23 @@ describe('a show caught up on', () => {
   })
 })
 
+describe('a tab scrolled down', () => {
+  it('keeps a small title that still turns the list, and lands at the top', async () => {
+    const to = vi.fn()
+    window.scrollTo = to
+    await open()
+    nav(/^Activity/)
+    Object.defineProperty(window, 'scrollY', { value: 300, configurable: true })
+    fireEvent.scroll(window)
+    const turn = screen.getAllByRole('button', { name: 'Activity. Switch to Diary' })
+    expect(turn).toHaveLength(2)
+    to.mockClear()
+    fireEvent.click(turn[1])
+    expect(to).toHaveBeenCalledWith(0, 0)
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
+  })
+})
+
 describe('awards', () => {
   it('shows three of those still to earn, and the rest on a tap', async () => {
     await open()

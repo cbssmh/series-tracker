@@ -1,3 +1,4 @@
+import { RootHeader } from './RootHeader'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Found, Store } from '../data/types'
 import { Poster } from './Poster'
@@ -81,9 +82,9 @@ export function Search({ store, results, onResults, onPick, liked, listed }: Pro
 
   return (
     <main className="screen">
-      <header className="root">
+      <RootHeader className="root">
         <h1>Add a show</h1>
-      </header>
+      </RootHeader>
       {error && <p role="alert">{error}</p>}
       <form className="find" onSubmit={submit}>
         <input name="query" type="search" placeholder="Show title" aria-label="Show title" enterKeyHint="search" onChange={(e) => type(e.target.value)} />
