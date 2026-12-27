@@ -65,7 +65,7 @@ Fixed: the other person's reactions show only after watching; no running cost; r
 | Awards shows what is earned and the three closest to it; all the others, unbegun too, open on a tap | Showing one per family hid badges already begun |
 | A finished show is one with every aired episode watched, on the profile as for badges | The profile counted a single season, so the two numbers disagreed |
 | The top bar is solid and fixed like the tab bar; the diary's title does not change, as on every other screen | A sticky bar left the screen with a short page, and a title naming the month was an exception nobody needed |
-| Tabs keep a small title with the same buttons once the large one has scrolled away; turning a list and tapping the open tab go to the top, back returns to where one was | Every screen keeps its way about in reach, as the iPhone's own apps do |
+| Tab titles and their buttons stay in view while scrolling; turning a list and tapping the open tab go to the top, back returns to where one was | Every screen keeps its way about in reach, as the iPhone's own apps do |
 | A small centred title took over a tab's large one on scroll, which was too lively | The large title stays where it is, unchanged |
 | Titles and notes sat in the middle on some screens and left on others | Read from the left; only pictures, medal grids and button insides are centred |
 | Only the medal itself opened the worn badge | Title and medal are one button |
