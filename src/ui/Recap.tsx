@@ -314,23 +314,23 @@ function BadgesCard({ earned, worn, year }: { earned?: Badge[]; worn?: string; y
   // The one worn leads; without one, the last in the list, where the harder ones are.
   const lead = earned.find((b) => b.id === worn) ?? earned[earned.length - 1]
   if (!lead) return null
+  const others = earned.filter((b) => b !== lead).slice(0, 7)
+  // Five or six go three to a row, so one is never left alone under four.
+  const narrow = others.length === 5 || others.length === 6
   return (
     <>
       <div className="glow" aria-hidden="true" />
       <Coin icon={lead.icon} year={year} />
       <strong className="headline lead-name">{lead.name}</strong>
       <p className="lead-more">{earned.length === 1 ? 'your first badge' : `and ${earned.length - 1} more`}</p>
-      <ul className="others">
-        {earned
-          .filter((b) => b !== lead)
-          .slice(0, 7)
-          .map((b, i) => (
-            <li key={b.id} style={{ animationDelay: `${0.8 + i * 0.09}s` }}>
-              <span className="medal" role="img" aria-label={b.name}>
-                <BadgeIcon icon={b.icon} />
-              </span>
-            </li>
-          ))}
+      <ul className={narrow ? 'others narrow' : 'others'}>
+        {others.map((b, i) => (
+          <li key={b.id} style={{ animationDelay: `${0.8 + i * 0.09}s` }}>
+            <span className="medal" role="img" aria-label={b.name}>
+              <BadgeIcon icon={b.icon} />
+            </span>
+          </li>
+        ))}
       </ul>
       <p className="hint">drag the medal to turn it</p>
       <Confetti after={0.65} />
