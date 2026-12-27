@@ -26,7 +26,7 @@ export function GoalSheet({ year, value, onSave, onClose }: Props) {
         {COUNTS[index]} {COUNTS[index] === 1 ? 'show' : 'shows'}
       </p>
       {value !== undefined && (
-        <button className="forget" onClick={() => onSave(null)}>
+        <button className="forget danger" onClick={() => onSave(null)}>
           Remove goal
         </button>
       )}

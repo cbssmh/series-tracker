@@ -214,7 +214,7 @@ describe('a show caught up on', () => {
 })
 
 describe('a tab scrolled down', () => {
-  it('keeps a small title that still turns the list, and lands at the top', async () => {
+  it('keeps the one title, which still turns the list, and lands at the top', async () => {
     const to = vi.fn()
     window.scrollTo = to
     await open()
@@ -222,9 +222,9 @@ describe('a tab scrolled down', () => {
     Object.defineProperty(window, 'scrollY', { value: 300, configurable: true })
     fireEvent.scroll(window)
     const turn = screen.getAllByRole('button', { name: 'Activity. Switch to Diary' })
-    expect(turn).toHaveLength(2)
+    expect(turn).toHaveLength(1)
     to.mockClear()
-    fireEvent.click(turn[1])
+    fireEvent.click(turn[0])
     expect(to).toHaveBeenCalledWith(0, 0)
     Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
   })

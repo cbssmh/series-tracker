@@ -66,6 +66,10 @@ Fixed: the other person's reactions show only after watching; no running cost; r
 | A finished show is one with every aired episode watched, on the profile as for badges | The profile counted a single season, so the two numbers disagreed |
 | The top bar is solid and fixed like the tab bar; the diary's title does not change, as on every other screen | A sticky bar left the screen with a short page, and a title naming the month was an exception nobody needed |
 | Tabs keep a small title with the same buttons once the large one has scrolled away; turning a list and tapping the open tab go to the top, back returns to where one was | Every screen keeps its way about in reach, as the iPhone's own apps do |
+| A small centred title took over a tab's large one on scroll, which was too lively | The large title stays where it is, unchanged |
+| Titles and notes sat in the middle on some screens and left on others | Read from the left; only pictures, medal grids and button insides are centred |
+| Only the medal itself opened the worn badge | Title and medal are one button |
+| Removing looked like any other quiet text, and second actions came in two colours | Removing is red; second actions are soft mint |
 | The dim behind a sheet is a layer of its own with an empty backdrop filter | iOS kept the dim's colour on the status bar while a sheet opened and closed |
 | My watchlist is one piece of code under Home and on my profile | One name for one job |
 | A show with every aired episode watched is under Finished and not under the profile's Watching, until a new one airs | It showed in both at once |

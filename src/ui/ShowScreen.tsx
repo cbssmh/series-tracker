@@ -248,13 +248,13 @@ export function ShowScreen({ show, library, today, store, startSeason, save, onB
       />
       <Recommend show={show} library={library} store={store} save={save} />
       {listed && !dropped && !completed && (
-        <button className="drop" onClick={() => stop(true)}>
+        <button className="drop danger" onClick={() => stop(true)}>
           Stop watching this show
         </button>
       )}
       {listed && !justRestarted && (
         <>
-      <button className="drop" onClick={() => setRemoving(true)}>
+      <button className="drop danger" onClick={() => setRemoving(true)}>
         Added by mistake? Remove
       </button>
       {removing && (

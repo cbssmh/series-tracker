@@ -61,7 +61,7 @@ describe('screens', () => {
     await store.setBadge!({ id: 'finisher', icon: '🏁', label: 'Finisher' })
     await open(store)
     tab(/^Profile/)
-    fireEvent.click(await screen.findByRole('button', { name: /^Wearing/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /wearing/ }))
     within(screen.getByRole('dialog')).getByText('Finisher')
   })
 

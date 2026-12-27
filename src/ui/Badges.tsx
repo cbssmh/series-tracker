@@ -23,19 +23,20 @@ type Props = {
   onWear?: (badge: Worn | null) => void
 }
 
-/** The medal beside a profile's title; a tap shows it with its name. The same on either profile. */
-export function WornBadge({ badge }: { badge: Worn }) {
+/** A profile's title with the worn medal beside it; a tap on either shows the badge. The same on either profile. */
+export function WornBadge({ title, badge }: { title: string; badge: Worn }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button className="worn" aria-label={`Wearing ${badge.label}`} onClick={() => setOpen(true)}>
+      <button className="worn" aria-label={`${title}, wearing ${badge.label}`} onClick={() => setOpen(true)}>
+        {title}
         <BadgeIcon icon={badge.icon} />
       </button>
       {open && (
         <Sheet label={badge.label} className="award" onClose={() => setOpen(false)}>
           <div className="sheet-top">
             <span />
-            <span />
+            <strong>{badge.label}</strong>
             <button className="confirm" onClick={() => setOpen(false)}>
               Done
             </button>
@@ -43,7 +44,6 @@ export function WornBadge({ badge }: { badge: Worn }) {
           <span className="medal">
             <BadgeIcon icon={badge.icon} />
           </span>
-          <strong>{badge.label}</strong>
         </Sheet>
       )}
     </>
@@ -110,7 +110,7 @@ export function BadgeList({ badges, failed, onRetry, worn, onWear }: Props) {
         <Sheet label={open.name} className="award" onClose={() => setOpenId(undefined)}>
           <div className="sheet-top">
             <span />
-            <span />
+            <strong>{open.name}</strong>
             <button className="confirm" onClick={() => setOpenId(undefined)}>
               Done
             </button>
@@ -118,7 +118,6 @@ export function BadgeList({ badges, failed, onRetry, worn, onWear }: Props) {
           <span className={earned(open) ? 'medal' : 'medal locked'}>
             <BadgeIcon icon={open.icon} />
           </span>
-          <strong>{open.name}</strong>
           <p className="sheet-note">
             {open.how}
             {!earned(open) && open.need > 1 && ` · ${progress(open)}`}
