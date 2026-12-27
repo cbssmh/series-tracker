@@ -8,7 +8,7 @@ export function PosterList({ shows, every, onPick }: { shows: Found[]; every?: b
       {shows.map((s) => (
         <li key={s.id}>
           <button aria-label={s.name} onClick={() => onPick(s)}>
-            <Poster show={{ id: s.id, name: s.name, posterUrl: s.posterUrl, seasons: [] }} season={{ number: 1, episodes: [] }} />
+            <Poster show={{ id: s.id, name: s.name, posterUrl: s.posterUrl, seasons: [] }} season={{ number: 1, episodes: [] }} width={342} />
           </button>
         </li>
       ))}

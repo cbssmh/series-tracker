@@ -11,7 +11,7 @@ export function Watchlist({ library, openShow }: Props) {
         {library.watchlist?.map((s) => (
           <li key={s.id}>
             <button aria-label={s.name} onClick={() => openShow(s.id)}>
-              <Poster show={s} season={{ number: 1, episodes: [] }} />
+              <Poster show={s} season={{ number: 1, episodes: [] }} width={342} />
             </button>
           </li>
         ))}

@@ -132,7 +132,9 @@ function EraCard({ stats }: { stats: Stats }) {
   )
 }
 
-const small = (show: Show) => <Poster show={show} season={show.seasons[0] ?? { number: 1, episodes: [] }} />
+const small = (show: Show, large = false) => (
+  <Poster show={show} season={show.seasons[0] ?? { number: 1, episodes: [] }} width={large ? undefined : 342} />
+)
 
 function StarsCard({ stats }: { stats: Stats }) {
   return (
@@ -228,7 +230,7 @@ function GoalCard({ done, goal, year }: { done: Show[]; goal: number; year: numb
           } as CSSProperties
           return (
             <li key={show.id} style={style}>
-              {small(show)}
+              {small(show, true)}
             </li>
           )
         })}

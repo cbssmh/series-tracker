@@ -72,7 +72,7 @@ export function Watching({ library, store, save, today, asking, setAsking, order
                 {theirList.map((s) => (
                   <li key={s.id}>
                     <button onClick={() => openShow(s.id)}>
-                      <Poster show={s} season={s.seasons[0]} />
+                      <Poster show={s} season={s.seasons[0]} width={342} />
                       <span>{s.name}</span>
                     </button>
                   </li>
@@ -128,7 +128,7 @@ export function Watching({ library, store, save, today, asking, setAsking, order
             {coming.map((s) => (
               <li key={s.id}>
                 <button aria-label={s.name} onClick={() => openShow(s.id)}>
-                  <Poster show={s} season={currentSeason(s, library.mine, today)} />
+                  <Poster show={s} season={currentSeason(s, library.mine, today)} width={342} />
                   <small>{due(s)}</small>
                 </button>
               </li>

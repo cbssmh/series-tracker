@@ -116,6 +116,7 @@ export function Search({ store, results, onResults, onPick, liked, listed }: Pro
               <Poster
                 show={{ id: found.id, name: found.name, posterUrl: found.posterUrl, seasons: [] }}
                 season={{ number: 1, episodes: [] }}
+                width={342}
               />
               <span>
                 {found.name} {found.year && <small>{found.year}</small>}

@@ -36,7 +36,7 @@ export function Activity({ header, library, onProfile, onShow }: Props) {
             return (
               <li key={`added/${group.at}`}>
                 <button className="to-show" aria-label={`Added ${what}`} onClick={open} />
-                <Poster show={first} season={first.seasons[0] ?? { number: 1, episodes: [] }} />
+                <Poster show={first} season={first.seasons[0] ?? { number: 1, episodes: [] }} width={185} />
                 <span className="what">
                   <span>
                     <button className="who" onClick={onProfile}>
@@ -60,7 +60,7 @@ export function Activity({ header, library, onProfile, onShow }: Props) {
             <li key={`${row.day.getTime()}/${row.showId}/${row.entries[0].round ?? 1}`}>
               {/* The whole line opens the show; only the name leads to their profile. */}
               <button className="to-show" aria-label={`${show.name} ${row.label}`} onClick={() => onShow(row.showId, row.season)} />
-                <Poster show={show} season={show.seasons.find((s) => s.number === row.season) ?? show.seasons[0]} />
+                <Poster show={show} season={show.seasons.find((s) => s.number === row.season) ?? show.seasons[0]} width={185} />
                 <span className="what">
                   <span>
                     <button className="who" onClick={onProfile}>

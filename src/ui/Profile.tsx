@@ -66,7 +66,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   const favorites = ((theirs ? library.partnerFavorites : library.favorites) ?? [])
     .map(byId)
     .filter((s): s is Show => !!s)
-  const poster = (show: Show) => <Poster show={show} season={currentSeason(show, watches, utcDate(new Date()))} />
+  const poster = (show: Show) => <Poster show={show} season={currentSeason(show, watches, utcDate(new Date()))} width={342} />
   const open = (id: number, season?: number) => onOpen(id, season)
 
   const rated = library.reviews.filter((r) => r.mine !== theirs)
@@ -141,7 +141,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
       {list.map(({ show, season, seasons, mark, locked, noDate }) => (
         <li key={show.id}>
           <button aria-label={show.name} onClick={() => open(show.id, season.number)}>
-            <Poster show={show} season={season} />
+            <Poster show={show} season={season} width={342} />
             <span>{mark}</span>
             <small>{seasons}</small>
             {noDate && <small>No date</small>}
@@ -209,7 +209,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
       {list.map(({ show, season, last, seen }) => (
         <li key={show.id}>
           <button aria-label={show.name} onClick={() => open(show.id, season.number)}>
-            <Poster show={show} season={season} />
+            <Poster show={show} season={season} width={342} />
             <progress value={seen} max={season.episodes.length || 1} />
             <small>{last ? `S${last.season} E${last.episode}` : 'Again'}</small>
           </button>
@@ -223,7 +223,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
       {list.map((show) => (
         <li key={show.id}>
           <button aria-label={show.name} onClick={() => open(show.id)}>
-            <Poster show={show} season={{ number: 1, episodes: [] }} />
+            <Poster show={show} season={{ number: 1, episodes: [] }} width={342} />
           </button>
         </li>
       ))}
