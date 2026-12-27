@@ -72,6 +72,7 @@ Fixed: the other person's reactions show only after watching; no running cost; r
 | Only the medal itself opened the worn badge | Title and medal are one button |
 | "Finished ★" sat under the ratings and read as one more rating; the watch-again button it belonged to was gone | No label; the ticks say it |
 | The recap knew nothing of goals or badges | A card for the year's goal and one for every badge so far; badges keep no date |
+| Every visit asked the server again for the scripts, and one update meant downloading all of them | Files under `assets/` are kept for a year, their names change with their content; libraries are a file of their own, so an update is about 79 KB instead of 203 KB (gzipped) |
 | Removing looked like any other quiet text, and second actions came in two colours | Removing is red; second actions are soft mint |
 | The dim behind a sheet is a layer of its own with an empty backdrop filter | iOS kept the dim's colour on the status bar while a sheet opened and closed |
 | My watchlist is one piece of code under Home and on my profile | One name for one job |
