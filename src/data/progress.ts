@@ -121,15 +121,22 @@ export function dayLabel(day: Date, now: Date): string {
   })
 }
 
-/** Home order: shows with something to watch first, then whatever was touched most recently. */
+/**
+ * Home order: shows with something to watch first, then the one watched last, as on the profile.
+ * When a show was added counts only where no watch date does, so old history logged today stays behind.
+ */
 export function homeOrder(shows: Show[], watches: Watch[], since: Record<number, string>, today: string): number[] {
-  const at = (id: number) =>
-    Math.max(
-      Date.parse(since[id] ?? '') || 0,
-      ...watches.filter((w) => w.showId === id && w.watchedAt).map((w) => Date.parse(w.watchedAt!)),
-    )
+  const added = (id: number) => Date.parse(since[id] ?? '') || 0
+  const touched = (id: number) => {
+    const mine = watches.filter((w) => w.showId === id)
+    // Nothing seen yet: starting it is the latest thing done with it.
+    if (!mine.length) return added(id)
+    return Math.max(0, ...mine.filter((w) => w.watchedAt).map((w) => Date.parse(w.watchedAt!)))
+  }
   const caughtUp = (show: Show) => Number(!nextEpisode(show, watches, today))
-  return [...shows].sort((a, b) => caughtUp(a) - caughtUp(b) || at(b.id) - at(a.id)).map((s) => s.id)
+  return [...shows]
+    .sort((a, b) => caughtUp(a) - caughtUp(b) || touched(b.id) - touched(a.id) || added(b.id) - added(a.id))
+    .map((s) => s.id)
 }
 
 /** When the episode after the last watched one is due, if it has not aired yet and a date is known. */

@@ -79,11 +79,17 @@ describe('homeOrder', () => {
   })
   const seen = (showId: number, watchedAt: string | null) => ({ showId, season: 1, episode: 1, watchedAt })
 
-  it('puts the latest activity first and caught-up shows last', () => {
+  it('puts the latest watch date first, undated history after it, caught-up shows last', () => {
     const shows = [show(1, 3), show(2, 3), show(3, 1), show(4, 3)]
     const watches = [seen(1, '2026-12-01T00:00:00Z'), seen(2, '2026-12-20T00:00:00Z'), seen(3, '2026-12-25T00:00:00Z'), seen(4, null)]
     const since = { 1: '2026-11-01T00:00:00Z', 4: '2026-12-22T00:00:00Z' }
-    expect(homeOrder(shows, watches, since, '2026-12-25')).toEqual([4, 2, 1, 3])
+    expect(homeOrder(shows, watches, since, '2026-12-25')).toEqual([2, 1, 4, 3])
+  })
+
+  it('counts when a show was added only while nothing of it has been seen', () => {
+    const watches = [seen(1, '2026-12-20T00:00:00Z')]
+    const since = { 1: '2026-12-20T00:00:00Z', 2: '2026-12-22T00:00:00Z' }
+    expect(homeOrder([show(1, 3), show(2, 3)], watches, since, '2026-12-25')).toEqual([2, 1])
   })
 })
 

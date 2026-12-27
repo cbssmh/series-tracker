@@ -498,3 +498,7 @@ header h1 .worn { min-width: 0; max-width: 130px; }
 .screen > header.nav { position: sticky; top: 0; z-index: 4; margin: calc(-12px - env(safe-area-inset-top)) -24px 12px; padding: calc(12px + env(safe-area-inset-top)) 24px 0; transition: background-color 0.25s; }
 .scrolled .screen > header.nav { background: rgb(251 232 238 / 0.82); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%); box-shadow: 0 0.5px 0 var(--line); }
 button.worn { min-height: 44px; padding: 0; background: none; }
+
+/* No scroll bar on any screen or sheet; the content itself shows there is more. */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
