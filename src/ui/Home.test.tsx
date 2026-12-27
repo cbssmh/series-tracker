@@ -176,17 +176,6 @@ describe('watching again', () => {
 })
 
 describe('titles and dates', () => {
-  it('marks the episode to watch next, and moves the mark on', async () => {
-    await open()
-    tap('Episodes of Harbor Lights')
-    const row = async (n: number) => (await screen.findByText(`E${n}`)).closest('button')!
-    expect((await row(5)).getAttribute('aria-current')).toBe('true')
-    fireEvent.click(await row(5))
-    tap('I watched up to E5')
-    await waitFor(async () => expect((await row(6)).getAttribute('aria-current')).toBe('true'))
-    expect((await row(5)).getAttribute('aria-current')).toBeNull()
-  })
-
   it('shows the titles of unseen episodes too', async () => {
     await open()
     tap('Episodes of Harbor Lights')

@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { allAired, nextEpisode } from '../data/progress'
+import { useRef, useState } from 'react'
+import { allAired } from '../data/progress'
 import { checked, dated, reacted, unchecked } from '../data/optimistic'
 import type { Library, Position, Season, Show, Store } from '../data/types'
 import { DateSheet, longDate } from './DateSheet'
@@ -43,24 +43,6 @@ export function EpisodeList({
 
   // Ticks already there when the screen opened do not pop again.
   const before = useRef(new Set(library.mine.filter((w) => w.showId === show.id).map((w) => `${w.season}/${w.episode}`)))
-
-  // The one to watch next, on a show I am on. Its tile glides there from where it was.
-  const upNext = listed && !library.dropped.includes(show.id) ? nextEpisode(show, library.mine, today) : null
-  const next = upNext?.season === season.number ? upNext.episode : undefined
-  const list = useRef<HTMLUListElement>(null)
-  const was = useRef({ season: season.number, next })
-  useLayoutEffect(() => {
-    const from = was.current
-    was.current = { season: season.number, next }
-    if (from.season !== season.number || from.next === undefined || from.next === next) return
-    const row = (episode?: number) => list.current?.querySelector<HTMLElement>(`[data-episode="${episode}"]`)
-    const tile = row(next)?.querySelector<HTMLElement>('.next-tile')
-    if (!tile?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    tile.animate([{ transform: `translateY(${row(from.next)!.offsetTop - row(next)!.offsetTop}px)` }, { transform: 'none' }], {
-      duration: 420,
-      easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
-    })
-  }, [season.number, next])
 
   function redate(episode: number, watchedAt: string | null) {
     const at = { season: season.number, episode }
@@ -111,7 +93,7 @@ export function EpisodeList({
 
   return (
     <>
-      <ul className="episodes" ref={list}>
+      <ul className="episodes">
         {season.episodes.map((e) => {
           const watched = seen(e.number)
           const aired = e.airDate !== null && e.airDate <= today
@@ -120,13 +102,11 @@ export function EpisodeList({
           const hidden = library.locked.some((k) => same(k, e.number))
           const key = `${season.number}/${e.number}`
           return (
-            <li key={e.number} data-episode={e.number} className={watched ? 'seen' : undefined}>
-              {next === e.number && <i className="next-tile" aria-hidden="true" />}
+            <li key={e.number} className={watched ? 'seen' : undefined}>
               <button
                 className="row"
                 aria-disabled={!aired}
                 aria-expanded={open === e.number}
-                aria-current={next === e.number ? 'true' : undefined}
                 onClick={() => {
                   if (!aired) return
                   setOpen(open === e.number ? undefined : e.number)

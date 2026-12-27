@@ -43,7 +43,7 @@ Product decisions were made through use and discussion.
 | Watching again is not offered for now; records already made are kept | The feature was still hard to use; to come back in a later update |
 | Episode scores show on the row, from a single TMDB vote up | Some episodes looked empty and a tap was needed to see the rest |
 | Titles of unseen episodes are no longer blurred; reviews stay locked | Asked for by the owner, replacing the earlier blur |
-| The next episode sits on a mint tile that glides on; rows unfold, the progress bar eases, the top bar stays | Show where to tap next and stop screens from jumping |
+| Rows unfold, the progress bar eases, the top bar stays; no mark for the next episode | Stop screens from jumping; a mark found on one screen only broke consistency |
 
 ## Problems found in use
 | Problem | Fix |
