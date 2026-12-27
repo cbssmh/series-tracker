@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { sampleStore } from '../data/sampleStore'
 import { Home } from './Home'
@@ -50,6 +50,24 @@ describe('waiting on the add screen', () => {
     await screen.findByRole('heading', { name: 'Popular' })
     expect(screen.queryByText('Loading…')).toBeNull()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Show title' }), { target: { value: 'salt' } })
+    expect(screen.getByText('Loading…')).toBeTruthy()
+  })
+})
+
+describe('an answer for older words', () => {
+  it('is dropped, and the dots stay until the newest one', async () => {
+    const store = sampleStore()
+    const answers: (() => void)[] = []
+    const real = store.search.bind(store)
+    store.search = (query) => new Promise((done) => answers.push(() => done(real(query))))
+    await open(store)
+    nav(/^Add/)
+    const box = screen.getByRole('searchbox')
+    fireEvent.change(box, { target: { value: 'glass' } })
+    await waitFor(() => expect(answers).toHaveLength(1))
+    fireEvent.change(box, { target: { value: 'salt' } })
+    await act(async () => answers[0]())
+    expect(screen.queryByRole('button', { name: /Glass Orchard/ })).toBeNull()
     expect(screen.getByText('Loading…')).toBeTruthy()
   })
 })

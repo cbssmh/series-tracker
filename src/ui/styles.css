@@ -251,8 +251,10 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .push { animation: push 0.34s cubic-bezier(0.32, 0.72, 0, 1); }
 .pull { animation: pull 0.34s cubic-bezier(0.32, 0.72, 0, 1); }
 .fade { animation: fade 0.2s ease-out; }
-@keyframes push { from { transform: translateX(28%); opacity: 0; } }
-@keyframes pull { from { transform: translateX(-28%); opacity: 0; } }
+/* Moved by position, not transform: a transform would carry the fixed title bars off with the page. */
+.push, .pull { position: relative; }
+@keyframes push { from { left: 28%; opacity: 0; } }
+@keyframes pull { from { left: -28%; opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
 .check.pop { display: inline-block; animation: pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes pop { from { transform: scale(0); } 60% { transform: scale(1.7); } }

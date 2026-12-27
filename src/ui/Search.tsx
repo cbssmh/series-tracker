@@ -70,6 +70,8 @@ export function Search({ store, results, onResults, onPick, liked, listed }: Pro
       return
     }
     // Waiting starts with the typing, not after the pause, so the screen is never just empty.
+    // An answer still on its way is for older words, and must not end the wait.
+    latest.current++
     setBusy(true)
     timer.current = setTimeout(() => search(query), PAUSE)
   }
