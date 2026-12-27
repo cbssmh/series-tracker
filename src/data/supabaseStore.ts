@@ -78,6 +78,35 @@ type RemoteShow = {
 type RemotePerson = { id: number; name: string; role: string | null; photoPath: string | null }
 type RemoteFound = { id: number; name: string; year: string | null; posterPath: string | null }
 
+const SUGGESTED = 'kiki-suggested:'
+/** TMDB's terms allow keeping its data for six months; a month is plenty for a list of what is popular. */
+const MONTH = 30 * 24 * 60 * 60 * 1000
+
+// Storage can be missing or full; the list is then simply fetched as before.
+function lastSuggestions(userId: string): Discovery | undefined {
+  try {
+    const { at, answer } = JSON.parse(localStorage.getItem(SUGGESTED + userId) ?? 'null') ?? {}
+    return Date.now() - at < MONTH && answer.forYou && answer.popular ? answer : undefined
+  } catch {
+    return undefined
+  }
+}
+function keepSuggestions(userId: string, answer: Discovery) {
+  try {
+    localStorage.setItem(SUGGESTED + userId, JSON.stringify({ at: Date.now(), answer }))
+  } catch {
+    /* fetched again next time */
+  }
+}
+/** Signing out leaves no list behind on the phone. */
+export function forgetSuggestions() {
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith(SUGGESTED)) localStorage.removeItem(key)
+  } catch {
+    /* nothing was kept */
+  }
+}
+
 export function supabaseStore(db: SupabaseClient, userId: string): Store {
   async function tmdb<T>(body: object): Promise<T> {
     const { data, error } = await db.functions.invoke('tmdb', { body })
@@ -162,14 +191,23 @@ export function supabaseStore(db: SupabaseClient, userId: string): Store {
   const credits = kept<Found[]>(async (id) => (await tmdb<RemoteFound[]>({ action: 'credits', id })).map(toFound))
 
   const suggestions = new Map<string, Discovery>()
+  async function ask(likedIds: number[]): Promise<Discovery> {
+    const data = await tmdb<{ forYou: RemoteFound[]; popular: RemoteFound[] }>({ action: 'discover', ids: likedIds })
+    const answer = { forYou: data.forYou.map(toFound), popular: data.popular.map(toFound) }
+    suggestions.set(likedIds.join(), answer)
+    keepSuggestions(userId, answer)
+    return answer
+  }
   async function discover(likedIds: number[]): Promise<Discovery> {
     const key = likedIds.join()
     const held = suggestions.get(key)
     if (held) return held
-    const data = await tmdb<{ forYou: RemoteFound[]; popular: RemoteFound[] }>({ action: 'discover', ids: likedIds })
-    const answer = { forYou: data.forYou.map(toFound), popular: data.popular.map(toFound) }
-    suggestions.set(key, answer)
-    return answer
+    const last = lastSuggestions(userId)
+    if (!last) return ask(likedIds)
+    // The list from last time shows at once. The new one waits for the next look, so nothing moves under a finger.
+    suggestions.set(key, last)
+    ask(likedIds).catch(() => {})
+    return last
   }
 
   const known = new Map<number, About>()

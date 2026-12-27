@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 // The real store and the real Supabase client, talking to a small in-memory server.
 import { createClient } from '@supabase/supabase-js'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { supabaseStore } from './supabaseStore'
+import { forgetSuggestions, supabaseStore } from './supabaseStore'
 import type { Show } from './types'
 
 type Row = Record<string, unknown>
@@ -12,6 +13,7 @@ let broken: string | undefined
 let remote: object
 
 beforeEach(() => {
+  localStorage.clear()
   broken = undefined
   const watch = (user_id: string, episode: number) => ({
     user_id, tmdb_id: 1, season: 1, episode, watched_at: `2026-03-0${episode}T12:00:00Z`, round: 1,
@@ -203,5 +205,29 @@ describe('recap facts', () => {
   it('comes in one answer, and a show the server does not know is left out', async () => {
     remote = [{ id: 1, genres: ['Drama'], countries: ['KR'], year: 2016 }]
     expect(await store().about([1, 2])).toEqual({ 1: { genres: ['Drama'], countries: ['KR'], year: 2016 } })
+  })
+})
+
+describe('suggestions', () => {
+  const found = (id: number) => ({ id, name: `Show ${id}`, posterPath: null })
+  const settle = () => new Promise((done) => setTimeout(done, 20))
+  const popular = async (s: ReturnType<typeof store>) => (await s.discover([1])).popular.map((x) => x.id)
+
+  it('shows the list from last time at once and the new one at the next look', async () => {
+    remote = { forYou: [], popular: [found(2)] }
+    expect(await popular(store())).toEqual([2])
+    remote = { forYou: [], popular: [found(3)] }
+    const reopened = store()
+    expect(await popular(reopened)).toEqual([2])
+    await settle()
+    expect(await popular(reopened)).toEqual([3])
+  })
+
+  it('keeps no list after signing out', async () => {
+    remote = { forYou: [], popular: [found(2)] }
+    await store().discover([1])
+    forgetSuggestions()
+    remote = { forYou: [], popular: [found(3)] }
+    expect(await popular(store())).toEqual([3])
   })
 })

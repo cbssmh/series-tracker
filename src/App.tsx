@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { sampleStore } from './data/sampleStore'
-import { supabaseStore } from './data/supabaseStore'
+import { forgetSuggestions, supabaseStore } from './data/supabaseStore'
 import { Home } from './ui/Home'
 import { Login } from './ui/Login'
 import { Splash } from './ui/Splash'
@@ -21,9 +21,10 @@ export function App() {
 
   useEffect(() => {
     if (!db) return
-    const { data } = db.auth.onAuthStateChange((_event, session) => {
+    const { data } = db.auth.onAuthStateChange((event, session) => {
       setUserId(session?.user.id ?? null)
       if (!session) setReady(false)
+      if (event === 'SIGNED_OUT') forgetSuggestions()
     })
     return () => data.subscription.unsubscribe()
   }, [])
