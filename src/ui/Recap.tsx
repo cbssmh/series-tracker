@@ -1,7 +1,7 @@
 import { BadgeIcon } from './Badges'
 import { useBadges } from './useBadges'
 import { showsFinishedIn, type Badge } from '../data/records'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react'
 import { duration, everMine, utcDate } from '../data/progress'
 import { recapStats, together, watchedIn, type Recap as Stats } from '../data/recap'
 import type { Library, Show, Store } from '../data/types'
@@ -184,53 +184,156 @@ function TogetherCard({ both, name, year }: { both: Show[]; name: string; year: 
   )
 }
 
-/** A place for every show of the goal, filled one by one. A big goal shows the first thirty places. */
+const PAPER = ['#0a7268', '#d94a78', '#e8a0b4', '#7fc8b4', '#f2c14e']
+
+/** A burst of paper from the middle of the card, once. */
+function Confetti({ after }: { after: number }) {
+  return (
+    <div className="confetti" aria-hidden="true">
+      {Array.from({ length: 34 }, (_, i) => {
+        const angle = (i / 34) * Math.PI * 2
+        const far = 120 + ((i * 47) % 150)
+        const style = {
+          background: PAPER[i % PAPER.length],
+          '--dx': `${Math.cos(angle) * far}px`,
+          '--dy': `${Math.sin(angle) * far + 60}px`,
+          '--turn': `${(i % 2 ? 1 : -1) * (200 + i * 11)}deg`,
+          animationDelay: `${after + (i % 4) * 0.04}s`,
+        } as CSSProperties
+        return <i key={i} style={style} />
+      })}
+    </div>
+  )
+}
+
+/** What was finished, fanned out like cards in a hand. One show is one large poster, so few never look unfinished. */
 function GoalCard({ done, goal, year }: { done: Show[]; goal: number; year: number }) {
-  const places = Math.min(goal, 30)
+  const reached = done.length >= goal
+  const hand = done.slice(0, 5)
+  const width = hand.length === 1 ? 164 : hand.length === 2 ? 142 : 126
+  const step = hand.length === 2 ? 100 : hand.length > 3 ? 54 : 80
   return (
     <>
-      <p>{done.length >= goal ? `${year} goal reached` : `your ${year} goal`}</p>
-      <strong className="big">
-        <Count to={done.length} /> / {goal}
-      </strong>
-      <p>{goal === 1 ? 'show' : 'shows'}</p>
-      <ul className={places > 12 ? 'slots many' : 'slots'}>
-        {Array.from({ length: places }, (_, i) => (
-          <li key={i}>{done[i] && <div style={later(i, 0.28)}>{small(done[i])}</div>}</li>
-        ))}
+      <div className="glow" aria-hidden="true" />
+      <strong className="headline">{reached ? 'Goal reached!' : `${shows(done.length)} finished`}</strong>
+      <ul className="hand">
+        {hand.map((show, i) => {
+          const off = i - (hand.length - 1) / 2
+          const style = {
+            width,
+            zIndex: 10 - Math.round(Math.abs(off) * 2),
+            '--x': `${off * step}px`,
+            '--r': `${off * (hand.length > 3 ? 7 : 8)}deg`,
+            animationDelay: `${0.25 + i * 0.16}s`,
+          } as CSSProperties
+          return (
+            <li key={show.id} style={style}>
+              {small(show)}
+            </li>
+          )
+        })}
       </ul>
+      <div className="meter" aria-hidden="true">
+        <b style={{ width: `${Math.min(done.length / goal, 1) * 100}%` }} />
+      </div>
+      <p className="after">
+        {reached ? `${done.length} of ${goal} · you did it` : `${done.length} of your ${goal} for ${year}`}
+      </p>
+      {reached && <Confetti after={1.1} />}
     </>
   )
 }
 
+/** A medal that a finger can turn over; it settles on whichever face is nearer. */
+function Coin({ icon, year }: { icon: string; year: number }) {
+  const face = useRef<HTMLDivElement>(null)
+  const drag = useRef({ x: null as number | null, angle: 0, speed: 0, frame: 0 })
+  useEffect(() => () => cancelAnimationFrame(drag.current.frame), [])
+  const turn = () => {
+    if (face.current) face.current.style.transform = `rotateY(${drag.current.angle}deg)`
+  }
+  function release() {
+    const d = drag.current
+    d.x = null
+    const step = () => {
+      if (Math.abs(d.speed) > 2) {
+        d.angle += d.speed
+        d.speed *= 0.95
+      } else {
+        const to = Math.round(d.angle / 180) * 180
+        d.angle += (to - d.angle) * 0.12
+        if (Math.abs(to - d.angle) < 0.3) {
+          d.angle = to
+          return turn()
+        }
+      }
+      turn()
+      d.frame = requestAnimationFrame(step)
+    }
+    step()
+  }
+  return (
+    <div
+      className="coin"
+      // A tap on the medal is not a tap on the card, which would move on.
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => {
+        cancelAnimationFrame(drag.current.frame)
+        drag.current.x = e.clientX
+        drag.current.speed = 0
+        e.currentTarget.setPointerCapture?.(e.pointerId)
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current
+        if (d.x === null) return
+        d.speed = (e.clientX - d.x) * 0.9
+        d.x = e.clientX
+        d.angle += d.speed
+        turn()
+      }}
+      onPointerUp={release}
+      onPointerCancel={release}
+    >
+      <div className="flip" ref={face}>
+        <span className="medal lead">
+          <BadgeIcon icon={icon} />
+        </span>
+        <span className="medal lead back" aria-hidden="true">
+          KIKI DRAMA
+          <br />
+          {year}
+        </span>
+      </div>
+    </div>
+  )
+}
+
 /** Every badge earned so far, not only this year's: the day one was earned is not kept. */
-function BadgesCard({ earned, worn }: { earned?: Badge[]; worn?: string }) {
+function BadgesCard({ earned, worn, year }: { earned?: Badge[]; worn?: string; year: number }) {
   if (!earned) return <Dots />
   // The one worn leads; without one, the last in the list, where the harder ones are.
   const lead = earned.find((b) => b.id === worn) ?? earned[earned.length - 1]
   if (!lead) return null
   return (
     <>
-      <span className="medal lead">
-        <BadgeIcon icon={lead.icon} />
-      </span>
-      <strong className="lead-name">{lead.name}</strong>
-      <p>
-        <Count to={earned.length} /> {earned.length === 1 ? 'badge' : 'badges'} so far
-      </p>
-      <ul className="badges">
+      <div className="glow" aria-hidden="true" />
+      <Coin icon={lead.icon} year={year} />
+      <strong className="headline lead-name">{lead.name}</strong>
+      <p className="lead-more">{earned.length === 1 ? 'your first badge' : `and ${earned.length - 1} more`}</p>
+      <ul className="others">
         {earned
           .filter((b) => b !== lead)
-          .slice(0, 11)
+          .slice(0, 7)
           .map((b, i) => (
-            <li key={b.id} style={{ animationDelay: `${1.1 + i * 0.18}s` }}>
-              <span className="medal">
+            <li key={b.id} style={{ animationDelay: `${0.8 + i * 0.09}s` }}>
+              <span className="medal" role="img" aria-label={b.name}>
                 <BadgeIcon icon={b.icon} />
               </span>
-              <strong>{b.name}</strong>
             </li>
           ))}
       </ul>
+      <p className="hint">drag the medal to turn it</p>
+      <Confetti after={0.65} />
     </>
   )
 }
@@ -342,6 +445,7 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
   }
 
   const both = library.partnerName ? together(library, picks, year) : []
+  const done = showsFinishedIn(library.shows, everMine(library), year)
   const cards: [string, ReactNode][] = [
     ...(stats.countries.length ? [['map', <MapCard stats={stats} />] as [string, ReactNode]] : []),
     ...(stats.genres.length ? [['genre', <GenreCard stats={stats} />] as [string, ReactNode]] : []),
@@ -350,10 +454,10 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
     ...(both.length
       ? [['together', <TogetherCard both={both} name={library.partnerName ?? 'Partner'} year={year} />] as [string, ReactNode]]
       : []),
-    ...(goal
-      ? [['goal', <GoalCard done={showsFinishedIn(library.shows, everMine(library), year)} goal={goal} year={year} />] as [string, ReactNode]]
+    ...(goal && done.length
+      ? [['goal', <GoalCard done={done} goal={goal} year={year} />] as [string, ReactNode]]
       : []),
-    ...(badges.failed || earned?.length === 0 ? [] : [['badges', <BadgesCard earned={earned} worn={library.badge?.id} />] as [string, ReactNode]]),
+    ...(badges.failed || earned?.length === 0 ? [] : [['badges', <BadgesCard earned={earned} worn={library.badge?.id} year={year} />] as [string, ReactNode]]),
     ['share', <ShareCard year={year} stats={stats} />],
   ]
   const go = (i: number) => {

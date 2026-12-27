@@ -191,6 +191,9 @@ describe('year recap', () => {
   it('has a card for the goal and one for the badges earned so far', async () => {
     const store = sampleStore()
     await store.setGoal(new Date().getFullYear(), 12)
+    const show = (await store.load()).shows.find((s) => s.name !== 'Harbor Lights')!
+    const all = show.seasons.flatMap((s) => s.episodes.map((e) => ({ season: s.number, episode: e.number })))
+    await store.checkMany(show.id, all, new Date().toISOString())
     await open(store)
     nav(/^Profile/)
     tap(/^Your \d{4}/)
@@ -201,8 +204,22 @@ describe('year recap', () => {
       fireEvent.click(card)
       seen.push(document.querySelector('.recap .track')!.textContent!)
     }
-    expect(seen.some((text) => text.includes('/ 12'))).toBe(true)
+    expect(seen.some((text) => text.includes('of your 12'))).toBe(true)
     expect(seen.some((text) => text.includes('1,000 Minutes'))).toBe(true)
+  })
+
+  it('leaves the goal card out while nothing is finished', async () => {
+    const store = sampleStore()
+    await store.setGoal(new Date().getFullYear(), 12)
+    await open(store)
+    nav(/^Profile/)
+    tap(/^Your \d{4}/)
+    tap(/^Show my/)
+    await screen.findByText('countries', {}, { timeout: 3000 })
+    for (const card of screen.getAllByRole('button', { name: /^Card \d/ })) {
+      fireEvent.click(card)
+      expect(document.querySelector('.recap .hand')).toBeNull()
+    }
   })
 
   it('asks which shows belong to the year, keeps them, and draws the cards', async () => {
