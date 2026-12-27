@@ -99,6 +99,7 @@ Fixed: the other person's reactions show only after watching; no running cost; r
 | Long episode titles were cut off | Up to two lines |
 | Adding a show jumped to Home | The show stays on screen; a rating request returns to it |
 | Opening a sent show put it on the watchlist by itself | It stays on top until added or dismissed |
+| Coming back to the home-screen app could leave a white screen while the page loaded again | A service worker keeps the app's files on the phone, and the page itself carries the cat |
 
 ## Undated additions and the recap window
 - Shows added without a watch date never reached the other person's Activity. They now appear as "added", one line a day, using the time each watch was first stored (already in the data, so no migration).
@@ -126,6 +127,8 @@ Fixed: the other person's reactions show only after watching; no running cost; r
 - All run on every push.
 
 ## Known limits
+
+- The app opens from the copy kept on the phone, so a new deploy shows from the second opening. To take the service worker away, deploy a `sw.js` that unregisters itself; deleting the file alone is not enough.
 - Once a second viewing has started, the dates of the first cannot be edited.
 - The app and the database deploy separately.
 - Every save reads the whole library again. Fine at this size; it grows with the records.

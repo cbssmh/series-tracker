@@ -30,6 +30,18 @@ describe('splash', () => {
     expect(view.container.querySelector('.splash')).toBeNull()
   })
 
+  it('carries on a cat the page already shows, however quick the load', () => {
+    const page = document.body.appendChild(document.createElement('div'))
+    page.className = 'splash boot'
+    const view = render(<Splash done={false} />)
+    page.remove()
+    expect(view.container.querySelector('.splash.boot')).not.toBeNull()
+    view.rerender(<Splash done />)
+    expect(view.container.querySelector('.splash.leaving')).not.toBeNull()
+    pass(1000)
+    expect(view.container.querySelector('.splash')).toBeNull()
+  })
+
   it('comes back for a second slow load, as after signing in again', () => {
     const view = render(<Splash done />)
     view.rerender(<Splash done={false} />)

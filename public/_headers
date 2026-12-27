@@ -1,3 +1,7 @@
 # Files under assets/ carry a hash of their content in the name, so a changed file is a new file.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The list of files to keep on the phone must always be checked anew.
+/sw.js
+  Cache-Control: no-cache

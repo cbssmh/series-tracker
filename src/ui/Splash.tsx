@@ -6,9 +6,14 @@ import eyesClosed from '../assets/cat-eyes-closed.webp?inline'
 export const WAIT = 300
 const FADE = 280
 
+/** The page already shows the cat on a real launch (see vite.config.ts); it is read before React replaces it. */
+const onScreen = () => document.querySelector('.splash.boot') !== null
+
 /** The cat over the whole screen while the app gets its first data. */
 export function Splash({ done }: { done: boolean }) {
-  const [phase, setPhase] = useState<'wait' | 'show' | 'leave' | 'gone'>('wait')
+  const [boot, setBoot] = useState(onScreen)
+  // A cat already on screen is carried on, not taken away for the wait.
+  const [phase, setPhase] = useState<'wait' | 'show' | 'leave' | 'gone'>(boot ? 'show' : 'wait')
 
   useEffect(() => {
     if (done) {
@@ -22,6 +27,11 @@ export function Splash({ done }: { done: boolean }) {
     return () => clearTimeout(timer)
   }, [done])
 
+  // Only the first cat was already there; a later one comes in as usual.
+  useEffect(() => {
+    if (phase === 'gone') setBoot(false)
+  }, [phase])
+
   useEffect(() => {
     if (phase !== 'leave') return
     const timer = setTimeout(() => setPhase('gone'), FADE)
@@ -30,7 +40,7 @@ export function Splash({ done }: { done: boolean }) {
 
   if (phase === 'wait' || phase === 'gone') return null
   return (
-    <div className={phase === 'leave' ? 'splash leaving' : 'splash'} aria-hidden="true">
+    <div className={['splash', boot && 'boot', phase === 'leave' && 'leaving'].filter(Boolean).join(' ')} aria-hidden="true">
       <div className="cat">
         <img src={cat} alt="" />
         <img className="closed" src={eyesClosed} alt="" />
