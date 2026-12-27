@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import tmdb from '../assets/tmdb.png'
 import { toCsv, type Backup } from '../data/export'
 import type { Store } from '../data/types'
 import { saveFile } from './saveFile'
@@ -51,6 +52,7 @@ export function Settings({ store, onBack, onSignOut }: Props) {
         </button>
       )}
       <footer className="credits">
+        <img src={tmdb} alt="TMDB" />
         <p className="credit">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
         <p className="credit">Streaming data: JustWatch</p>
       </footer>

@@ -361,6 +361,7 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .feed .what { min-width: 0; }
 /* A full-size target for the gear, drawn large enough to be seen. */
 .credits { margin-top: 40px; }
+.credits img { display: block; height: 12px; margin: 0 auto; }
 /* Seen before, or for later: side by side and quieter than starting. */
 .marks-row { display: flex; gap: 8px; }
 .marks-row button { flex: 1; min-height: 48px; border-radius: 14px; background: var(--raised); color: var(--text); font-size: 14px; font-weight: 600; }
