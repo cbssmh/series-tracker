@@ -160,7 +160,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   const top = (title: string, back?: () => void, action?: ReactNode, badge?: Worn) => {
     const content = (
       <>
-        <h1>{badge ? <WornBadge title={title} badge={badge} /> : title}</h1>
+        <h1>{badge ? <WornBadge title={title} badge={badge} who={theirs ? library.partnerName : library.myName} /> : title}</h1>
         {back ? <BackButton onClick={back} /> : action}
       </>
     )

@@ -205,7 +205,7 @@ describe('year recap', () => {
       seen.push(document.querySelector('.recap .track')!.textContent!)
     }
     expect(seen.some((text) => text.includes('of your 12'))).toBe(true)
-    expect(seen.some((text) => text.includes('1,000 Minutes'))).toBe(true)
+    expect(seen.some((text) => text.includes('Couch Regular'))).toBe(true)
   })
 
   it('leaves the goal card out while nothing is finished', async () => {
@@ -314,7 +314,7 @@ describe('awards', () => {
     await open()
     nav(/^Profile/)
     tap(/^Awards/)
-    await screen.findByText('1,000 Minutes')
+    await screen.findByText('Couch Regular')
     const locked = () => document.querySelectorAll('.badges li.locked').length
     expect(locked()).toBe(3)
     tap(/^Show all/)
@@ -340,7 +340,7 @@ describe('awards', () => {
     const store = await open()
     nav(/^Profile/)
     tap(/^Awards/)
-    fireEvent.click((await screen.findByText('1,000 Minutes')).closest('button')!)
+    fireEvent.click((await screen.findByText('Couch Regular')).closest('button')!)
     tap('Wear on profile')
     await waitFor(async () => expect((await store.load()).badge).toBeDefined())
     tap('Back')

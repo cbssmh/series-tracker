@@ -10,6 +10,7 @@ has no version numbers, so entries are grouped by date.
 - A service worker that keeps the app's files on the phone.
 
 ### Changed
+- The worn badge's popup reads as a name, such as "Alex the Night Owl"; four badges are renamed to match.
 - Navigation follows the iPhone's own apps: titles, buttons and popups follow one set of rules.
 - Stars can be dragged; a rating is removed with zero.
 - Episode titles of unseen episodes are shown; reviews stay locked.

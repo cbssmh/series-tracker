@@ -69,7 +69,8 @@ describe('screens', () => {
     await open(store)
     tab(/^Profile/)
     fireEvent.click(await screen.findByRole('button', { name: /wearing/ }))
-    within(screen.getByRole('dialog')).getByText('Finisher')
+    // What its wearer is called, in one line.
+    expect(screen.getByRole('dialog').querySelector('.epithet')?.textContent).toBe('me the Finisher')
   })
 
   it('turns Activity over to my diary and back', async () => {

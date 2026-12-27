@@ -83,9 +83,18 @@ const COMBOS = [
   { id: 'combo-german-crime', country: 'DE', genre: 'Crime', icon: '🚓', name: 'German Detective', how: 'Finish 5 German crime shows' },
 ]
 
+/** Every name is one a person can be called: "… the Night Owl". */
+const NAMED: Record<string, string> = {
+  together: 'Watch Buddy',
+  'minutes-1000': 'Couch Regular',
+  world: 'Globetrotter',
+  'minutes-10000': 'Night Owl',
+}
+
 /** What a worn badge is called now, so one saved under an older name follows the tables. */
 export function badgeName(id: string, saved: string): string {
   return (
+    NAMED[id] ??
     COUNTRIES.find((c) => c.id === id)?.name ??
     COMBOS.find((c) => c.id === id)?.name ??
     GENRES[id.replace(/^genre-/, '')]?.[1] ??
@@ -117,12 +126,12 @@ export function badges(
   const watched = minutes(ever, shows)
 
   const fixed: Badge[] = [
-    { id: 'together', icon: '👫', name: 'Together', how: 'Finish a show you both watch', have: finished.filter((s) => theirs.has(s.id)).length, need: 1 },
-    { id: 'minutes-1000', icon: '⏱️', name: '1,000 Minutes', how: 'Watch 1,000 minutes', have: watched, need: 1000 },
+    { id: 'together', icon: '👫', name: NAMED['together'], how: 'Finish a show you both watch', have: finished.filter((s) => theirs.has(s.id)).length, need: 1 },
+    { id: 'minutes-1000', icon: '⏱️', name: NAMED['minutes-1000'], how: 'Watch 1,000 minutes', have: watched, need: 1000 },
     { id: 'finisher', icon: '🏁', name: 'Finisher', how: 'Finish 10 shows', have: finished.length, need: 10 },
-    { id: 'world', icon: '🌍', name: 'World Tour', how: 'Finish shows from 5 countries', have: new Set(countries).size, need: 5 },
+    { id: 'world', icon: '🌍', name: NAMED['world'], how: 'Finish shows from 5 countries', have: new Set(countries).size, need: 5 },
     { id: 'critic', icon: '⭐', name: 'Critic', how: 'Give 20 ratings', have: library.reviews.filter((r) => r.mine && r.rating).length, need: 20 },
-    { id: 'minutes-10000', icon: '🌙', name: '10,000 Minutes', how: 'Watch 10,000 minutes', have: watched, need: 10000 },
+    { id: 'minutes-10000', icon: '🌙', name: NAMED['minutes-10000'], how: 'Watch 10,000 minutes', have: watched, need: 10000 },
   ]
 
   const byCountry = COUNTRIES.map(({ code, id, icon, name, of }) => ({

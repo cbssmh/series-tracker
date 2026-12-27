@@ -24,7 +24,7 @@ type Props = {
 }
 
 /** A profile's title with the worn medal beside it; a tap on either shows the badge. The same on either profile. */
-export function WornBadge({ title, badge }: { title: string; badge: Worn }) {
+export function WornBadge({ title, badge, who }: { title: string; badge: Worn; who?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -33,10 +33,9 @@ export function WornBadge({ title, badge }: { title: string; badge: Worn }) {
         <BadgeIcon icon={badge.icon} />
       </button>
       {open && (
-        <Sheet label={badge.label} className="award" onClose={() => setOpen(false)}>
+        <Sheet label={who ? `${who} the ${badge.label}` : badge.label} className="award titled" onClose={() => setOpen(false)}>
           <div className="sheet-top">
             <span />
-            <strong>{badge.label}</strong>
             <button className="confirm" onClick={() => setOpen(false)}>
               Done
             </button>
@@ -44,6 +43,15 @@ export function WornBadge({ title, badge }: { title: string; badge: Worn }) {
           <span className="medal">
             <BadgeIcon icon={badge.icon} />
           </span>
+          <p className="epithet">
+            {who ? (
+              <>
+                {who} <strong>the {badge.label}</strong>
+              </>
+            ) : (
+              <strong>{badge.label}</strong>
+            )}
+          </p>
         </Sheet>
       )}
     </>
