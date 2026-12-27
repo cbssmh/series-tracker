@@ -248,13 +248,14 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 .row:active:not([aria-disabled="true"]) { transform: none; background: var(--raised); opacity: 1; }
 .feed .to-show:active:not(:disabled) { transform: none; background: rgb(61 31 43 / 0.05); }
 .star button:active:not(:disabled), .wheel button:active:not(:disabled) { transform: none; }
-.push { animation: push 0.34s cubic-bezier(0.32, 0.72, 0, 1); }
-.pull { animation: pull 0.34s cubic-bezier(0.32, 0.72, 0, 1); }
 .fade { animation: fade 0.2s ease-out; }
-/* Moved by position, not transform: a transform would carry the fixed title bars off with the page. */
-.push, .pull { position: relative; }
-@keyframes push { from { left: 28%; opacity: 0; } }
-@keyframes pull { from { left: -28%; opacity: 0; } }
+/* Screens slide by transform, which the phone moves smoothly. A transform would carry a fixed title bar off
+   with it, so where there is one, everything under it slides and the bar only fades in. */
+.push:not(:has(header.root, header.nav)), .push:has(header.root, header.nav) > main > :not(header.root, header.nav) { animation: push 0.34s cubic-bezier(0.32, 0.72, 0, 1); }
+.pull:not(:has(header.root, header.nav)), .pull:has(header.root, header.nav) > main > :not(header.root, header.nav) { animation: pull 0.34s cubic-bezier(0.32, 0.72, 0, 1); }
+:is(.push, .pull) header:is(.root, .nav) { animation: fade 0.2s ease-out; }
+@keyframes push { from { transform: translateX(28%); opacity: 0; } }
+@keyframes pull { from { transform: translateX(-28%); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
 .check.pop { display: inline-block; animation: pop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes pop { from { transform: scale(0); } 60% { transform: scale(1.7); } }
