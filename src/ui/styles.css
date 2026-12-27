@@ -258,8 +258,10 @@ button:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.96
 @keyframes pop { from { transform: scale(0); } 60% { transform: scale(1.7); } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* The date sheet */
-.sheet-back { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; background: rgb(61 31 43 / 0.35); animation: fade 0.25s ease-out; }
-.sheet { width: 100%; max-width: 480px; margin: 0 auto; padding: 8px 16px calc(env(safe-area-inset-bottom) + 12px); border-radius: 16px 16px 0 0; background: rgb(255 255 255 / 0.82); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); box-shadow: inset 0 1px 0 #fff; animation: rise 0.34s cubic-bezier(0.32, 0.72, 0, 1); }
+.sheet-back { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; animation: fade 0.25s ease-out; }
+/* iOS paints the status bar from a fixed layer's colour. It cannot read one through a backdrop filter, so the dim has an empty one. */
+.sheet-dim { position: absolute; inset: 0; background: rgb(61 31 43 / 0.35); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
+.sheet { position: relative; width: 100%; max-width: 480px; margin: 0 auto; padding: 8px 16px calc(env(safe-area-inset-bottom) + 12px); border-radius: 16px 16px 0 0; background: rgb(255 255 255 / 0.82); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); box-shadow: inset 0 1px 0 #fff; animation: rise 0.34s cubic-bezier(0.32, 0.72, 0, 1); }
 @keyframes rise { from { transform: translateY(100%); } }
 .sheet-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
 .sheet-top button { background: none; min-height: 44px; padding: 0 4px; color: var(--sub); font-size: 16px; }
@@ -495,11 +497,10 @@ header h1 .worn { min-width: 0; max-width: 130px; }
 @media (prefers-reduced-motion: no-preference) {
   .progress progress::-webkit-progress-value { transition: width 0.45s cubic-bezier(0.32, 0.72, 0, 1); }
 }
-/* The bar of a pushed screen stays on top, and turns to glass once something is under it. */
-.screen > header.nav { position: sticky; top: 0; z-index: 4; margin: calc(-12px - env(safe-area-inset-top)) -24px 12px; padding: calc(12px + env(safe-area-inset-top)) 24px 0; transition: background-color 0.25s; }
+/* The bar of an opened screen is fixed like the tab bar: a sticky one left with a short page that was pulled up. */
+.screen > header.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 4; margin: 0; padding: calc(12px + env(safe-area-inset-top)) 24px 0; transition: background-color 0.25s; }
+.screen:has(> header.nav) { padding-top: calc(env(safe-area-inset-top) + 68px); }
 .scrolled .screen > header.nav { background: var(--bg); box-shadow: 0 0.5px 0 var(--line); }
-/* The diary under a tab has no bar of its own; this one comes once its title has gone, to name the month. */
-.screen > header.nav.compact { position: fixed; left: 0; right: 0; top: 0; margin: 0; }
 button.worn { min-height: 44px; padding: 0; background: none; }
 
 /* No scroll bar on any screen or sheet; the content itself shows there is more. */
@@ -517,6 +518,3 @@ main.home .carousel { margin: auto 0; flex-shrink: 0; }
 /* The worn medal sits beside the title as one mark, with a full-size place to tap. */
 header h1:has(.worn), header.root h1:has(.worn) { display: flex; align-items: center; }
 header h1 button.worn { justify-content: center; min-width: 44px; min-height: 44px; margin-left: 2px; padding: 0; background: none; font-size: 20px; }
-
-/* The dim starts under the clock: iOS tints its status bar from a fixed layer, and kept that tint after it closed. */
-.sheet-back { top: env(safe-area-inset-top); }

@@ -16,7 +16,6 @@ import { showsFinishedIn, finishedShows, badgeName } from '../data/records'
 import { BadgeList, WornBadge } from './Badges'
 import { GoalSheet } from './GoalSheet'
 import { useBadges } from './useBadges'
-import { useMonthAtTop } from './useMonthAtTop'
 import { Poster } from './Poster'
 import { Lock } from './Lock'
 import { stars } from './stars'
@@ -53,7 +52,6 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   const [setting, setSetting] = useState(false)
   // Only my own badges are worked out: theirs would miss the ratings still locked to me.
   const badges = useBadges(store, library, today, !theirs)
-  const at = useMonthAtTop(view === 'diary')
   // The month whose time is being glanced at.
   const [glance, setGlance] = useState<string>()
   useEffect(() => {
@@ -316,12 +314,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   if (view === 'diary') {
     return (
       <main className="screen">
-        {header ?? top(at ? `${whose}${at}` : `${whose}Diary`, () => onView('summary'))}
-        {header && at && (
-          <header className="nav compact">
-            <h1>{at}</h1>
-          </header>
-        )}
+        {header ?? top(`${whose}Diary`, () => onView('summary'))}
         {!lines.length && <p className="none">Watches with a date show up here.</p>}
         {months.map((m) => (
           <section key={m.name} className="diary-month">

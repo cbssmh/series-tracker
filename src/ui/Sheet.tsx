@@ -12,6 +12,7 @@ export function Sheet({ label, onClose, className, children }: Props) {
   }, [])
   return createPortal(
     <div className="sheet-back" ref={back} onClick={onClose}>
+      <div className="sheet-dim" />
       <div
         className={className ? `sheet ${className}` : 'sheet'}
         role="dialog"
@@ -40,7 +41,7 @@ function slideAway(el: HTMLElement) {
     document.body.append(copy)
     scrolled(copy).forEach((node, i) => (node.scrollTop = tops[i]))
     const timing = { duration: 260, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' as const }
-    copy.firstElementChild!.animate({ transform: 'translateY(100%)' }, timing)
+    copy.querySelector('.sheet')!.animate({ transform: 'translateY(100%)' }, timing)
     copy.animate({ opacity: 0 }, timing).onfinish = () => copy.remove()
   })
 }

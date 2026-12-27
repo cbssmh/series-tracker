@@ -64,8 +64,8 @@ Fixed: the other person's reactions show only after watching; no running cost; r
 | Stars save when tapped or when a drag lifts; taking off a rating that has a note waits for Save | Logging is easy and can be corrected; a note is not lost by a slip |
 | Awards shows what is earned and the three closest to it; all the others, unbegun too, open on a tap | Showing one per family hid badges already begun |
 | A finished show is one with every aired episode watched, on the profile as for badges | The profile counted a single season, so the two numbers disagreed |
-| The top bar is solid, and a diary's bar names the month being read, under the tab as when opened from the profile | Titles broke up behind the glass; one job looks the same in both places |
-| The dim behind a sheet starts under the clock | iOS kept the dim's tint on the status bar after the sheet had closed |
+| The top bar is solid and fixed like the tab bar; the diary's title does not change, as on every other screen | A sticky bar left the screen with a short page, and a title naming the month was an exception nobody needed |
+| The dim behind a sheet is a layer of its own with an empty backdrop filter | iOS kept the dim's colour on the status bar while a sheet opened and closed |
 | My watchlist is one piece of code under Home and on my profile; the profile's row of shows begun is "Started", as Watching is the logging screen | One name for one job; two different screens no longer share a name |
 
 ## Problems found in use
