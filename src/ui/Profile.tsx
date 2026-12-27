@@ -156,7 +156,7 @@ export function Profile({ library, store, today, onGoal, onWear, theirs = false,
   const worn = saved && { ...saved, label: badgeName(saved.id, saved.label) }
   const year = new Date().getFullYear()
   const goal = library.goal
-  const thisYear = goal ? showsFinishedIn(shows, ever, year) : 0
+  const thisYear = goal ? showsFinishedIn(shows, ever, year).length : 0
   const top = (title: string, back?: () => void, action?: ReactNode, badge?: Worn) => {
     const content = (
       <>

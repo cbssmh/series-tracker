@@ -201,7 +201,7 @@ describe('year recap', () => {
       fireEvent.click(card)
       seen.push(document.querySelector('.recap .track')!.textContent!)
     }
-    expect(seen.some((text) => text.includes('of 12 shows'))).toBe(true)
+    expect(seen.some((text) => text.includes('/ 12'))).toBe(true)
     expect(seen.some((text) => text.includes('1,000 Minutes'))).toBe(true)
   })
 

@@ -1,7 +1,7 @@
 import { BadgeIcon } from './Badges'
 import { useBadges } from './useBadges'
 import { showsFinishedIn, type Badge } from '../data/records'
-import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { duration, everMine, utcDate } from '../data/progress'
 import { recapStats, together, watchedIn, type Recap as Stats } from '../data/recap'
 import type { Library, Show, Store } from '../data/types'
@@ -184,40 +184,52 @@ function TogetherCard({ both, name, year }: { both: Show[]; name: string; year: 
   )
 }
 
-function GoalCard({ done, goal, year }: { done: number; goal: number; year: number }) {
+/** A place for every show of the goal, filled one by one. A big goal shows the first thirty places. */
+function GoalCard({ done, goal, year }: { done: Show[]; goal: number; year: number }) {
+  const places = Math.min(goal, 30)
   return (
     <>
-      <span className="ring" style={{ '--done': `${Math.min(done / goal, 1) * 100}%` } as CSSProperties}>
-        <span>
-          <strong>
-            <Count to={done} />
-          </strong>
-          <small>of {shows(goal)}</small>
-        </span>
-      </span>
-      <p>{done >= goal ? `${year} goal reached` : `your ${year} goal`}</p>
+      <p>{done.length >= goal ? `${year} goal reached` : `your ${year} goal`}</p>
+      <strong className="big">
+        <Count to={done.length} /> / {goal}
+      </strong>
+      <p>{goal === 1 ? 'show' : 'shows'}</p>
+      <ul className={places > 12 ? 'slots many' : 'slots'}>
+        {Array.from({ length: places }, (_, i) => (
+          <li key={i}>{done[i] && <div style={later(i, 0.28)}>{small(done[i])}</div>}</li>
+        ))}
+      </ul>
     </>
   )
 }
 
 /** Every badge earned so far, not only this year's: the day one was earned is not kept. */
-function BadgesCard({ earned }: { earned?: Badge[] }) {
+function BadgesCard({ earned, worn }: { earned?: Badge[]; worn?: string }) {
   if (!earned) return <Dots />
+  // The one worn leads; without one, the last in the list, where the harder ones are.
+  const lead = earned.find((b) => b.id === worn) ?? earned[earned.length - 1]
+  if (!lead) return null
   return (
     <>
-      <strong className="big">
-        <Count to={earned.length} />
-      </strong>
-      <p>{earned.length === 1 ? 'badge' : 'badges'} so far</p>
+      <span className="medal lead">
+        <BadgeIcon icon={lead.icon} />
+      </span>
+      <strong className="lead-name">{lead.name}</strong>
+      <p>
+        <Count to={earned.length} /> {earned.length === 1 ? 'badge' : 'badges'} so far
+      </p>
       <ul className="badges">
-        {earned.slice(0, 12).map((b, i) => (
-          <li key={b.id} style={later(i, 0.1)}>
-            <span className="medal">
-              <BadgeIcon icon={b.icon} />
-            </span>
-            <strong>{b.name}</strong>
-          </li>
-        ))}
+        {earned
+          .filter((b) => b !== lead)
+          .slice(0, 11)
+          .map((b, i) => (
+            <li key={b.id} style={{ animationDelay: `${1.1 + i * 0.18}s` }}>
+              <span className="medal">
+                <BadgeIcon icon={b.icon} />
+              </span>
+              <strong>{b.name}</strong>
+            </li>
+          ))}
       </ul>
     </>
   )
@@ -341,7 +353,7 @@ export function Recap({ store, library, year, onPicked, onClose }: Props) {
     ...(goal
       ? [['goal', <GoalCard done={showsFinishedIn(library.shows, everMine(library), year)} goal={goal} year={year} />] as [string, ReactNode]]
       : []),
-    ...(badges.failed || earned?.length === 0 ? [] : [['badges', <BadgesCard earned={earned} />] as [string, ReactNode]]),
+    ...(badges.failed || earned?.length === 0 ? [] : [['badges', <BadgesCard earned={earned} worn={library.badge?.id} />] as [string, ReactNode]]),
     ['share', <ShareCard year={year} stats={stats} />],
   ]
   const go = (i: number) => {

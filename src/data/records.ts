@@ -7,7 +7,7 @@ import type { About, Library, Person, Show, Watch } from './types'
  * started by then. So a season still airing waits until it is complete, and one that starts later
  * takes nothing back, even once it is begun. A viewing with no date at all belongs to no year.
  */
-export function showsFinishedIn(shows: Show[], watches: Watch[], year: number): number {
+export function showsFinishedIn(shows: Show[], watches: Watch[], year: number): Show[] {
   const viewings = new Map<string, Watch[]>()
   for (const w of watches) {
     const key = `${w.showId}/${w.round ?? 1}`
@@ -30,7 +30,7 @@ export function showsFinishedIn(shows: Show[], watches: Watch[], year: number): 
     }
     if (dates.some(finishedBy)) done.add(show.id)
   }
-  return done.size
+  return shows.filter((s) => done.has(s.id))
 }
 
 /** Shows with every aired episode watched. */
