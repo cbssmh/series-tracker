@@ -54,6 +54,18 @@ it('suggests shows before a search, leaving out ones already listed', async () =
   expect(screen.queryByText('Popular')).toBeNull()
 })
 
+it('keeps Kiki under the suggestions, out of the way of a search', async () => {
+  await open()
+  fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: 'Add' }))
+  const kiki = await screen.findByRole('button', { name: 'Kiki' })
+  fireEvent.click(kiki)
+  expect(screen.getByText('♥')).toBeTruthy()
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'salt' } })
+  expect(screen.queryByRole('button', { name: 'Kiki' })).toBeNull()
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } })
+  expect(screen.getByRole('button', { name: 'Kiki' })).toBeTruthy()
+})
+
 it('draws suggestions from four stars and up, else from what was finished or is being watched', async () => {
   const library = await sampleStore().load()
   expect(liked(library)).toEqual([1])

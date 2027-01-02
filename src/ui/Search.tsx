@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Found, Store } from '../data/types'
 import { Poster } from './Poster'
 import { Dots } from './Dots'
+import { Kiki } from './Kiki'
 import { PosterList } from './PosterList'
 import { useAsked } from './useAsked'
 
@@ -108,6 +109,7 @@ export function Search({ store, results, onResults, onPick, liked, listed }: Pro
               </section>
             ),
         )}
+      {!results && !typed && !busy && rows.some((row) => row.shows.length) && <Kiki />}
       {results && !results.length && !busy && <p className="empty">No shows found.</p>}
       <ul className="results">
         {results?.map((found) => (

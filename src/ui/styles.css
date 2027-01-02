@@ -593,3 +593,15 @@ header h1 .worn { max-width: 100%; }
 @keyframes burst { 0% { opacity: 0; transform: none; } 8% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--turn)); } }
 /* With motion turned down the paper would hang where it started. */
 @media (prefers-reduced-motion: reduce) { .recap .confetti { display: none; } }
+
+/* Kiki, under the suggestions. The yard is the room she can be carried around in. */
+.yard { position: relative; height: 160px; }
+.screen .kiki { position: absolute; bottom: 0; width: 75px; min-height: 0; padding: 0; border: 0; background: none; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.screen .kiki:active:not(:disabled) { transform: none; opacity: 1; }
+.kiki span { display: block; position: relative; transform-origin: 50% 100%; filter: drop-shadow(0 4px 6px rgba(61, 31, 43, 0.16)); }
+.kiki img { display: block; width: 100%; pointer-events: none; }
+.kiki .closed { position: absolute; inset: 0; opacity: 0; }
+.kiki.shut .closed { opacity: 1; }
+.yard .float { position: absolute; pointer-events: none; color: var(--rose); font-style: normal; font-weight: 700; animation: float-up 1.2s ease-out forwards; }
+.yard .float.snore { color: var(--sub); }
+@keyframes float-up { from { opacity: 1; transform: translateY(0) scale(0.7); } to { opacity: 0; transform: translateY(-34px) scale(1.1); } }

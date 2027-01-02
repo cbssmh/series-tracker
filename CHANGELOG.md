@@ -4,6 +4,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The
 has no version numbers, so entries are grouped by date.
 
 ## 2027-01-02
+### Added
+- Kiki on the Add screen, under the suggestions: pet her, carry her about, or leave her to doze.
+
 ### Fixed
 - Opened without a connection, the app says so instead of showing the sign-in screen.
 - The reaction question no longer stays behind after a check that could not be saved.

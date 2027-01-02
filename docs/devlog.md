@@ -84,6 +84,7 @@ The main ones are written up in [adr/](adr/); this table keeps every one.
 | Thumbnails ask TMDB for a smaller poster; the connection to it opens early and the first poster on Home is fetched ahead | Small pictures downloaded the large file, and posters started late; not yet timed on a phone |
 | My watchlist is one piece of code under Home and on my profile | One name for one job |
 | A show with every aired episode watched is under Finished and not under the profile's Watching, until a new one airs | It showed in both at once |
+| Kiki sits in the empty room under Add's suggestions: pet her or carry her about; nothing is recorded, and she is gone while searching | Asked for by the owner; she moves on her own only to blink and doze, so recording stays first |
 
 ## Problems found in use
 | Problem | Fix |
