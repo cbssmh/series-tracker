@@ -7,6 +7,7 @@ import { Home } from './Home'
 beforeEach(() => {
   window.scrollTo = () => {}
 })
+afterEach(() => vi.useRealTimers())
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
@@ -189,6 +190,8 @@ describe('recommendations', () => {
 
 describe('year recap', () => {
   it('has a card for the goal and one for the badges earned so far', async () => {
+    // The recap is of the year that is running only until New Year; the test must not depend on today.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T12:00:00') })
     const store = sampleStore()
     await store.setGoal(new Date().getFullYear(), 12)
     const show = (await store.load()).shows.find((s) => s.name !== 'Harbor Lights')!
@@ -209,6 +212,8 @@ describe('year recap', () => {
   })
 
   it('leaves the goal card out while nothing is finished', async () => {
+    // The recap is of the year that is running only until New Year; the test must not depend on today.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T12:00:00') })
     const store = sampleStore()
     await store.setGoal(new Date().getFullYear(), 12)
     await open(store)

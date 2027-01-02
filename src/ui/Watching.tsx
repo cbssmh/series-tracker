@@ -91,7 +91,13 @@ export function Watching({ library, store, save, today, asking, setAsking, order
             library={library}
             today={today}
             onOpen={(season) => openShow(show.id, season)}
-            asking={asking?.showId === show.id ? asking : undefined}
+            // Only while the check it asks about is still there: one that could not be saved goes away again.
+            asking={
+              asking?.showId === show.id &&
+              library.mine.some((w) => w.showId === show.id && w.season === asking.season && w.episode === asking.episode)
+                ? asking
+                : undefined
+            }
             onReact={(at: Position, emoji: Emoji) => {
               setAsking(undefined)
               save(() => store.react(show.id, at, emoji), (now) => reacted(now, show.id, at, emoji))

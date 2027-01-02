@@ -73,6 +73,26 @@ describe('screens', () => {
     expect(screen.getByRole('dialog').querySelector('.epithet')?.textContent).toBe('me the Finisher')
   })
 
+  it('stops asking about an episode that turned out not to be saved', async () => {
+    const store = calm()
+    store.check = () => Promise.reject(new Error('offline'))
+    await open(store)
+    tap(/^Watched E/)
+    await see('Could not save. Try again.')
+    await waitFor(() => expect(screen.queryByText(/^How was/)).toBeNull())
+  })
+
+  it('says there is no connection, and offers no way to sign out', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    const store = calm()
+    store.load = () => Promise.reject(new Error('offline'))
+    render(<Home store={store} onSignOut={() => {}} />)
+    await screen.findByText('No internet connection.')
+    screen.getByRole('button', { name: 'Try again' })
+    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull()
+    online.mockRestore()
+  })
+
   it('turns Activity over to my diary and back', async () => {
     await open()
     tab(/^Activity/)

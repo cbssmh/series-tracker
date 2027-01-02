@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Library, Store } from '../data/types'
 
+export const OFFLINE = 'No internet connection.'
+const notLoaded = () => (navigator.onLine ? 'Could not load your shows.' : OFFLINE)
+
 export type Save = (work: () => Promise<void>, change: (now: Library) => Library) => void
 
 /** Gets the records from the store and puts changes back. `onResume` runs when the app comes back to the front. */
@@ -37,7 +40,7 @@ export function useLibrary(store: Store, onResume: () => void) {
     reload()
       .then(refresh)
       .catch((e) =>
-        setError(e?.message === 'not-allowed' ? 'This account is not on the allowed list.' : 'Could not load your shows.'),
+        setError(e?.message === 'not-allowed' ? 'This account is not on the allowed list.' : notLoaded()),
       )
     // A home-screen app stays open for days, so catch up whenever it comes back.
     const resume = () => {
@@ -77,7 +80,7 @@ export function useLibrary(store: Store, onResume: () => void) {
     setError('')
     reload()
       .then(refresh)
-      .catch(() => setError('Could not load your shows.'))
+      .catch(() => setError(notLoaded()))
   }
 
   return { library, error, save, retry }

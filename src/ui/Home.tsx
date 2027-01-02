@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { airedEpisodes, allAired, utcDate } from '../data/progress'
 import { dismissed, removed, reviewed, started, wanted } from '../data/optimistic'
 import type { Found, Position, Show, Store } from '../data/types'
-import { useLibrary } from './useLibrary'
+import { OFFLINE, useLibrary } from './useLibrary'
 import { Watching, type Asking } from './Watching'
 import { Watchlist } from './Watchlist'
 import { Search } from './Search'
@@ -151,7 +151,8 @@ export function Home({ store, onSignOut, onReady }: { store: Store; onSignOut?: 
             Try again
           </button>
         )}
-        {error && onSignOut && (
+        {/* Signed out without a connection, there would be no way back in. */}
+        {error && error !== OFFLINE && onSignOut && (
           <button className="signout" onClick={onSignOut}>
             Sign out
           </button>

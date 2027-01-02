@@ -3,6 +3,11 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The app is deployed continuously and
 has no version numbers, so entries are grouped by date.
 
+## 2027-01-02
+### Fixed
+- Opened without a connection, the app says so instead of showing the sign-in screen.
+- The reaction question no longer stays behind after a check that could not be saved.
+
 ## 2026-12-27
 ### Added
 - Goal and badge cards in the year recap, with a medal that can be turned by hand.
